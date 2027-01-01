@@ -45,7 +45,7 @@ A *Balto*-inspired 2D side-scrolling platformer built in **Godot 4** (GDScript) 
 ## Download & Play (Windows — No Godot Required)
 
 Grab the latest standalone Windows x64 build from [**GitHub Releases**](https://github.com/Etharialle/serenity-wolf-run/releases/latest):
-- Download **`SerenityWolfRun-v1.3.0-win64.exe`** (single self-contained executable—just double-click to play) or **`SerenityWolfRun-v1.3.0-win64.zip`** (includes `CONTROLS.txt`).
+- Download **`SerenityWolfRun-v1.3.1-win64.exe`** (single self-contained executable with custom Serenity desktop icon—just double-click to play) or **`SerenityWolfRun-v1.3.1-win64.zip`** (includes `CONTROLS.txt`).
 - *Note:* Because the binary is an unsigned indie build, Windows SmartScreen may prompt **"More info → Run anyway"** on first launch.
 
 ## Running From Source

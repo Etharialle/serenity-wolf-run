@@ -14,6 +14,8 @@ config/name="Serenity Wolf Run"
 config/description="2D snowy tundra wolf platformer with SMB3-style overworld progression."
 run/main_scene="res://scenes/game_root.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
+config/icon="res://assets/icons/serenity_icon.png"
+config/windows_native_icon="res://assets/icons/serenity_icon.ico"
 
 [autoload]
 

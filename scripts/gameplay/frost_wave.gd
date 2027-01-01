@@ -1,9 +1,9 @@
 class_name FrostWave
 extends Area2D
 
-const BASE_SPEED: float = 340.0
-const MOMENTUM_INHERIT: float = 0.35
-const LIFETIME: float = 0.52
+const BASE_SPEED: float = 275.0
+const MOMENTUM_INHERIT: float = 0.20
+const LIFETIME: float = 0.34
 
 var direction: int = 1
 var speed_x: float = BASE_SPEED

@@ -28,14 +28,16 @@ const CORNER_NUDGE_PX: int = 5
 
 const DEEP_SNOW_GROWN_BONUS: float = 0.14
 
-const MAX_AIR_HOPS: int = 3
-const AIR_HOP_VELOCITIES: Array[float] = [-305.0, -260.0, -215.0]
+const MAX_AIR_HOPS: int = 2
+const AIR_HOP_VELOCITIES: Array[float] = [-330.0, -265.0]
 const AIR_HOP_COOLDOWN: float = 0.12
-const AIR_HOP_MAX_SPEED_MUL: float = 0.88
+const AIR_HOP_MAX_SPEED_MUL: float = 0.72
 
 const ATTACK_BUFFER_DURATION: float = 0.10
-const ATTACK_COOLDOWN: float = 0.32
-const MAX_ACTIVE_WAVES: int = 2
+const ATTACK_COOLDOWN: float = 0.58
+const MAX_ACTIVE_WAVES: int = 1
+const ATTACK_FORWARD_TRIM: float = 0.55
+const ATTACK_RECOIL_IMPULSE: float = 35.0
 
 const STOMP_BOUNCE_VELOCITY: float = -265.0
 const STOMP_BOUNCE_HIGH_VELOCITY: float = -365.0
@@ -245,6 +247,9 @@ func _physics_process(delta: float) -> void:
 		is_pouncing = true
 		is_air_hopping = false
 		air_pounce_available = false
+		if not grounded_now and coyote_timer <= 0.0:
+			# Air-pounce and Skystep air-hops are mutually exclusive per airtime (prevents sky-skipping)
+			air_hops_left = 0
 		pounce_buffer_timer = 0.0
 		pounce_cooldown_timer = POUNCE_COOLDOWN
 		dig_in_prime_timer = 0.0
@@ -252,7 +257,7 @@ func _physics_process(delta: float) -> void:
 		_can_jump_cut = false
 		_squash = Vector2(1.28, 0.76)
 
-	# FROSTWAVE sonic tail ranged attack (zero recoil; preserves movement flow)
+	# FROSTWAVE sonic tail ranged attack (light forward trim + recoil)
 	if attack_buffer_timer > 0.0 and attack_cooldown_timer <= 0.0 and GameRouter.wolf_form == GameRouter.WolfForm.FROSTWAVE:
 		try_fire_frost_wave()
 
@@ -299,6 +304,7 @@ func try_air_hop() -> bool:
 	jump_buffer_timer = 0.0
 	is_air_hopping = true
 	is_pouncing = false
+	air_pounce_available = false
 	_can_jump_cut = false
 	_squash = Vector2(0.86, 1.18)
 	return true
@@ -310,12 +316,18 @@ func try_fire_frost_wave() -> bool:
 	var live_count: int = int(active_wave_counter.call()) if active_wave_counter.is_valid() else 0
 	if live_count >= MAX_ACTIVE_WAVES:
 		return false
+	var launch_vx: float = velocity.x
 	attack_buffer_timer = 0.0
 	attack_cooldown_timer = ATTACK_COOLDOWN
 	sonic_flash_timer = 0.18
 	_squash = Vector2(1.16, 0.88)
+	# Tail-whip commitment: trims forward sprint and applies light recoil without boosting retreat speed
+	if signf(velocity.x) == float(facing_dir):
+		velocity.x = velocity.x * ATTACK_FORWARD_TRIM - float(facing_dir) * ATTACK_RECOIL_IMPULSE
+	elif absf(velocity.x) < 40.0:
+		velocity.x -= float(facing_dir) * ATTACK_RECOIL_IMPULSE
 	var origin: Vector2 = global_position + Vector2(float(facing_dir) * 16.0, -12.0)
-	frost_wave_requested.emit(origin, facing_dir, velocity.x)
+	frost_wave_requested.emit(origin, facing_dir, launch_vx)
 	return true
 
 

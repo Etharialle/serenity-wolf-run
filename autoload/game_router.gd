@@ -32,6 +32,7 @@ enum PowerupKind {
 const STARTING_LIVES: int = 3
 const LEVEL_TIME_LIMIT_SEC: int = 300
 const POINTS_SNOW_MITE: int = 100
+const POINTS_FROST_OWL: int = 150
 const POINTS_RIME_SHELL: int = 200
 const POINTS_SHELL_CHAIN_BONUS: int = 100
 const POINTS_BREAKABLE_BLOCK: int = 50

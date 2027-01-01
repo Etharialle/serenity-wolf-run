@@ -265,28 +265,59 @@ func _test_wolf_symmetric_collider_and_skystep() -> void:
 	wolf.call("_update_visuals", 0.016)
 	_assert(is_equal_approx(wolf.collider.position.x, 0.0) and wolf.get_collider_rect_local() == rect_before, "Facing flip never offsets or resizes wolf physics collider")
 
-	# SKYSTEP 3-hop cap, apex decay, landing reset, stomp_bounce refill, and downgrade clear
+	# SKYSTEP 2-hop cap, apex decay, hop<->pounce mutual exclusion, landing reset, stomp_bounce refill, and downgrade clear
 	_assert(not wolf.try_air_hop(), "PUP cannot perform SKYSTEP air-hop")
 	wolf.collect_powerup(GameRouter.PowerupKind.GROW)
 	wolf.collect_powerup(GameRouter.PowerupKind.SKYSTEP)
-	_assert(GameRouter.wolf_form == GameRouter.WolfForm.SKYSTEP and wolf.air_hops_left == 3, "SKYSTEP grants 3 bounded air-hops")
+	_assert(GameRouter.wolf_form == GameRouter.WolfForm.SKYSTEP and wolf.air_hops_left == 2, "SKYSTEP grants 2 bounded air-hops")
 
-	_assert(wolf.try_air_hop() and is_equal_approx(wolf.velocity.y, -305.0) and wolf.air_hops_left == 2, "SKYSTEP hop 1 uses -305.0 velocity")
+	var hop1_apex: float = (330.0 * 330.0) / (2.0 * WolfController.GRAVITY)
+	var hop2_apex: float = (265.0 * 265.0) / (2.0 * WolfController.GRAVITY)
+	var total_skystep_climb: float = apex_px + hop1_apex + hop2_apex
+	_assert(total_skystep_climb >= 165.0 and total_skystep_climb <= 180.0, "SKYSTEP climb (%.1f px) reaches 160px sky ledges without sky-skipping" % total_skystep_climb)
+
+	_assert(wolf.try_air_hop() and is_equal_approx(wolf.velocity.y, -330.0) and wolf.air_hops_left == 1, "SKYSTEP hop 1 uses -330.0 velocity")
+	_assert(not wolf.air_pounce_available, "Using SKYSTEP air-hop consumes air-pounce for that airtime")
 	_assert(not wolf.try_air_hop(), "SKYSTEP air-hop respects 0.12s cooldown")
 	wolf.air_hop_cooldown_timer = 0.0
-	_assert(wolf.try_air_hop() and is_equal_approx(wolf.velocity.y, -260.0) and wolf.air_hops_left == 1, "SKYSTEP hop 2 decays to -260.0 velocity")
+	_assert(wolf.try_air_hop() and is_equal_approx(wolf.velocity.y, -265.0) and wolf.air_hops_left == 0, "SKYSTEP hop 2 decays to -265.0 velocity")
 	wolf.air_hop_cooldown_timer = 0.0
-	_assert(wolf.try_air_hop() and is_equal_approx(wolf.velocity.y, -215.0) and wolf.air_hops_left == 0, "SKYSTEP hop 3 decays to -215.0 velocity")
-	wolf.air_hop_cooldown_timer = 0.0
-	_assert(not wolf.try_air_hop(), "SKYSTEP caps strictly at 3 air-hops per ground touch")
+	_assert(not wolf.try_air_hop(), "SKYSTEP caps strictly at 2 air-hops per ground touch")
 
 	wolf.stomp_bounce()
-	_assert(wolf.air_hops_left == 3 and wolf.air_hop_used_count == 0 and wolf.air_pounce_available and not wolf.is_air_hopping, "stomp_bounce refills SKYSTEP air-hops and pounce")
+	_assert(wolf.air_hops_left == 2 and wolf.air_hop_used_count == 0 and wolf.air_pounce_available and not wolf.is_air_hopping, "stomp_bounce refills SKYSTEP air-hops and pounce")
 
 	wolf.try_air_hop()
 	wolf.call("_on_landed")
-	_assert(wolf.air_hops_left == 3 and not wolf.is_air_hopping, "Landing refills SKYSTEP air-hops and clears is_air_hopping")
+	_assert(wolf.air_hops_left == 2 and not wolf.is_air_hopping, "Landing refills SKYSTEP air-hops and clears is_air_hopping")
 
+	# Coyote-window pounce preserves SKYSTEP hops; true airborne pounce consumes them
+	wolf.coyote_timer = 0.08
+	wolf.pounce_buffer_timer = 0.10
+	wolf.pounce_cooldown_timer = 0.0
+	wolf.air_pounce_available = true
+	wolf._physics_process(0.016)
+	_assert(wolf.is_pouncing and wolf.air_hops_left == 2, "Coyote-window pounce preserves SKYSTEP air-hops")
+
+	wolf.coyote_timer = 0.0
+	wolf.pounce_buffer_timer = 0.10
+	wolf.pounce_cooldown_timer = 0.0
+	wolf.air_pounce_available = true
+	wolf._physics_process(0.016)
+	_assert(wolf.is_pouncing and wolf.air_hops_left == 0, "Airborne pounce consumes remaining SKYSTEP air-hops")
+
+	# FrostWave firing trims forward sprint and never boosts backward retreat velocity
+	wolf.collect_powerup(GameRouter.PowerupKind.FROSTWAVE)
+	wolf.facing_dir = 1
+	wolf.velocity.x = 200.0
+	wolf.attack_cooldown_timer = 0.0
+	_assert(wolf.try_fire_frost_wave() and wolf.velocity.x < 120.0, "Forward FrostWave trims wolf sprint momentum")
+	wolf.attack_cooldown_timer = 0.0
+	wolf.facing_dir = 1
+	wolf.velocity.x = -150.0
+	_assert(wolf.try_fire_frost_wave() and is_equal_approx(wolf.velocity.x, -150.0), "Backward FrostWave never boosts retreat speed past surface cap")
+
+	wolf.collect_powerup(GameRouter.PowerupKind.SKYSTEP)
 	wolf.hit_hazard(wolf.global_position.x + 20.0)
 	_assert(GameRouter.wolf_form == GameRouter.WolfForm.WOLF and wolf.air_hops_left == 0 and not wolf.is_air_hopping, "Downgrade from SKYSTEP immediately clears air_hops_left")
 
@@ -341,7 +372,21 @@ func _test_frost_wave_and_enemies_integration() -> void:
 			break
 	_assert(not is_instance_valid(wave_wall) or wave_wall.is_queued_for_deletion(), "FrostWave stops cleanly on solid terrain wall")
 
-	# 2. FrostWave defeats SnowMite and RimeShell directly
+	# 1c. FrostWave range cap: stationary wave expires under 110px (cannot snipe across screen)
+	var wave_range: FrostWave = fw_packed.instantiate() as FrostWave
+	wave_range.position = Vector2(300.0, 144.0)
+	sandbox.add_child(wave_range)
+	wave_range.launch(1, 0.0)
+	var furthest_x: float = wave_range.position.x
+	for _i: int in range(30):
+		await get_tree().physics_frame
+		if is_instance_valid(wave_range):
+			furthest_x = maxf(furthest_x, wave_range.position.x)
+		else:
+			break
+	_assert(not is_instance_valid(wave_range) and (furthest_x - 300.0) <= 110.0, "FrostWave expires cleanly within mid-close slash range (<= 110px)")
+
+	# 2. FrostWave defeats SnowMite directly, and interacts tactically with armored RimeShell
 	var mite1: SnowMite = sm_packed.instantiate() as SnowMite
 	mite1.position = Vector2(200.0, 200.0)
 	sandbox.add_child(mite1)
@@ -355,6 +400,7 @@ func _test_frost_wave_and_enemies_integration() -> void:
 			break
 	_assert(not is_instance_valid(mite1) or mite1.is_defeated(), "FrostWave defeats SnowMite in 1 hit")
 
+	var score_before_shell_wave: int = GameRouter.total_score
 	var shell1: RimeShell = rs_packed.instantiate() as RimeShell
 	shell1.position = Vector2(200.0, 260.0)
 	sandbox.add_child(shell1)
@@ -364,9 +410,45 @@ func _test_frost_wave_and_enemies_integration() -> void:
 	wave3.launch(1, 0.0)
 	for _i: int in range(20):
 		await get_tree().physics_frame
-		if not is_instance_valid(shell1) or shell1.is_defeated():
+		if shell1.state == RimeShell.State.SHELL_IDLE:
 			break
-	_assert(not is_instance_valid(shell1) or shell1.is_defeated(), "FrostWave defeats RimeShell in 1 hit")
+	_assert(is_instance_valid(shell1) and not shell1.is_defeated() and shell1.state == RimeShell.State.SHELL_IDLE and GameRouter.total_score == score_before_shell_wave, "FrostWave retracts armored WALKING RimeShell into SHELL_IDLE (no 1-shot cheese)")
+	shell1.hit_by_frost_wave(1)
+	_assert(shell1.state == RimeShell.State.SHELL_SLIDING and shell1.move_dir == 1, "Second FrostWave kicks SHELL_IDLE RimeShell into SHELL_SLIDING")
+	shell1.hit_by_frost_wave(-1)
+	_assert(shell1.state == RimeShell.State.SHELL_SLIDING and shell1.move_dir == -1, "FrostWave redirects sliding RimeShell cleanly")
+
+	# 2b. FrostOwl aerial patrol, stomp refill, side-hit hazard, and FrostWave defeat
+	var owl_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/frost_owl.tscn") as PackedScene
+	var owl1: FrostOwl = owl_packed.instantiate() as FrostOwl
+	owl1.position = Vector2(420.0, 120.0)
+	sandbox.add_child(owl1)
+	var owl_max_y: float = -INF
+	for _i: int in range(30):
+		await get_tree().physics_frame
+		owl_max_y = maxf(owl_max_y, owl1.global_position.y)
+	_assert(absf(owl1.global_position.x - 420.0) <= FrostOwl.PATROL_RADIUS + 2.0, "FrostOwl patrols smoothly within +/-PATROL_RADIUS")
+	_assert(owl_max_y <= 120.0 - 3.5, "FrostOwl bottom-of-bob stays clear above spawn/one_way ledge Y")
+	var sky_wolf: WolfController = wolf_packed.instantiate() as WolfController
+	sky_wolf.position = owl1.global_position + Vector2(0.0, -14.0)
+	sky_wolf.velocity = Vector2(0.0, 140.0)
+	sandbox.add_child(sky_wolf)
+	sky_wolf.collect_powerup(GameRouter.PowerupKind.GROW)
+	sky_wolf.collect_powerup(GameRouter.PowerupKind.SKYSTEP)
+	sky_wolf.air_hops_left = 0
+	owl1.handle_wolf_contact(sky_wolf)
+	_assert(owl1.is_defeated() and sky_wolf.air_hops_left == 2 and sky_wolf.velocity.y < 0.0, "Stomping FrostOwl defeats it and refills SKYSTEP air-hops")
+
+	var owl2: FrostOwl = owl_packed.instantiate() as FrostOwl
+	owl2.position = Vector2(480.0, 120.0)
+	sandbox.add_child(owl2)
+	sky_wolf.position = owl2.global_position + Vector2(-14.0, 0.0)
+	sky_wolf.velocity = Vector2(80.0, 0.0)
+	owl2.handle_wolf_contact(sky_wolf)
+	_assert(GameRouter.wolf_form == GameRouter.WolfForm.WOLF and not owl2.is_defeated(), "Side contact with FrostOwl downgrades SKYSTEP wolf")
+	owl2.hit_by_frost_wave(1)
+	_assert(owl2.is_defeated(), "FrostWave defeats FrostOwl in 1 hit")
+	sky_wolf.queue_free()
 
 	# 3. RimeShell state cycle (WALKING -> SHELL_IDLE -> SHELL_SLIDING), kick grace, and bowling BreakableBlock + SnowMite
 	var floor_body: StaticBody2D = StaticBody2D.new()
@@ -507,15 +589,19 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	var used_top_y: float = float(host1.active_tile_layer.get_used_rect().position.y) * 32.0
 	_assert(ceil_bar != null and (used_top_y - (ceil_bar.position.y + 8.0)) >= 128.0, "CeilingBar gives >= 128px headroom above top sky ledge")
 
-	# MAX_ACTIVE_WAVES = 2 enforcement on FROSTWAVE wolf
+	# MAX_ACTIVE_WAVES = 1 enforcement + attack recoil commitment on FROSTWAVE wolf
 	host1.wolf.collect_powerup(GameRouter.PowerupKind.GROW)
 	host1.wolf.collect_powerup(GameRouter.PowerupKind.FROSTWAVE)
+	host1.wolf.facing_dir = 1
+	host1.wolf.velocity.x = 180.0
 	var fired_1: bool = host1.wolf.try_fire_frost_wave()
+	var recoil_trimmed: bool = host1.wolf.velocity.x < 100.0 and is_equal_approx(host1.wolf.attack_cooldown_timer, WolfController.ATTACK_COOLDOWN)
 	host1.wolf.attack_cooldown_timer = 0.0
 	var fired_2: bool = host1.wolf.try_fire_frost_wave()
-	host1.wolf.attack_cooldown_timer = 0.0
-	var fired_3: bool = host1.wolf.try_fire_frost_wave()
-	_assert(fired_1 and fired_2 and not fired_3, "FROSTWAVE enforces MAX_ACTIVE_WAVES = 2 cap")
+	_assert(fired_1 and not fired_2, "FROSTWAVE enforces MAX_ACTIVE_WAVES = 1 cap")
+	_assert(recoil_trimmed, "FROSTWAVE applies tail-whip velocity trim and 0.58s cooldown")
+	var stage1_owl: Node = host1.level_mount.get_child(0).get_node_or_null("FrostOwl_1")
+	_assert(stage1_owl != null, "Stage 1 mounts high-altitude FrostOwl patrols in sky lanes")
 	GameRouter.reset_run_stats()
 	host1.hud.call("set_remaining_time_sec", 300.0)
 	var hud_timer_lbl: Label = host1.hud.get_node("TopBar/HBox/TimerLabel") as Label
@@ -566,17 +652,37 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	var bear: BossPolarBear = boss_lvl.get_node_or_null("BossPolarBear_1") as BossPolarBear if boss_lvl != null else null
 	var boss_candle: GoalCairn = boss_lvl.get_node_or_null("GoalCairn") as GoalCairn if boss_lvl != null else null
 	_assert(started_boss and bear != null and host_boss.boss_bar_panel.visible, "Boss stage mounts Frostclaw Polar Bear and displays Boss HP bar")
+	_assert(boss_lvl.get_node_or_null("FrostOwl_1") == null, "Boss Arena keeps airspace clear of FrostOwls")
 	_assert(boss_candle != null and not boss_candle.visible, "Boss stage locks Waystation Candle until Frostclaw is defeated")
 
+	# Frostclaw wall-to-wall charge reach + glacial armor deflects Frost Waves until STUNNED (single clean punish per stun, no unfair stunned contact)
+	_assert(BossPolarBear.CHARGE_SPEED * BossPolarBear.CHARGE_MAX_DURATION >= 780.0, "Frostclaw charge reach (%.0fpx) spans full 780px wall-to-wall arena" % (BossPolarBear.CHARGE_SPEED * BossPolarBear.CHARGE_MAX_DURATION))
+	bear.state = BossPolarBear.State.PATROL
+	bear.hit_by_frost_wave(1)
+	_assert(bear.hp == 5 and bear.deflect_flash_timer > 0.0, "Frostclaw deflects Frost Waves during PATROL")
+	bear.state = BossPolarBear.State.CHARGE
+	bear.deflect_flash_timer = 0.0
+	bear.hit_by_frost_wave(1)
+	_assert(bear.hp == 5 and bear.deflect_flash_timer > 0.0, "Frostclaw deflects Frost Waves during CHARGE")
+	bear.state = BossPolarBear.State.STUNNED
+	bear.hurt_invuln_timer = 0.0
+	host_boss.wolf.global_position = bear.global_position + Vector2(-24.0, 0.0)
+	host_boss.wolf.velocity = Vector2.ZERO
+	bear.handle_wolf_contact(host_boss.wolf)
+	_assert(GameRouter.lives == 3 and not host_boss.wolf.is_controls_locked(), "Side contact with STUNNED Frostclaw never unfairly damages wolf")
+	bear.hit_by_frost_wave(1)
+	_assert(bear.hp == 4 and bear.state == BossPolarBear.State.PATROL, "Frostclaw takes 1 HP from Frost Wave while STUNNED and recovers cleanly to PATROL")
+
 	var score_before_boss: int = GameRouter.total_score
+	bear.hurt_invuln_timer = 0.0
 	host_boss.wolf.global_position = bear.global_position + Vector2(0.0, -34.0)
 	host_boss.wolf.velocity = Vector2(0.0, 180.0)
 	bear.handle_wolf_contact(host_boss.wolf)
 	for _f: int in range(8):
 		await get_tree().physics_frame
-	_assert(bear.hp == 4 and GameRouter.lives == 3 and not host_boss.wolf.is_controls_locked(), "Stomping Frostclaw deals 1 HP and bounces PUP safely with zero self-damage")
+	_assert(bear.hp == 3 and GameRouter.lives == 3 and not host_boss.wolf.is_controls_locked(), "Stomping Frostclaw deals 1 HP and bounces PUP safely with zero self-damage")
 
-	for _hit: int in range(4):
+	for _hit: int in range(3):
 		bear.hurt_invuln_timer = 0.0
 		bear.take_damage(1)
 	_assert(bear.is_defeated() and boss_candle.visible and not host_boss.boss_bar_panel.visible, "Defeating Frostclaw hides Boss bar and unlocks Waystation Candle")

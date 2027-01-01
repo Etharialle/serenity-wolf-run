@@ -12,14 +12,14 @@ signal boss_hp_changed(current_hp: int, max_hp: int, boss_name: String)
 signal boss_defeated()
 
 const PATROL_SPEED: float = 68.0
-const CHARGE_SPEED: float = 225.0
+const CHARGE_SPEED: float = 250.0
 const GRAVITY: float = 980.0
 const MAX_FALL_SPEED: float = 520.0
 const PATROL_CYCLE: float = 2.15
 const TELEGRAPH_DURATION: float = 0.65
-const CHARGE_MAX_DURATION: float = 1.40
-const STUNNED_DURATION: float = 0.85
-const HURT_INVULN_DURATION: float = 0.70
+const CHARGE_MAX_DURATION: float = 3.40
+const STUNNED_DURATION: float = 1.65
+const HURT_INVULN_DURATION: float = 0.95
 const CONTACT_GRACE_DURATION: float = 0.30
 const BOSS_TEX_PATH: String = "res://assets/sprites/boss_frostclaw_hd.png"
 
@@ -33,6 +33,9 @@ var state: State = State.PATROL
 var move_dir: int = -1
 var target_wolf: WolfController = null
 var hurt_invuln_timer: float = 0.0
+var deflect_flash_timer: float = 0.0
+var _deflect_dir: int = -1
+var _showed_armor_hint: bool = false
 var _contact_grace_timer: float = 0.0
 var _state_timer: float = PATROL_CYCLE
 var _anim_phase: float = 0.0
@@ -56,6 +59,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	hurt_invuln_timer = maxf(0.0, hurt_invuln_timer - delta)
+	deflect_flash_timer = maxf(0.0, deflect_flash_timer - delta)
 	_contact_grace_timer = maxf(0.0, _contact_grace_timer - delta)
 	_state_timer = maxf(0.0, _state_timer - delta)
 
@@ -124,12 +128,23 @@ func handle_wolf_contact(wolf: WolfController) -> void:
 		_contact_grace_timer = CONTACT_GRACE_DURATION
 		wolf.stomp_bounce()
 		take_damage(1)
-	elif _contact_grace_timer <= 0.0 and hurt_invuln_timer <= 0.0:
+	elif state != State.STUNNED and _contact_grace_timer <= 0.0 and hurt_invuln_timer <= 0.0:
 		wolf.hit_hazard(global_position.x)
 
 
-func hit_by_frost_wave(_dir: int) -> void:
-	take_damage(1)
+func hit_by_frost_wave(dir: int) -> void:
+	if _defeated:
+		return
+	if state == State.STUNNED:
+		take_damage(1)
+		return
+	# Frostclaw's glacial armor deflects Frost Waves until he crashes into a wall and is STUNNED!
+	deflect_flash_timer = 0.24
+	_deflect_dir = -1 if dir >= 0 else 1
+	if not _showed_armor_hint:
+		_showed_armor_hint = true
+		GameRouter.toast_requested.emit("Frostclaw's ice armor deflects Frost Waves! Bait his charge into a wall or stomp him!")
+	queue_redraw()
 
 
 func take_damage(amount: int) -> bool:
@@ -141,6 +156,10 @@ func take_damage(amount: int) -> bool:
 	if hp <= 0:
 		_defeat()
 	else:
+		if state == State.STUNNED:
+			# Clean single-hit punish per wall-crash stun: bear shakes off the stun and resumes patrol
+			state = State.PATROL
+			_state_timer = PATROL_CYCLE * 0.75
 		GameRouter.award_score_at(150, global_position + Vector2(0.0, -48.0), "hit")
 	queue_redraw()
 	return true
@@ -229,10 +248,22 @@ func _draw() -> void:
 			draw_line(Vector2(-52.0, -24.0), Vector2(-28.0, -24.0), Color(0.85, 0.98, 1.0, 0.55), 1.6, true)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		elif state == State.STUNNED:
+			# Pulsing warm golden vulnerability halo + orbiting stun stars
+			var vuln_a: float = 0.22 + 0.12 * sin(_anim_phase * 1.4)
+			draw_arc(Vector2(0.0, -30.0), 38.0, 0.0, TAU, 24, Color(1.0, 0.86, 0.28, vuln_a), 3.0, true)
 			for i: int in range(3):
 				var ang: float = _anim_phase * 0.4 + float(i) * (TAU / 3.0)
 				var star_p: Vector2 = Vector2(22.0 * d + cos(ang) * 15.0, -56.0 + sin(ang) * 4.5)
 				draw_circle(star_p, 3.0, Color(1.0, 0.90, 0.28, 1.0))
+
+		# Unflipped glacial armor deflect shield flash facing the incoming Frost Wave
+		if deflect_flash_timer > 0.0:
+			var df: float = clampf(deflect_flash_timer / 0.24, 0.0, 1.0)
+			var sd: float = float(_deflect_dir)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(sd, 1.0))
+			draw_arc(Vector2(28.0, -30.0), 26.0, -1.05, 1.05, 16, Color(0.55, 0.96, 1.0, 0.92 * df), 4.0, true)
+			draw_arc(Vector2(33.0, -30.0), 32.0, -0.80, 0.80, 14, Color(0.95, 1.0, 1.0, 0.85 * df), 2.2, true)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
 
 	# Fallback procedural bear if texture unavailable

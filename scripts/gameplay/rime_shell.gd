@@ -21,6 +21,7 @@ const SHELL_TEX_PATH: String = "res://assets/sprites/actors_hd/rime_shell_shell_
 var state: State = State.WALKING
 var move_dir: int = -1
 var kick_grace_timer: float = 0.0
+var shell_flash_timer: float = 0.0
 var kill_y: float = 1200.0
 var _defeated: bool = false
 var _anim_phase: float = 0.0
@@ -43,6 +44,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	kick_grace_timer = maxf(0.0, kick_grace_timer - delta)
+	shell_flash_timer = maxf(0.0, shell_flash_timer - delta)
 
 	if not is_on_floor():
 		velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
@@ -57,7 +59,7 @@ func _physics_process(delta: float) -> void:
 		State.WALKING:
 			velocity.x = float(move_dir) * WALK_SPEED
 		State.SHELL_IDLE:
-			velocity.x = 0.0
+			velocity.x = move_toward(velocity.x, 0.0, 520.0 * delta)
 		State.SHELL_SLIDING:
 			velocity.x = float(move_dir) * SLIDE_SPEED
 
@@ -168,8 +170,28 @@ func handle_wolf_contact(wolf: WolfController) -> void:
 			wolf.hit_hazard(global_position.x)
 
 
-func hit_by_frost_wave(_dir: int) -> void:
-	_defeat(true)
+func hit_by_frost_wave(dir: int) -> void:
+	if _defeated:
+		return
+	var wave_dir: int = 1 if dir >= 0 else -1
+	shell_flash_timer = 0.16
+	if state == State.WALKING:
+		# Armored crystal shell resists instant KO: retracts into SHELL_IDLE with frosty knockback
+		state = State.SHELL_IDLE
+		velocity.x = float(wave_dir) * 110.0
+		kick_grace_timer = STOMP_GRACE_DURATION
+		queue_redraw()
+	elif state == State.SHELL_IDLE:
+		# Second Frost Wave kicks the retracted shell into a bowling slide!
+		move_dir = wave_dir
+		state = State.SHELL_SLIDING
+		kick_grace_timer = KICK_GRACE_DURATION
+		queue_redraw()
+	elif state == State.SHELL_SLIDING:
+		# Bats/redirects a sliding shell cleanly in the wave's direction
+		move_dir = wave_dir
+		kick_grace_timer = KICK_GRACE_DURATION
+		queue_redraw()
 
 
 func defeat_by_shell(_dir: int) -> void:
@@ -216,6 +238,8 @@ func _draw() -> void:
 			draw_texture_rect(tex, Rect2(Vector2(-dw * 0.5, -dh + 1.0), Vector2(dw, dh)), false)
 		else:
 			var tint: Color = Color(1.08, 1.12, 1.15, 1.0) if state == State.SHELL_SLIDING else Color.WHITE
+			if shell_flash_timer > 0.0:
+				tint = Color(0.75, 1.15, 1.25, 1.0)
 			var sw: float = 35.0
 			var sh: float = sw * asp
 			draw_texture_rect(tex, Rect2(Vector2(-sw * 0.5, -sh + 1.0), Vector2(sw, sh)), false, tint)

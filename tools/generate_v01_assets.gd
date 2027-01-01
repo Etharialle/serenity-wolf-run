@@ -606,6 +606,209 @@ func _generate_tilesets_and_biomes() -> void:
 		_make_parallax_cfg("res://assets/sprites/tundra_drifts.png", Vector2(0.42, 0.08), Color(0.74, 0.80, 0.96, 1.0)),
 	]
 	ResourceSaver.save(bering_biome, "res://data/biomes/bering_coast.tres")
+	_generate_boss_archetypes()
+
+
+func _generate_boss_archetypes() -> void:
+	_ensure_dir("res://data/bosses")
+
+	# 1. Reach 1: Frostclaw the Glacial Bear (Polar Bear — baseline)
+	var b1: BossArchetype = BossArchetype.new()
+	b1.id = "frostclaw"
+	b1.display_name = "FROSTCLAW THE GLACIAL BEAR"
+	b1.sprite_path = "res://assets/sprites/boss_frostclaw_hd.png"
+	b1.attack_sprite_path = "res://assets/sprites/bosses_hd/boss_frostclaw_attack.png"
+	b1.draw_width_px = 88.0
+	b1.body_size = Vector2(52.0, 44.0)
+	b1.stomp_y_offset = 24.0
+	b1.max_hp = 5
+	b1.patrol_speed = 68.0
+	b1.charge_speed = 250.0
+	b1.patrol_cycle = 2.15
+	b1.telegraph_duration = 0.65
+	b1.charge_max_duration = 3.40
+	b1.stunned_duration = 1.65
+	b1.signature_module = BossArchetype.AttackModule.NONE
+	b1.has_phase2 = false
+	b1.accent_color = Color(0.50, 0.94, 1.0, 1.0)
+	ResourceSaver.save(b1, "res://data/bosses/frostclaw.tres")
+
+	# 2. Reach 2: Ironhorn of McGrath (Arctic Musk Ox — Ground Shockwave)
+	var b2: BossArchetype = BossArchetype.new()
+	b2.id = "ironhorn"
+	b2.display_name = "IRONHORN OF MCGRATH"
+	b2.sprite_path = "res://assets/sprites/bosses_hd/boss_ironhorn_musk_ox.png"
+	b2.attack_sprite_path = "res://assets/sprites/bosses_hd/boss_ironhorn_musk_ox_attack.png"
+	b2.draw_width_px = 92.0
+	b2.body_size = Vector2(58.0, 42.0)
+	b2.stomp_y_offset = 22.0
+	b2.max_hp = 6
+	b2.patrol_speed = 82.0
+	b2.charge_speed = 295.0
+	b2.patrol_cycle = 1.75
+	b2.telegraph_duration = 0.52
+	b2.charge_max_duration = 3.20
+	b2.stunned_duration = 1.40
+	b2.signature_module = BossArchetype.AttackModule.GROUND_SHOCKWAVE
+	b2.has_phase2 = true
+	b2.hazard_speed = 175.0
+	b2.accent_color = Color(0.56, 0.90, 1.0, 1.0)
+	b2.armor_hint_text = "Ironhorn's shaggy armor deflects Frost Waves! Bait his ram into a wall and leap the shockwave!"
+	ResourceSaver.save(b2, "res://data/bosses/musk_ox.tres")
+
+	# 3. Reach 4 (North): Rimeantler of Yukon Bluff (Alaskan Bull Moose — Perch Leap -> P2 Charge Chain)
+	var b3: BossArchetype = BossArchetype.new()
+	b3.id = "rimeantler"
+	b3.display_name = "RIMEANTLER OF YUKON BLUFF"
+	b3.sprite_path = "res://assets/sprites/bosses_hd/boss_rimeantler_moose.png"
+	b3.attack_sprite_path = "res://assets/sprites/bosses_hd/boss_rimeantler_moose_attack.png"
+	b3.draw_width_px = 94.0
+	b3.body_size = Vector2(52.0, 52.0)
+	b3.stomp_y_offset = 28.0
+	b3.max_hp = 7
+	b3.patrol_speed = 90.0
+	b3.charge_speed = 315.0
+	b3.patrol_cycle = 1.60
+	b3.telegraph_duration = 0.48
+	b3.charge_max_duration = 3.00
+	b3.stunned_duration = 1.32
+	b3.signature_module = BossArchetype.AttackModule.PERCH_LEAP
+	b3.has_phase2 = true
+	b3.leap_velocity_y = -430.0
+	b3.leap_to_charge_phase2 = true
+	b3.accent_color = Color(0.45, 0.96, 1.0, 1.0)
+	b3.armor_hint_text = "Rimeantler's ice-crowned antlers deflect Frost Waves! Punish his leap landings and wall crashes!"
+	ResourceSaver.save(b3, "res://data/bosses/bull_moose.tres")
+
+	# 4. Reach 5 (North): Glacierwing of North Kaltag (Giant Gyrfalcon — Aerial Swoop + Icicles)
+	var b4: BossArchetype = BossArchetype.new()
+	b4.id = "glacierwing"
+	b4.display_name = "GLACIERWING OF NORTH KALTAG"
+	b4.sprite_path = "res://assets/sprites/bosses_hd/boss_glacierwing_gyrfalcon.png"
+	b4.attack_sprite_path = "res://assets/sprites/bosses_hd/boss_glacierwing_gyrfalcon_attack.png"
+	b4.draw_width_px = 100.0
+	b4.anchor_center_y = true
+	b4.attack_anchor_center_y = true
+	b4.locomotion = BossArchetype.Locomotion.AERIAL
+	b4.body_size = Vector2(52.0, 38.0)
+	b4.stomp_y_offset = 10.0
+	b4.hover_y = 192.0
+	b4.stun_drop_y = 366.0
+	b4.max_hp = 7
+	b4.patrol_speed = 118.0
+	b4.charge_speed = 325.0
+	b4.patrol_cycle = 1.70
+	b4.telegraph_duration = 0.60
+	b4.charge_max_duration = 2.90
+	b4.stunned_duration = 1.65
+	b4.signature_module = BossArchetype.AttackModule.AERIAL_SWOOP
+	b4.phase2_module = BossArchetype.AttackModule.FALLING_ICICLES
+	b4.has_phase2 = true
+	b4.hazard_count = 2
+	b4.accent_color = Color(0.50, 0.92, 1.0, 1.0)
+	b4.armor_hint_text = "Glacierwing's gale plumage deflects Frost Waves! Dodge the swoop and strike when she tumbles!"
+	ResourceSaver.save(b4, "res://data/bosses/gyrfalcon.tres")
+
+	# 5. Reach 6 (South): Shadowpaw of Innoko (Spectral Boreal Lynx — Perch Leap -> P2 Double Bound)
+	var b5: BossArchetype = BossArchetype.new()
+	b5.id = "shadowpaw"
+	b5.display_name = "SHADOWPAW OF INNOKO"
+	b5.sprite_path = "res://assets/sprites/bosses_hd/boss_shadowpaw_lynx.png"
+	b5.attack_sprite_path = "res://assets/sprites/bosses_hd/boss_shadowpaw_lynx_attack.png"
+	b5.draw_width_px = 88.0
+	b5.anchor_center_y = false
+	b5.attack_anchor_center_y = true
+	b5.body_size = Vector2(48.0, 38.0)
+	b5.stomp_y_offset = 20.0
+	b5.max_hp = 7
+	b5.patrol_speed = 96.0
+	b5.charge_speed = 320.0
+	b5.patrol_cycle = 1.55
+	b5.telegraph_duration = 0.46
+	b5.charge_max_duration = 2.95
+	b5.stunned_duration = 1.30
+	b5.signature_module = BossArchetype.AttackModule.PERCH_LEAP
+	b5.has_phase2 = true
+	b5.leap_velocity_y = -370.0
+	b5.double_bound_phase2 = true
+	b5.accent_color = Color(0.86, 0.52, 1.0, 1.0)
+	b5.armor_hint_text = "Shadowpaw's spectral coat deflects Frost Waves! Wait for her pounce recovery or wall stun!"
+	ResourceSaver.save(b5, "res://data/bosses/lynx.tres")
+
+	# 6. Reach 7 (South): Timbermaw of South Kaltag (Armored Wolverine — Ice Shard Barrage)
+	var b6: BossArchetype = BossArchetype.new()
+	b6.id = "timbermaw"
+	b6.display_name = "TIMBERMAW OF SOUTH KALTAG"
+	b6.sprite_path = "res://assets/sprites/bosses_hd/boss_timbermaw_wolverine.png"
+	b6.attack_sprite_path = "res://assets/sprites/bosses_hd/boss_timbermaw_wolverine_attack.png"
+	b6.draw_width_px = 88.0
+	b6.body_size = Vector2(52.0, 36.0)
+	b6.stomp_y_offset = 18.0
+	b6.max_hp = 7
+	b6.patrol_speed = 94.0
+	b6.charge_speed = 325.0
+	b6.patrol_cycle = 1.52
+	b6.telegraph_duration = 0.45
+	b6.charge_max_duration = 2.90
+	b6.stunned_duration = 1.28
+	b6.signature_module = BossArchetype.AttackModule.ICE_SHARD_BARRAGE
+	b6.has_phase2 = true
+	b6.hazard_count = 2
+	b6.hazard_speed = 225.0
+	b6.accent_color = Color(1.0, 0.68, 0.28, 1.0)
+	b6.armor_hint_text = "Timbermaw's armored hide deflects Frost Waves! Hop his claw shards and bait his charge!"
+	ResourceSaver.save(b6, "res://data/bosses/wolverine.tres")
+
+	# 7. Reach 8 (Coast): Tuskbreaker of Koyuk (Bering Bull Walrus — Shockwave + P2 Falling Icicles)
+	var b7: BossArchetype = BossArchetype.new()
+	b7.id = "tuskbreaker"
+	b7.display_name = "TUSKBREAKER OF KOYUK"
+	b7.sprite_path = "res://assets/sprites/bosses_hd/boss_tuskbreaker_walrus.png"
+	b7.attack_sprite_path = "res://assets/sprites/bosses_hd/boss_tuskbreaker_walrus_attack.png"
+	b7.draw_width_px = 102.0
+	b7.body_size = Vector2(64.0, 44.0)
+	b7.stomp_y_offset = 24.0
+	b7.max_hp = 8
+	b7.patrol_speed = 92.0
+	b7.charge_speed = 335.0
+	b7.patrol_cycle = 1.50
+	b7.telegraph_duration = 0.46
+	b7.charge_max_duration = 2.85
+	b7.stunned_duration = 1.25
+	b7.signature_module = BossArchetype.AttackModule.GROUND_SHOCKWAVE
+	b7.phase2_module = BossArchetype.AttackModule.FALLING_ICICLES
+	b7.has_phase2 = true
+	b7.hazard_count = 2
+	b7.hazard_speed = 185.0
+	b7.accent_color = Color(0.42, 0.90, 1.0, 1.0)
+	b7.armor_hint_text = "Tuskbreaker's thick blubber deflects Frost Waves! Leap his tidal wave and watch for ceiling icicles!"
+	ResourceSaver.save(b7, "res://data/bosses/walrus.tres")
+
+	# 8. Reach 9 (Finale): Whitefang Titan of the Bering (Aurora Dire-Wolf — Perch Leap + P2 Shards + Shockwave)
+	var b8: BossArchetype = BossArchetype.new()
+	b8.id = "whitefang"
+	b8.display_name = "WHITEFANG TITAN OF THE BERING"
+	b8.sprite_path = "res://assets/sprites/bosses_hd/boss_whitefang_dire_wolf.png"
+	b8.attack_sprite_path = "res://assets/sprites/bosses_hd/boss_whitefang_dire_wolf_attack.png"
+	b8.draw_width_px = 104.0
+	b8.body_size = Vector2(58.0, 48.0)
+	b8.stomp_y_offset = 26.0
+	b8.max_hp = 9
+	b8.patrol_speed = 102.0
+	b8.charge_speed = 345.0
+	b8.patrol_cycle = 1.40
+	b8.telegraph_duration = 0.42
+	b8.charge_max_duration = 2.80
+	b8.stunned_duration = 1.22
+	b8.signature_module = BossArchetype.AttackModule.PERCH_LEAP
+	b8.phase2_module = BossArchetype.AttackModule.ICE_SHARD_BARRAGE
+	b8.has_phase2 = true
+	b8.hazard_count = 2
+	b8.hazard_speed = 235.0
+	b8.leap_velocity_y = -400.0
+	b8.accent_color = Color(0.45, 1.0, 0.82, 1.0)
+	b8.armor_hint_text = "Whitefang's aurora mane deflects Frost Waves! Outmaneuver his leaps and strike when stunned!"
+	ResourceSaver.save(b8, "res://data/bosses/dire_wolf.tres")
 
 
 func _make_parallax_cfg(tex_path: String, scroll: Vector2, tint: Color) -> ParallaxLayerConfig:
@@ -1066,7 +1269,7 @@ func _generate_level_scenes() -> void:
 		"####IIIIIIIIIIIIIIIIII####",
 		"BBBBBBBBBBBBBBBBBBBBBBBBBB",
 	]
-	_save_level_scene("res://scenes/levels/w1_04_boss_den.tscn", "W1_04_Boss_Den", tundra_ts, boss_rows)
+	_save_level_scene("res://scenes/levels/w1_04_boss_den.tscn", "W1_04_Boss_Den", tundra_ts, boss_rows, {"archetype": ResourceLoader.load("res://data/bosses/frostclaw.tres")})
 
 	# =========================================================================
 	# REACH 2 (ALASKA RANGE & RAINY PASS): 5 Bespoke Stages + Ironjaw Boss

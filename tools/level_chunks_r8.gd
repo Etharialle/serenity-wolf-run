@@ -513,13 +513,5 @@ static func get_r8_05_koyuk_boss() -> Array[String]:
 
 static func get_r8_boss_overrides() -> Dictionary:
 	return {
-		"boss_name": "STORMCLAW OF KOYUK",
-		"max_hp": 8,
-		"patrol_speed": 98.0,
-		"charge_speed": 335.0,
-		"patrol_cycle": 1.46,
-		"telegraph_duration": 0.44,
-		"charge_max_duration": 2.85,
-		"stunned_duration": 1.25,
-		"body_tint": Color(0.84, 0.82, 1.0, 1.0),
+		"archetype": ResourceLoader.load("res://data/bosses/walrus.tres"),
 	}

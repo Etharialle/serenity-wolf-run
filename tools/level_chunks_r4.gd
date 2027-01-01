@@ -518,13 +518,5 @@ static func get_r4_05_bluff_boss() -> Array[String]:
 
 static func get_r4_boss_overrides() -> Dictionary:
 	return {
-		"boss_name": "RIMEFANG OF YUKON BLUFF",
-		"max_hp": 7,
-		"patrol_speed": 90.0,
-		"charge_speed": 315.0,
-		"patrol_cycle": 1.60,
-		"telegraph_duration": 0.48,
-		"charge_max_duration": 3.00,
-		"stunned_duration": 1.32,
-		"body_tint": Color(0.76, 0.98, 1.0, 1.0),
+		"archetype": ResourceLoader.load("res://data/bosses/bull_moose.tres"),
 	}

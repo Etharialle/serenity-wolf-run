@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="BossArchetype" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/boss_archetype.gd" id="1_2eilu"]
+
+[resource]
+script = ExtResource("1_2eilu")
+id = "glacierwing"
+display_name = "GLACIERWING OF NORTH KALTAG"
+sprite_path = "res://assets/sprites/bosses_hd/boss_glacierwing_gyrfalcon.png"
+attack_sprite_path = "res://assets/sprites/bosses_hd/boss_glacierwing_gyrfalcon_attack.png"
+draw_width_px = 100.0
+anchor_center_y = true
+attack_anchor_center_y = true
+accent_color = Color(0.5, 0.92, 1, 1)
+armor_hint_text = "Glacierwing's gale plumage deflects Frost Waves! Dodge the swoop and strike when she tumbles!"
+locomotion = 1
+body_size = Vector2(52, 38)
+stomp_y_offset = 10.0
+stun_drop_y = 366.0
+max_hp = 7
+patrol_speed = 118.0
+charge_speed = 325.0
+patrol_cycle = 1.7
+telegraph_duration = 0.6
+charge_max_duration = 2.9
+signature_module = 3
+phase2_module = 4
+has_phase2 = true
+hazard_count = 2

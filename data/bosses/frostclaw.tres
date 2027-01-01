@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="BossArchetype" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/boss_archetype.gd" id="1_a7hdo"]
+
+[resource]
+script = ExtResource("1_a7hdo")
+accent_color = Color(0.5, 0.94, 1, 1)

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BossArchetype" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/boss_archetype.gd" id="1_upoa3"]
+
+[resource]
+script = ExtResource("1_upoa3")
+id = "shadowpaw"
+display_name = "SHADOWPAW OF INNOKO"
+sprite_path = "res://assets/sprites/bosses_hd/boss_shadowpaw_lynx.png"
+attack_sprite_path = "res://assets/sprites/bosses_hd/boss_shadowpaw_lynx_attack.png"
+attack_anchor_center_y = true
+accent_color = Color(0.86, 0.52, 1, 1)
+armor_hint_text = "Shadowpaw's spectral coat deflects Frost Waves! Wait for her pounce recovery or wall stun!"
+body_size = Vector2(48, 38)
+stomp_y_offset = 20.0
+max_hp = 7
+patrol_speed = 96.0
+charge_speed = 320.0
+patrol_cycle = 1.55
+telegraph_duration = 0.46
+charge_max_duration = 2.95
+stunned_duration = 1.3
+signature_module = 2
+has_phase2 = true
+leap_velocity_y = -370.0
+double_bound_phase2 = true

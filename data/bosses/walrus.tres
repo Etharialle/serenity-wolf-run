@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="BossArchetype" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/boss_archetype.gd" id="1_2ktrh"]
+
+[resource]
+script = ExtResource("1_2ktrh")
+id = "tuskbreaker"
+display_name = "TUSKBREAKER OF KOYUK"
+sprite_path = "res://assets/sprites/bosses_hd/boss_tuskbreaker_walrus.png"
+attack_sprite_path = "res://assets/sprites/bosses_hd/boss_tuskbreaker_walrus_attack.png"
+draw_width_px = 102.0
+accent_color = Color(0.42, 0.9, 1, 1)
+armor_hint_text = "Tuskbreaker's thick blubber deflects Frost Waves! Leap his tidal wave and watch for ceiling icicles!"
+body_size = Vector2(64, 44)
+max_hp = 8
+patrol_speed = 92.0
+charge_speed = 335.0
+patrol_cycle = 1.5
+telegraph_duration = 0.46
+charge_max_duration = 2.85
+stunned_duration = 1.25
+signature_module = 1
+phase2_module = 4
+has_phase2 = true
+hazard_count = 2

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BossArchetype" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/boss_archetype.gd" id="1_qd24j"]
+
+[resource]
+script = ExtResource("1_qd24j")
+id = "rimeantler"
+display_name = "RIMEANTLER OF YUKON BLUFF"
+sprite_path = "res://assets/sprites/bosses_hd/boss_rimeantler_moose.png"
+attack_sprite_path = "res://assets/sprites/bosses_hd/boss_rimeantler_moose_attack.png"
+draw_width_px = 94.0
+accent_color = Color(0.45, 0.96, 1, 1)
+armor_hint_text = "Rimeantler's ice-crowned antlers deflect Frost Waves! Punish his leap landings and wall crashes!"
+body_size = Vector2(52, 52)
+stomp_y_offset = 28.0
+max_hp = 7
+patrol_speed = 90.0
+charge_speed = 315.0
+patrol_cycle = 1.6
+telegraph_duration = 0.48
+charge_max_duration = 3.0
+stunned_duration = 1.32
+signature_module = 2
+has_phase2 = true
+leap_velocity_y = -430.0
+leap_to_charge_phase2 = true

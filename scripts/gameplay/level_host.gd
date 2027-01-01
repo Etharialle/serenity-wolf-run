@@ -352,6 +352,7 @@ func _wire_level_actors(node: Node) -> void:
 			_has_active_boss = true
 			_boss_display_name = boss.boss_name
 			boss.target_wolf = wolf
+			boss.arena_bounds = _main_bounds
 			boss_name_label.text = boss.boss_name
 			boss_hp_bar.max_value = float(boss.max_hp)
 			boss_hp_bar.value = float(boss.hp)

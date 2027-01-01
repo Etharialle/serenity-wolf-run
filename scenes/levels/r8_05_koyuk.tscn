@@ -1,58 +1,51 @@
 [gd_scene format=4]
 
-[ext_resource type="TileSet" path="res://data/biomes/tundra_tileset.tres" id="1_n66x3"]
-[ext_resource type="PackedScene" path="res://scenes/gameplay/powerup_pickup.tscn" id="2_pbur2"]
-[ext_resource type="Script" path="res://scripts/gameplay/powerup_pickup.gd" id="3_vwx3p"]
-[ext_resource type="PackedScene" path="res://scenes/gameplay/boss_polar_bear.tscn" id="4_k05mg"]
-[ext_resource type="Script" path="res://scripts/gameplay/boss_polar_bear.gd" id="5_73pm3"]
-[ext_resource type="PackedScene" path="res://scenes/gameplay/goal_cairn.tscn" id="6_4c6fv"]
-[ext_resource type="Script" path="res://scripts/gameplay/goal_cairn.gd" id="7_2hrou"]
+[ext_resource type="TileSet" path="res://data/biomes/tundra_tileset.tres" id="1_pbur2"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/powerup_pickup.tscn" id="2_vwx3p"]
+[ext_resource type="Script" path="res://scripts/gameplay/powerup_pickup.gd" id="3_k05mg"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/boss_polar_bear.tscn" id="4_73pm3"]
+[ext_resource type="Script" path="res://scripts/gameplay/boss_polar_bear.gd" id="5_4c6fv"]
+[ext_resource type="Resource" path="res://data/bosses/walrus.tres" id="6_2hrou"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/goal_cairn.tscn" id="7_j5trh"]
+[ext_resource type="Script" path="res://scripts/gameplay/goal_cairn.gd" id="8_c5evy"]
 
-[node name="R8_05_Koyuk" type="Node2D" unique_id=207029737]
+[node name="R8_05_Koyuk" type="Node2D" unique_id=763155398]
 
-[node name="Terrain" type="TileMapLayer" parent="." unique_id=712015271]
+[node name="Terrain" type="TileMapLayer" parent="." unique_id=786635240]
 tile_map_data = PackedByteArray("AAAKAAgAAAAEAAAAAAALAAgAAAAEAAAAAAAMAAgAAAAEAAAAAAANAAgAAAAEAAAAAAAOAAgAAAAEAAAAAAAPAAgAAAAEAAAAAAAQAAgAAAAEAAAAAAARAAgAAAAEAAAAAAAEAAoAAAAEAAAAAAAFAAoAAAAEAAAAAAAGAAoAAAAEAAAAAAAHAAoAAAAEAAAAAAAUAAoAAAAEAAAAAAAVAAoAAAAEAAAAAAAWAAoAAAAEAAAAAAAXAAoAAAAEAAAAAAAAAAwAAAAAAAAAAAABAAwAAAAAAAAAAAACAAwAAAAAAAAAAAADAAwAAAAAAAAAAAAEAAwAAAACAAAAAAAFAAwAAAACAAAAAAAGAAwAAAACAAAAAAAHAAwAAAACAAAAAAAIAAwAAAACAAAAAAAJAAwAAAACAAAAAAAKAAwAAAACAAAAAAALAAwAAAACAAAAAAAMAAwAAAACAAAAAAANAAwAAAACAAAAAAAOAAwAAAACAAAAAAAPAAwAAAACAAAAAAAQAAwAAAACAAAAAAARAAwAAAACAAAAAAASAAwAAAACAAAAAAATAAwAAAACAAAAAAAUAAwAAAACAAAAAAAVAAwAAAACAAAAAAAWAAwAAAACAAAAAAAXAAwAAAACAAAAAAAYAAwAAAAAAAAAAAAZAAwAAAAAAAAAAAAaAAwAAAAAAAAAAAAbAAwAAAAAAAAAAAAAAA0AAAABAAAAAAABAA0AAAABAAAAAAACAA0AAAABAAAAAAADAA0AAAABAAAAAAAEAA0AAAABAAAAAAAFAA0AAAABAAAAAAAGAA0AAAABAAAAAAAHAA0AAAABAAAAAAAIAA0AAAABAAAAAAAJAA0AAAABAAAAAAAKAA0AAAABAAAAAAALAA0AAAABAAAAAAAMAA0AAAABAAAAAAANAA0AAAABAAAAAAAOAA0AAAABAAAAAAAPAA0AAAABAAAAAAAQAA0AAAABAAAAAAARAA0AAAABAAAAAAASAA0AAAABAAAAAAATAA0AAAABAAAAAAAUAA0AAAABAAAAAAAVAA0AAAABAAAAAAAWAA0AAAABAAAAAAAXAA0AAAABAAAAAAAYAA0AAAABAAAAAAAZAA0AAAABAAAAAAAaAA0AAAABAAAAAAAbAA0AAAABAAAAAAA=")
-tile_set = ExtResource("1_n66x3")
+tile_set = ExtResource("1_pbur2")
 
-[node name="PowerupPickup_1" type="Area2D" parent="." unique_id=2093017949 instance=ExtResource("2_pbur2")]
+[node name="PowerupPickup_1" type="Area2D" parent="." unique_id=685561184 instance=ExtResource("2_vwx3p")]
 position = Vector2(432, 256)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("3_vwx3p")
+script = ExtResource("3_k05mg")
 kind = 2
 
-[node name="PowerupPickup_2" type="Area2D" parent="." unique_id=1095380818 instance=ExtResource("2_pbur2")]
+[node name="PowerupPickup_2" type="Area2D" parent="." unique_id=485884069 instance=ExtResource("2_vwx3p")]
 position = Vector2(176, 320)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("3_vwx3p")
+script = ExtResource("3_k05mg")
 
-[node name="PowerupPickup_3" type="Area2D" parent="." unique_id=1169898711 instance=ExtResource("2_pbur2")]
+[node name="PowerupPickup_3" type="Area2D" parent="." unique_id=519629303 instance=ExtResource("2_vwx3p")]
 position = Vector2(720, 320)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("3_vwx3p")
+script = ExtResource("3_k05mg")
 kind = 1
 
-[node name="WolfSpawn" type="Marker2D" parent="." unique_id=970736622]
+[node name="WolfSpawn" type="Marker2D" parent="." unique_id=1487648951]
 position = Vector2(80, 384)
 
-[node name="BossPolarBear_1" type="CharacterBody2D" parent="." unique_id=1797953129 instance=ExtResource("4_k05mg")]
+[node name="BossPolarBear_1" type="CharacterBody2D" parent="." unique_id=715481224 instance=ExtResource("4_73pm3")]
 position = Vector2(528, 384)
 collision_layer = 8
-script = ExtResource("5_73pm3")
-boss_name = "STORMCLAW OF KOYUK"
-max_hp = 8
-patrol_speed = 98.0
-charge_speed = 335.0
-patrol_cycle = 1.46
-telegraph_duration = 0.44
-charge_max_duration = 2.85
-stunned_duration = 1.25
-body_tint = Color(0.84, 0.82, 1, 1)
+script = ExtResource("5_4c6fv")
+archetype = ExtResource("6_2hrou")
 
-[node name="GoalCairn" type="Area2D" parent="." unique_id=1428048464 instance=ExtResource("6_4c6fv")]
+[node name="GoalCairn" type="Area2D" parent="." unique_id=663870593 instance=ExtResource("7_j5trh")]
 position = Vector2(816, 384)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("7_2hrou")
+script = ExtResource("8_c5evy")

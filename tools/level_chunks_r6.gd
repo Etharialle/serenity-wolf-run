@@ -520,13 +520,5 @@ static func get_r6_05_innoko_boss() -> Array[String]:
 
 static func get_r6_boss_overrides() -> Dictionary:
 	return {
-		"boss_name": "SHADOWPAW OF INNOKO",
-		"max_hp": 7,
-		"patrol_speed": 92.0,
-		"charge_speed": 320.0,
-		"patrol_cycle": 1.55,
-		"telegraph_duration": 0.46,
-		"charge_max_duration": 2.95,
-		"stunned_duration": 1.30,
-		"body_tint": Color(0.86, 0.78, 0.88, 1.0),
+		"archetype": ResourceLoader.load("res://data/bosses/lynx.tres"),
 	}

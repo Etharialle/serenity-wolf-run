@@ -627,13 +627,5 @@ static func get_r9_05_nome_boss() -> Array[String]:
 
 static func get_r9_boss_overrides() -> Dictionary:
 	return {
-		"boss_name": "WHITEFANG TITAN OF THE BERING",
-		"max_hp": 9,
-		"patrol_speed": 102.0,
-		"charge_speed": 345.0,
-		"patrol_cycle": 1.40,
-		"telegraph_duration": 0.42,
-		"charge_max_duration": 2.80,
-		"stunned_duration": 1.22,
-		"body_tint": Color(1.0, 0.96, 0.86, 1.0),
+		"archetype": ResourceLoader.load("res://data/bosses/dire_wolf.tres"),
 	}

@@ -517,15 +517,7 @@ static func get_r2_05_mcgrath_boss() -> Array[String]:
 
 static func get_r2_boss_overrides() -> Dictionary:
 	return {
-		"boss_name": "IRONJAW OF MCGRATH",
-		"max_hp": 6,
-		"patrol_speed": 82.0,
-		"charge_speed": 295.0,
-		"patrol_cycle": 1.75,
-		"telegraph_duration": 0.52,
-		"charge_max_duration": 3.20,
-		"stunned_duration": 1.40,
-		"body_tint": Color(0.82, 0.88, 1.0, 1.0),
+		"archetype": ResourceLoader.load("res://data/bosses/musk_ox.tres"),
 	}
 
 

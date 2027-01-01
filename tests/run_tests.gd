@@ -10,7 +10,7 @@ func _ready() -> void:
 
 
 func _run_all() -> void:
-	print("=== serenity-wolf-run V1.0 Full 9-Reach Headless Test Suite ===")
+	print("=== serenity-wolf-run V1.1 Modular 8-Boss Headless Test Suite ===")
 	_test_input_map_keycodes()
 	_test_catalog_validation()
 	_test_save_manager_and_unlocks()
@@ -19,6 +19,7 @@ func _run_all() -> void:
 	_test_biome_swap_data()
 	_test_wolf_symmetric_collider_and_skystep()
 	await _test_frost_wave_and_enemies_integration()
+	await _test_boss_archetypes_and_hazards()
 	await _test_full_scene_routing_and_pause_teardown()
 
 	print("=== Summary: %d passed, %d failed ===" % [_passed, _failed])
@@ -133,7 +134,7 @@ func _test_save_manager_and_unlocks() -> void:
 	var u_r2_1: Dictionary = SaveManager.compute_unlocked_nodes(r2, c_r2_1)
 	_assert(u_r2_1.has("r2_02_rainy_pass") and not u_r2_1.has("r2_03_rohn"), "Reach 2 sequential unlock: clearing Finger Lake opens Rainy Pass only")
 	var c_r2_boss: Array[String] = ["r1_05_frostclaw_den", "r2_01_finger_lake", "r2_02_rainy_pass", "r2_03_rohn", "r2_04_nikolai", "r2_05_mcgrath"]
-	_assert(SaveManager.is_reach_unlocked(r3, c_r2_boss), "Defeating Ironjaw at McGrath Iceway unlocks Reach 3 (Ophir Crossroads)")
+	_assert(SaveManager.is_reach_unlocked(r3, c_r2_boss), "Defeating Ironhorn at McGrath Iceway unlocks Reach 3 (Ophir Crossroads)")
 
 	# Ophir Fork branching -> Reaches 4/5 (North) & Reaches 6/7 (South) -> Kaltag OR-Convergence (Reach 8 -> Reach 9)
 	var c_ophir: Array[String] = ["r2_05_mcgrath", "r3_01_takotna", "r3_02_dishna", "r3_03_ophir"]
@@ -141,13 +142,13 @@ func _test_save_manager_and_unlocks() -> void:
 	_assert(u_r3_fork.has("r3_04_north_spur") and u_r3_fork.has("r3_05_south_spur") and not u_r3_fork.has("r3_gate_north") and not u_r3_fork.has("r3_gate_south"), "Clearing Ophir Fork unlocks BOTH North and South Trailheads")
 	_assert(SaveManager.is_reach_unlocked(r4, ["r3_04_north_spur"]) and not SaveManager.is_reach_unlocked(r6, ["r3_04_north_spur"]), "Clearing North Trailhead unlocks Reach 4 (North Route) only")
 	_assert(SaveManager.is_reach_unlocked(r6, ["r3_05_south_spur"]) and not SaveManager.is_reach_unlocked(r4, ["r3_05_south_spur"]), "Clearing South Trailhead unlocks Reach 6 (South Route) only")
-	_assert(SaveManager.is_reach_unlocked(r5, ["r4_05_bluff_boss"]) and SaveManager.is_reach_unlocked(r7, ["r6_05_innoko_boss"]), "Rimefang unlocks Reach 5 (Middle Yukon) and Shadowpaw unlocks Reach 7 (Lower Yukon)")
+	_assert(SaveManager.is_reach_unlocked(r5, ["r4_05_bluff_boss"]) and SaveManager.is_reach_unlocked(r7, ["r6_05_innoko_boss"]), "Rimeantler unlocks Reach 5 (Middle Yukon) and Shadowpaw unlocks Reach 7 (Lower Yukon)")
 	_assert(not SaveManager.is_reach_unlocked(r8, ["r4_05_bluff_boss"]) and not SaveManager.is_reach_unlocked(r8, ["r6_05_innoko_boss"]), "Reach 8 (Kaltag) stays locked until North Kaltag OR South Kaltag boss clears")
 
-	# OR-unlock convergence at Kaltag: EITHER Glacierfang (r5_05_north_kaltag) OR Timbermaw (r7_05_south_kaltag) unlocks Reach 8!
-	_assert(SaveManager.is_reach_unlocked(r8, ["r5_05_north_kaltag"]), "Kaltag OR-unlock: Northern Route Finish (Glacierfang) unlocks Reach 8 (Norton Sound)")
+	# OR-unlock convergence at Kaltag: EITHER Glacierwing (r5_05_north_kaltag) OR Timbermaw (r7_05_south_kaltag) unlocks Reach 8!
+	_assert(SaveManager.is_reach_unlocked(r8, ["r5_05_north_kaltag"]), "Kaltag OR-unlock: Northern Route Finish (Glacierwing) unlocks Reach 8 (Norton Sound)")
 	_assert(SaveManager.is_reach_unlocked(r8, ["r7_05_south_kaltag"]), "Kaltag OR-unlock: Southern Route Finish (Timbermaw) unlocks Reach 8 (Norton Sound)")
-	_assert(not SaveManager.is_reach_unlocked(r9, ["r5_05_north_kaltag"]) and SaveManager.is_reach_unlocked(r9, ["r8_05_koyuk"]), "Reach 9 (Bering Sprint — Nome) unlocks after defeating Stormclaw at Koyuk Sea Ice")
+	_assert(not SaveManager.is_reach_unlocked(r9, ["r5_05_north_kaltag"]) and SaveManager.is_reach_unlocked(r9, ["r8_05_koyuk"]), "Reach 9 (Bering Sprint — Nome) unlocks after defeating Tuskbreaker at Koyuk Sea Ice")
 
 	# Confirm ALL 45 checkpoints across all 9 Reaches are playable (zero WIP stubs remaining!)
 	var playable_stage_count: int = 0
@@ -158,7 +159,7 @@ func _test_save_manager_and_unlocks() -> void:
 			var nk: String = str(nd.get("kind", ""))
 			if (nk == "level" or nk == "boss") and not bool(nd.get("wip", false)):
 				playable_stage_count += 1
-	_assert(playable_stage_count == 45, "All 45 checkpoints across all 9 Iditarod Reaches are 100% playable (found %d)" % playable_stage_count)
+	_assert(playable_stage_count == 45, "All 45 checkpoints across all 9 Iditarod Reaches are 100%% playable (found %d)" % playable_stage_count)
 
 	var test_path: String = "user://test_v02_save.json"
 	_cleanup_user_file(test_path)
@@ -682,6 +683,115 @@ func _test_frost_wave_and_enemies_integration() -> void:
 	await get_tree().process_frame
 
 
+func _test_boss_archetypes_and_hazards() -> void:
+	var arch_paths: Array[String] = [
+		"res://data/bosses/frostclaw.tres",
+		"res://data/bosses/musk_ox.tres",
+		"res://data/bosses/bull_moose.tres",
+		"res://data/bosses/gyrfalcon.tres",
+		"res://data/bosses/lynx.tres",
+		"res://data/bosses/wolverine.tres",
+		"res://data/bosses/walrus.tres",
+		"res://data/bosses/dire_wolf.tres",
+	]
+	var expected_hps: Array[int] = [5, 6, 7, 7, 7, 7, 8, 9]
+	var seen_ids: Dictionary = {}
+	var all_sprites_ok: bool = true
+	var all_heights_fair: bool = true
+
+	for i: int in range(arch_paths.size()):
+		var p: String = arch_paths[i]
+		var arch: BossArchetype = ResourceLoader.load(p) as BossArchetype
+		_assert(arch != null, "BossArchetype loads cleanly: %s" % p)
+		if arch == null:
+			continue
+		seen_ids[arch.id] = true
+		_assert(arch.max_hp == expected_hps[i], "BossArchetype %s has expected HP=%d" % [arch.id, expected_hps[i]])
+		if not ResourceLoader.exists(arch.sprite_path) or not ResourceLoader.exists(arch.attack_sprite_path):
+			all_sprites_ok = false
+		if arch.body_size.y > 56.0:
+			all_heights_fair = false
+	_assert(seen_ids.size() == 8, "All 8 BossArchetype resources have unique species IDs")
+	_assert(all_sprites_ok, "All 8 BossArchetype base and attack HD sprites exist in res://")
+	_assert(all_heights_fair, "All 8 BossArchetype body heights stay <= 56px for PUP stomp reach")
+
+	# Instantiate two different boss archetypes side-by-side to verify per-instance shape duplication & modular hazards
+	var sandbox: Node2D = Node2D.new()
+	add_child(sandbox)
+	var boss_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/boss_polar_bear.tscn") as PackedScene
+	var ox: BossPolarBear = boss_packed.instantiate() as BossPolarBear
+	ox.archetype = ResourceLoader.load("res://data/bosses/musk_ox.tres") as BossArchetype
+	ox.position = Vector2(300.0, 384.0)
+	sandbox.add_child(ox)
+
+	var falcon: BossPolarBear = boss_packed.instantiate() as BossPolarBear
+	falcon.archetype = ResourceLoader.load("res://data/bosses/gyrfalcon.tres") as BossArchetype
+	falcon.position = Vector2(520.0, 384.0)
+	sandbox.add_child(falcon)
+
+	var ox_rect: RectangleShape2D = ox.body_collider.shape as RectangleShape2D
+	var falcon_rect: RectangleShape2D = falcon.body_collider.shape as RectangleShape2D
+	_assert(ox_rect != falcon_rect and ox_rect.size == Vector2(58.0, 42.0) and falcon_rect.size == Vector2(52.0, 38.0), "BossPolarBear duplicates CollisionShape2D per instance without mutating shared shapes")
+	_assert(is_equal_approx(ox._arena_floor_y(), 384.0) and is_equal_approx(falcon._arena_floor_y(), 384.0), "Both grounded and aerial bosses preserve spawn arena floor Y=384")
+	_assert(falcon.global_position.y <= 200.0, "Glacierwing (AERIAL) starts patrolling at hover altitude (y<=200)")
+
+	# Glacierwing STUNNED tumble drops to floor level so PUP can always stomp
+	falcon.state = BossPolarBear.State.STUNNED
+	falcon._state_timer = 1.5
+	for _i: int in range(60):
+		await get_tree().physics_frame
+	_assert(falcon.global_position.y >= 355.0, "Glacierwing tumbles down to floor level while STUNNED so PUP can stomp")
+
+	# Phase 2 activation at <= ceil(max_hp * 0.5) & hazard cleanup on defeat
+	_assert(not ox.phase2_active, "Ironhorn starts in Phase 1 before 50% HP threshold")
+	for _h: int in range(3):
+		ox.hurt_invuln_timer = 0.0
+		ox.take_damage(1)
+	_assert(ox.hp == 3 and ox.phase2_active, "Ironhorn (6 HP) activates Phase 2 at 3 HP")
+	ox._on_wall_crash_effects(1)
+	_assert(ox.get_active_hazard_count() >= 1, "Ironhorn wall-crash spawns active Ground Shockwave BossHazard")
+	var spawned_ox_hazard: BossHazard = ox._active_hazards[0] if not ox._active_hazards.is_empty() else null
+	ox._defeat()
+	await get_tree().process_frame
+	_assert(not is_instance_valid(ox) and not is_instance_valid(spawned_ox_hazard), "Defeating a boss frees boss and immediately clears all active BossHazards")
+
+	# Icicle wall-clamp spacing invariant (>= 76px apart even when wolf hugs right wall!)
+	var dummy_wolf: WolfController = (ResourceLoader.load("res://scenes/gameplay/wolf.tscn") as PackedScene).instantiate() as WolfController
+	dummy_wolf.position = Vector2(860.0, 384.0)
+	sandbox.add_child(dummy_wolf)
+	falcon.target_wolf = dummy_wolf
+	falcon._clear_hazards()
+	falcon._spawn_icicle_barrage(3)
+	var min_icicle_gap: float = 9999.0
+	for a_i: int in range(falcon._active_hazards.size()):
+		for b_i: int in range(a_i + 1, falcon._active_hazards.size()):
+			var gap: float = absf(falcon._active_hazards[a_i].global_position.x - falcon._active_hazards[b_i].global_position.x)
+			min_icicle_gap = minf(min_icicle_gap, gap)
+	_assert(falcon._active_hazards.size() == 3 and min_icicle_gap >= 76.0, "Icicle barrage preserves >= 76px safe lane spacing even against right wall (gap=%.1f)" % min_icicle_gap)
+
+	# Whitefang Phase 2 activation + latched signature module + Aurora Shockwave
+	var wolf_b: BossPolarBear = boss_packed.instantiate() as BossPolarBear
+	wolf_b.archetype = ResourceLoader.load("res://data/bosses/dire_wolf.tres") as BossArchetype
+	wolf_b.position = Vector2(440.0, 384.0)
+	sandbox.add_child(wolf_b)
+	for _h2: int in range(4):
+		wolf_b.hurt_invuln_timer = 0.0
+		wolf_b.take_damage(1)
+	_assert(wolf_b.hp == 5 and wolf_b.phase2_active, "Whitefang Titan (9 HP) activates Phase 2 at 5 HP")
+	wolf_b._on_wall_crash_effects(-1)
+	var spawned_wf_hazard: BossHazard = wolf_b._active_hazards[0] if not wolf_b._active_hazards.is_empty() else null
+	_assert(wolf_b.get_active_hazard_count() >= 1, "Whitefang Phase 2 wall-crash spawns Aurora Shockwave BossHazard")
+	wolf_b._defeat()
+	falcon._defeat()
+	await get_tree().process_frame
+	_assert(not is_instance_valid(spawned_wf_hazard), "Defeating Whitefang clears spawned Aurora Shockwave cleanly")
+
+	GameRouter.reset_run_stats()
+	remove_child(sandbox)
+	sandbox.free()
+	await get_tree().process_frame
+
+
 func _test_full_scene_routing_and_pause_teardown() -> void:
 	var orig_save_path: String = SaveManager.save_path
 	var test_save_path: String = "user://test_integration_save.json"
@@ -814,9 +924,9 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	await get_tree().process_frame
 	var host_r2_boss: LevelHost = active_container.get_child(0) as LevelHost
 	var r2_boss_lvl: Node = host_r2_boss.level_mount.get_child(0) if host_r2_boss != null and host_r2_boss.level_mount.get_child_count() > 0 else null
-	var ironjaw: BossPolarBear = r2_boss_lvl.get_node_or_null("BossPolarBear_1") as BossPolarBear if r2_boss_lvl != null else null
-	_assert(started_r2_boss and ironjaw != null and ironjaw.boss_name == "IRONJAW OF MCGRATH" and ironjaw.max_hp == 6, "Reach 2 Boss (McGrath Iceway) mounts escalated Ironjaw (6 HP)")
-	_assert(ironjaw != null and ironjaw.charge_speed * ironjaw.charge_max_duration >= 840.0, "Ironjaw charge reach spans full 28-tile McGrath Iceway arena")
+	var ironhorn: BossPolarBear = r2_boss_lvl.get_node_or_null("BossPolarBear_1") as BossPolarBear if r2_boss_lvl != null else null
+	_assert(started_r2_boss and ironhorn != null and ironhorn.boss_name == "IRONHORN OF MCGRATH" and ironhorn.max_hp == 6, "Reach 2 Boss (McGrath Iceway) mounts Ironhorn Musk Ox (6 HP)")
+	_assert(ironhorn != null and ironhorn.charge_speed * ironhorn.charge_max_duration >= 840.0, "Ironhorn charge reach spans full 28-tile McGrath Iceway arena")
 	_assert(host_r2_boss != null and not host_r2_boss.wolf.wind_enabled and AudioManager.current_track == AudioManager.Track.BOSS, "McGrath Boss Arena disables Alpine headwind and activates BOSS BGM track")
 
 	# Reach 3 (Ophir Crossroads Fork): all 5 bespoke stages
@@ -842,8 +952,8 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	var ok_r4_boss: bool = GameRouter.start_level("r4_north_highlands", "r4_05_bluff_boss")
 	await get_tree().process_frame
 	var h4_boss: LevelHost = active_container.get_child(0) as LevelHost
-	var rimefang: BossPolarBear = h4_boss.level_mount.get_child(0).get_node_or_null("BossPolarBear_1") as BossPolarBear if h4_boss != null else null
-	_assert(ok_r4_boss and rimefang != null and rimefang.boss_name == "RIMEFANG OF YUKON BLUFF" and rimefang.max_hp == 7 and rimefang.charge_speed * rimefang.charge_max_duration >= 844.0 and not h4_boss.wolf.wind_enabled, "Reach 4 Boss mounts Rimefang (7 HP, wall-to-wall charge, wind disabled)")
+	var rimeantler: BossPolarBear = h4_boss.level_mount.get_child(0).get_node_or_null("BossPolarBear_1") as BossPolarBear if h4_boss != null else null
+	_assert(ok_r4_boss and rimeantler != null and rimeantler.boss_name == "RIMEANTLER OF YUKON BLUFF" and rimeantler.max_hp == 7 and rimeantler.charge_speed * rimeantler.charge_max_duration >= 844.0 and not h4_boss.wolf.wind_enabled, "Reach 4 Boss mounts Rimeantler Bull Moose (7 HP, wall-to-wall charge, wind disabled)")
 
 	# Reach 6 (South Route: Ghost Town Trail): all 5 bespoke stages + Ghost Timber + Shadowpaw (7 HP)
 	for r6_id: String in ["r6_01_iditarod", "r6_02_flat", "r6_03_donlin", "r6_04_shageluk"]:
@@ -872,8 +982,8 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	var ok_r5_b: bool = GameRouter.start_level("r5_north_yukon", "r5_05_north_kaltag")
 	await get_tree().process_frame
 	var h5_b: LevelHost = active_container.get_child(0) as LevelHost
-	var glacierfang: BossPolarBear = h5_b.level_mount.get_child(0).get_node_or_null("BossPolarBear_1") as BossPolarBear if h5_b != null else null
-	_assert(ok_r5_b and glacierfang != null and glacierfang.boss_name == "GLACIERFANG OF NORTH KALTAG" and glacierfang.max_hp == 7 and glacierfang.charge_speed * glacierfang.charge_max_duration >= 844.0, "Reach 5 Boss mounts Glacierfang (7 HP, wall-to-wall charge)")
+	var glacierwing: BossPolarBear = h5_b.level_mount.get_child(0).get_node_or_null("BossPolarBear_1") as BossPolarBear if h5_b != null else null
+	_assert(ok_r5_b and glacierwing != null and glacierwing.boss_name == "GLACIERWING OF NORTH KALTAG" and glacierwing.max_hp == 7 and glacierwing.charge_speed * glacierwing.charge_max_duration >= 844.0, "Reach 5 Boss mounts Glacierwing Gyrfalcon (7 HP, full-arena swoop)")
 
 	for r7_id: String in ["r7_01_anvik", "r7_02_bonasila", "r7_03_grayling", "r7_04_eagle_island"]:
 		var ok_r7: bool = GameRouter.start_level("r7_south_yukon", r7_id)
@@ -896,8 +1006,8 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	var ok_r8_b: bool = GameRouter.start_level("r8_norton_sound", "r8_05_koyuk")
 	await get_tree().process_frame
 	var h8_b: LevelHost = active_container.get_child(0) as LevelHost
-	var stormclaw: BossPolarBear = h8_b.level_mount.get_child(0).get_node_or_null("BossPolarBear_1") as BossPolarBear if h8_b != null else null
-	_assert(ok_r8_b and stormclaw != null and stormclaw.boss_name == "STORMCLAW OF KOYUK" and stormclaw.max_hp == 8 and stormclaw.charge_speed * stormclaw.charge_max_duration >= 844.0 and not h8_b.wolf.wind_enabled, "Reach 8 Boss mounts Stormclaw (8 HP, wall-to-wall charge, wind disabled)")
+	var tuskbreaker: BossPolarBear = h8_b.level_mount.get_child(0).get_node_or_null("BossPolarBear_1") as BossPolarBear if h8_b != null else null
+	_assert(ok_r8_b and tuskbreaker != null and tuskbreaker.boss_name == "TUSKBREAKER OF KOYUK" and tuskbreaker.max_hp == 8 and tuskbreaker.charge_speed * tuskbreaker.charge_max_duration >= 844.0 and not h8_b.wolf.wind_enabled, "Reach 8 Boss mounts Tuskbreaker Walrus (8 HP, wall-to-wall charge, wind disabled)")
 
 	for r9_id: String in ["r9_01_elim", "r9_02_golovin", "r9_03_white_mountain", "r9_04_safety"]:
 		var ok_r9: bool = GameRouter.start_level("r9_bering_sprint", r9_id)

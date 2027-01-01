@@ -494,13 +494,5 @@ static func get_r7_05_south_kaltag_boss() -> Array[String]:
 
 static func get_r7_boss_overrides() -> Dictionary:
 	return {
-		"boss_name": "TIMBERMAW OF SOUTH KALTAG",
-		"max_hp": 7,
-		"patrol_speed": 94.0,
-		"charge_speed": 325.0,
-		"patrol_cycle": 1.52,
-		"telegraph_duration": 0.45,
-		"charge_max_duration": 2.90,
-		"stunned_duration": 1.28,
-		"body_tint": Color(0.96, 0.80, 0.76, 1.0),
+		"archetype": ResourceLoader.load("res://data/bosses/wolverine.tres"),
 	}

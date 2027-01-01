@@ -513,13 +513,5 @@ static func get_r5_05_north_kaltag_boss() -> Array[String]:
 
 static func get_r5_boss_overrides() -> Dictionary:
 	return {
-		"boss_name": "GLACIERFANG OF NORTH KALTAG",
-		"max_hp": 7,
-		"patrol_speed": 94.0,
-		"charge_speed": 325.0,
-		"patrol_cycle": 1.52,
-		"telegraph_duration": 0.45,
-		"charge_max_duration": 2.90,
-		"stunned_duration": 1.28,
-		"body_tint": Color(0.74, 0.92, 1.0, 1.0),
+		"archetype": ResourceLoader.load("res://data/bosses/gyrfalcon.tres"),
 	}

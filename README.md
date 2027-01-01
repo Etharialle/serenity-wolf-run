@@ -10,9 +10,17 @@ A *Balto*-inspired 2D side-scrolling platformer built in **Godot 4** (GDScript) 
   - `PUP` → `WOLF` (enhanced deep-snow traction & breakable block smashing)
   - `FROST WAVE` (mid-close ranged sonic ice slash with tactical armor interactions)
   - `SKYSTEP` (2 bounded decaying air-hops with aerial stomp refills)
-- **Enemies & Boss Counterplay:**
+- **Enemies & 8 Unique Alaskan Bosses:**
   - **SnowMite**, **RimeShell** (retractable/kickable crystal shell bowling combos), and high-altitude **FrostOwl** sky patrols.
-  - **8 Escalating Bosses across the Trail:** **Frostclaw** (Reach 1, 5 HP), **Ironjaw of McGrath** (Reach 2, 6 HP), **Rimefang of Yukon Bluff** (Reach 4, 7 HP), **Glacierfang of North Kaltag** (Reach 5, 7 HP), **Shadowpaw of Innoko** (Reach 6, 7 HP), **Timbermaw of South Kaltag** (Reach 7, 7 HP), **Stormclaw of Koyuk** (Reach 8, 8 HP), and the final boss **Whitefang Titan of the Bering** (Reach 9 Nome Serum Depot, 9 HP).
+  - **Modular 8-Species Alaskan Boss Engine (`BossArchetype` + `BossHazard`):** Every boss features custom 2-pose HD art, distinct signature attacks, Phase 2 enrage escalations at 50% HP, and 100% `PUP`-fair counterplay:
+    1. **Frostclaw the Glacial Bear** (Reach 1, 5 HP — Polar Bear, wall-crash charge & stun)
+    2. **Ironhorn of McGrath** (Reach 2, 6 HP — Arctic Musk Ox, ram + ground ice shockwave)
+    3. **Rimeantler of Yukon Bluff** (Reach 4 North, 7 HP — Alaskan Bull Moose, vaulting perch leap → Phase 2 charge chain)
+    4. **Glacierwing of North Kaltag** (Reach 5 North, 7 HP — Giant Gyrfalcon, aerial swoop + telegraphed falling icicles + floor tumble)
+    5. **Shadowpaw of Innoko** (Reach 6 South, 7 HP — Spectral Boreal Lynx, agile pounce leaps → Phase 2 double-bound)
+    6. **Timbermaw of South Kaltag** (Reach 7 South, 7 HP — Armored Wolverine, sweeping ice-shard barrages)
+    7. **Tuskbreaker of Koyuk** (Reach 8 Coast, 8 HP — Bering Bull Walrus, tusk-slam shockwaves + Phase 2 ceiling icicles)
+    8. **Whitefang Titan of the Bering** (Reach 9 Nome Finale, 9 HP — Aurora Dire-Wolf, hybrid leaps + Phase 2 shard barrages & aurora shockwaves)
 - **Complete 9-Reach Campaign (45/45 Playable Checkpoints, Zero WIP Stubs):**
   - **6 Data-Driven Biomes:** **Snowy Tundra**, **Pine Forest**, **Alpine Pass** (blizzard headwind), **Frozen Yukon** (eastward tailwind iceway), **Ghost Timber** (autumn-dusk twilight with rising embers), and **Bering Sea Ice** (midnight violet polar aurora & coastal gale).
   - Playable end-to-end from **Anchorage Start** through the **Ophir Fork** (choose Northern Route, Southern Route, or both), converging at **Kaltag**, and sprinting across the Bering coast to deliver the serum to **Nome Serum Depot**!
@@ -36,7 +44,7 @@ A *Balto*-inspired 2D side-scrolling platformer built in **Godot 4** (GDScript) 
 ## Download & Play (Windows — No Godot Required)
 
 Grab the latest standalone Windows x64 build from [**GitHub Releases**](https://github.com/Etharialle/serenity-wolf-run/releases/latest):
-- Download **`SerenityWolfRun-v1.0.0-win64.exe`** (single self-contained executable—just double-click to play) or **`SerenityWolfRun-v1.0.0-win64.zip`** (includes `CONTROLS.txt`).
+- Download **`SerenityWolfRun-v1.1.0-win64.exe`** (single self-contained executable—just double-click to play) or **`SerenityWolfRun-v1.1.0-win64.zip`** (includes `CONTROLS.txt`).
 - *Note:* Because the binary is an unsigned indie build, Windows SmartScreen may prompt **"More info → Run anyway"** on first launch.
 
 ## Running From Source
@@ -49,7 +57,7 @@ Grab the latest standalone Windows x64 build from [**GitHub Releases**](https://
 - **From Godot Editor:** Open `project.godot` and press `F5`.
 
 ### Run the Headless Test Suite
-The project includes a 271-assertion automated headless test suite covering controls, full 9-Reach overworld graph & Ophir Fork / Kaltag convergence validation, atomic save/backup recovery, procedural audio synthesis & mute persistence, power-up state transitions, combat balance, cave warps, all 6 biomes & wind fairness, swept-BFS stage reachability across all 41 generated Reach 1–9 stages, all 8 bosses, the Nome finale banner, and scene routing:
+The project includes a 302-assertion automated headless test suite covering controls, full 9-Reach overworld graph & Ophir Fork / Kaltag convergence validation, atomic save/backup recovery, procedural audio synthesis & mute persistence, power-up state transitions, combat balance, cave warps, all 6 biomes & wind fairness, swept-BFS stage reachability across all 41 generated Reach 1–9 stages, all 8 unique `BossArchetype` bosses & `BossHazard` projectiles (including aerial tumble, icicle safe-lane spacing, Phase 2 triggers, and defeat cleanup), the Nome finale banner, and scene routing:
 
 ```powershell
 godot --headless --path . res://tests/test_runner.tscn
@@ -61,10 +69,10 @@ godot --headless --path . res://tests/test_runner.tscn
 serenity-wolf-run/
 ├── assets/       # Hand-painted HD sprites, wolf animations, terrain strips, Tolkien map & icons
 ├── autoload/     # Singletons: GameCatalog, SaveManager, GameRouter
-├── data/         # Data-driven overworld.json graph and BiomeConfig (.tres) resources
+├── data/         # Data-driven overworld.json graph, BiomeConfig (.tres), and BossArchetype (.tres) resources
 ├── docs/         # Design specs and tile reference (mechanics_and_level_design_v02.md, tile_reference.md)
 ├── scenes/       # GameRoot, Overworld, LevelHost, actors, HUD, and playable stages
 ├── scripts/      # GDScript gameplay controllers, painted terrain renderer, and UI logic
-├── tests/        # Headless automated verification suite (163 assertions)
+├── tests/        # Headless automated verification suite (302 assertions)
 └── tools/        # Procedural level & tileset generator scripts
 ```

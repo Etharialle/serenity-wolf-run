@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="BossArchetype" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/boss_archetype.gd" id="1_7c3so"]
+
+[resource]
+script = ExtResource("1_7c3so")
+id = "whitefang"
+display_name = "WHITEFANG TITAN OF THE BERING"
+sprite_path = "res://assets/sprites/bosses_hd/boss_whitefang_dire_wolf.png"
+attack_sprite_path = "res://assets/sprites/bosses_hd/boss_whitefang_dire_wolf_attack.png"
+draw_width_px = 104.0
+accent_color = Color(0.45, 1, 0.82, 1)
+armor_hint_text = "Whitefang's aurora mane deflects Frost Waves! Outmaneuver his leaps and strike when stunned!"
+body_size = Vector2(58, 48)
+stomp_y_offset = 26.0
+max_hp = 9
+patrol_speed = 102.0
+charge_speed = 345.0
+patrol_cycle = 1.4
+telegraph_duration = 0.42
+charge_max_duration = 2.8
+stunned_duration = 1.22
+signature_module = 2
+phase2_module = 5
+has_phase2 = true
+hazard_count = 2
+hazard_speed = 235.0
+leap_velocity_y = -400.0

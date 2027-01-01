@@ -1,0 +1,245 @@
+class_name LevelHost
+extends Node2D
+
+const WOLF_SCENE: PackedScene = preload("res://scenes/gameplay/wolf.tscn")
+const TILE_SIZE: float = 32.0
+
+@onready var bg_color_rect: ColorRect = $BackgroundLayer/ColorRect
+@onready var parallax_root: Node2D = $ParallaxRoot
+@onready var level_mount: Node2D = $LevelMount
+@onready var actors_root: Node2D = $ActorsRoot
+@onready var camera_rig: CameraRig = $CameraRig
+@onready var debug_overlay: DebugOverlay = $DebugOverlay
+@onready var ambient_particles: CPUParticles2D = $AmbientLayer/AmbientParticles
+@onready var hud: Control = $UILayer/HUD
+@onready var debug_label: Label = $UILayer/DebugLabel
+@onready var pause_overlay: Control = $UILayer/PauseOverlay
+@onready var outcome_overlay: Control = $UILayer/LevelOutcomeOverlay
+
+var active_biome: BiomeConfig = null
+var active_tile_layer: TileMapLayer = null
+var wolf: WolfController = null
+var _elapsed_sec: float = 0.0
+var elapsed_ms: int = 0
+var kill_y: float = 480.0
+var _restarting_life: bool = false
+
+
+func _ready() -> void:
+	debug_label.visible = false
+	debug_overlay.status_label = debug_label
+	_mount_from_request()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		if _restarting_life:
+			return
+		if GameRouter.play_mode == GameRouter.PlayMode.ACTIVE or GameRouter.play_mode == GameRouter.PlayMode.PAUSED:
+			GameRouter.toggle_pause()
+			get_viewport().set_input_as_handled()
+
+
+func _mount_from_request() -> void:
+	var req: Dictionary = GameRouter.active_request
+	if req.is_empty():
+		GameRouter.go_to_overworld()
+		return
+
+	var biome_path: String = str(req.get("biome_path", ""))
+	active_biome = GameCatalog.get_biome(biome_path)
+	if active_biome == null:
+		GameRouter.toast_requested.emit("Biome failed to load: %s" % biome_path)
+		GameRouter.go_to_overworld()
+		return
+
+	var level_scene_path: String = str(req.get("level_scene", ""))
+	if not ResourceLoader.exists(level_scene_path):
+		GameRouter.toast_requested.emit("Level scene missing: %s" % level_scene_path)
+		GameRouter.go_to_overworld()
+		return
+
+	var level_packed: PackedScene = ResourceLoader.load(level_scene_path) as PackedScene
+	if level_packed == null:
+		GameRouter.toast_requested.emit("Corrupt level scene: %s" % level_scene_path)
+		GameRouter.go_to_overworld()
+		return
+
+	var level_instance: Node2D = level_packed.instantiate() as Node2D
+	level_mount.add_child(level_instance)
+
+	# Locate TileMapLayer & apply BiomeConfig TileSet (proves zero-code biome swap!)
+	active_tile_layer = level_instance.get_node_or_null("Terrain") as TileMapLayer
+	if active_tile_layer != null and active_biome.tile_set != null:
+		active_tile_layer.tile_set = active_biome.tile_set
+
+	_apply_biome_visuals(active_biome)
+
+	# Compute bounds & pit kill plane
+	var bounds: Rect2 = Rect2(0.0, 0.0, 640.0, 360.0)
+	if active_tile_layer != null:
+		var used: Rect2i = active_tile_layer.get_used_rect()
+		if used.size != Vector2i.ZERO:
+			bounds = Rect2(
+				float(used.position.x) * TILE_SIZE,
+				float(used.position.y) * TILE_SIZE - 64.0,
+				float(used.size.x) * TILE_SIZE,
+				float(used.size.y) * TILE_SIZE + 96.0
+			)
+	kill_y = bounds.position.y + bounds.size.y + 80.0
+	_spawn_boundary_walls(bounds)
+
+	# Spawn Wolf at Marker2D (set position before add_child + reset interpolation)
+	var spawn_marker: Marker2D = level_instance.get_node_or_null("WolfSpawn") as Marker2D
+	var spawn_pos: Vector2 = spawn_marker.global_position if spawn_marker != null else Vector2(64.0, 224.0)
+	wolf = WOLF_SCENE.instantiate() as WolfController
+	wolf.position = spawn_pos
+	actors_root.add_child(wolf)
+	wolf.reset_physics_interpolation()
+	wolf.configure(active_biome, Callable(self, "_sample_surface_at"))
+	wolf.life_lost_requested.connect(_on_wolf_life_lost)
+
+	# Connect GoalCairn(s)
+	var goal_node: Node = level_instance.get_node_or_null("GoalCairn")
+	if goal_node is GoalCairn:
+		(goal_node as GoalCairn).goal_reached.connect(_on_goal_reached)
+
+	camera_rig.setup(wolf, bounds)
+	debug_overlay.wolf = wolf
+	debug_overlay.tile_layer = active_tile_layer
+
+	if hud.has_method("set_stage_info"):
+		hud.call("set_stage_info", str(req.get("label", "Stage")), active_biome.display_name)
+
+
+func _apply_biome_visuals(biome_cfg: BiomeConfig) -> void:
+	bg_color_rect.color = biome_cfg.clear_color
+
+	for child: Node in parallax_root.get_children():
+		child.queue_free()
+
+	for layer_cfg: ParallaxLayerConfig in biome_cfg.parallax_layers:
+		if layer_cfg == null or layer_cfg.texture == null:
+			continue
+		var p2d: Parallax2D = Parallax2D.new()
+		p2d.scroll_scale = layer_cfg.scroll_scale
+		p2d.repeat_size = layer_cfg.repeat_size
+		p2d.scroll_offset = Vector2(0.0, layer_cfg.y_offset)
+		var sprite: Sprite2D = Sprite2D.new()
+		sprite.texture = layer_cfg.texture
+		sprite.centered = false
+		sprite.modulate = layer_cfg.tint
+		p2d.add_child(sprite)
+		parallax_root.add_child(p2d)
+
+	# Ambient particle preset
+	match biome_cfg.particle_preset:
+		"snow":
+			ambient_particles.emitting = true
+			ambient_particles.color = Color(0.95, 0.98, 1.0, 0.75)
+			ambient_particles.gravity = Vector2(-18.0, 38.0)
+			ambient_particles.scale_amount_min = 1.5
+			ambient_particles.scale_amount_max = 3.0
+		"pine_needles":
+			ambient_particles.emitting = true
+			ambient_particles.color = Color(0.32, 0.62, 0.36, 0.8)
+			ambient_particles.gravity = Vector2(-12.0, 26.0)
+			ambient_particles.scale_amount_min = 2.0
+			ambient_particles.scale_amount_max = 3.5
+		"embers":
+			ambient_particles.emitting = true
+			ambient_particles.color = Color(1.0, 0.52, 0.18, 0.85)
+			ambient_particles.gravity = Vector2(10.0, -28.0)
+			ambient_particles.scale_amount_min = 1.5
+			ambient_particles.scale_amount_max = 3.0
+		_:
+			ambient_particles.emitting = false
+
+
+func _physics_process(delta: float) -> void:
+	if GameRouter.play_mode != GameRouter.PlayMode.ACTIVE or not is_instance_valid(wolf):
+		return
+
+	_elapsed_sec += delta
+	elapsed_ms = int(roundf(_elapsed_sec * 1000.0))
+	if hud.has_method("set_timer_ms"):
+		hud.call("set_timer_ms", elapsed_ms)
+
+	# Pit death check
+	if wolf.global_position.y > kill_y:
+		wolf.fall_in_pit()
+		return
+
+	# Hazard tile overlap check (aligned to bottom 20px rendered spikes)
+	_check_hazard_tiles()
+
+
+func _spawn_boundary_walls(bounds: Rect2) -> void:
+	var wall_body: StaticBody2D = StaticBody2D.new()
+	wall_body.name = "StageBoundaryWalls"
+	wall_body.collision_layer = 1
+	wall_body.collision_mask = 0
+	var wall_h: float = bounds.size.y + 512.0
+	var mid_y: float = bounds.position.y + bounds.size.y * 0.5
+
+	for wall_x: float in [bounds.position.x - 8.0, bounds.position.x + bounds.size.x + 8.0]:
+		var cs: CollisionShape2D = CollisionShape2D.new()
+		var rect: RectangleShape2D = RectangleShape2D.new()
+		rect.size = Vector2(16.0, wall_h)
+		cs.shape = rect
+		cs.position = Vector2(wall_x, mid_y)
+		wall_body.add_child(cs)
+	level_mount.add_child(wall_body)
+
+
+func _sample_surface_at(world_pos: Vector2) -> String:
+	if active_tile_layer == null:
+		return ""
+	var local_pt: Vector2 = active_tile_layer.to_local(world_pos)
+	var cell: Vector2i = active_tile_layer.local_to_map(local_pt)
+	var data: TileData = active_tile_layer.get_cell_tile_data(cell)
+	if data == null:
+		return ""
+	var tag: String = str(data.get_custom_data("surface_tag"))
+	return tag if not tag.is_empty() else "normal"
+
+
+func _check_hazard_tiles() -> void:
+	if active_tile_layer == null or not is_instance_valid(wolf):
+		return
+	var probe_offsets: Array[Vector2] = [
+		Vector2(-9.0, -3.0),
+		Vector2(9.0, -3.0),
+		Vector2(0.0, -10.0),
+		Vector2(-9.0, -16.0),
+		Vector2(9.0, -16.0),
+	]
+	for off: Vector2 in probe_offsets:
+		var sample_world: Vector2 = wolf.global_position + off
+		var local_pt: Vector2 = active_tile_layer.to_local(sample_world)
+		var cell: Vector2i = active_tile_layer.local_to_map(local_pt)
+		var data: TileData = active_tile_layer.get_cell_tile_data(cell)
+		if data != null and str(data.get_custom_data("surface_tag")) == "hazard":
+			# Spikes occupy the lower 20px of the 32px cell (local y >= cell_center.y - 4.0)
+			var cell_center: Vector2 = active_tile_layer.map_to_local(cell)
+			if local_pt.y >= cell_center.y - 4.0:
+				var tile_center_x: float = active_tile_layer.to_global(cell_center).x
+				wolf.hit_hazard(tile_center_x)
+				return
+
+
+func _on_goal_reached() -> void:
+	if _restarting_life:
+		return
+	GameRouter.complete_level(elapsed_ms)
+
+
+func _on_wolf_life_lost() -> void:
+	if _restarting_life:
+		return
+	_restarting_life = true
+	# process_always = false ensures pausing freezes this restart timer cleanly (no soft-lock!)
+	var timer: SceneTreeTimer = get_tree().create_timer(0.35, false)
+	await timer.timeout
+	if is_inside_tree() and GameRouter.app_state == GameRouter.AppState.PLAYING and GameRouter.play_mode == GameRouter.PlayMode.ACTIVE:
+		GameRouter.restart_level()

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="BiomeConfig" format=3]
+
+[ext_resource type="Script" path="res://data/biomes/parallax_layer_config.gd" id="1_78ana"]
+[ext_resource type="Texture2D" path="res://assets/sprites/pine_canopy.png" id="2_hhw7t"]
+[ext_resource type="Texture2D" path="res://assets/sprites/pine_trunks.png" id="3_kcmxe"]
+[ext_resource type="Script" path="res://data/biomes/biome_config.gd" id="4_fpoei"]
+[ext_resource type="TileSet" path="res://data/biomes/pine_tileset.tres" id="5_0elu1"]
+
+[sub_resource type="Resource" id="Resource_uvo3x"]
+script = ExtResource("1_78ana")
+texture = ExtResource("2_hhw7t")
+tint = Color(0.92, 1, 0.94, 1)
+
+[sub_resource type="Resource" id="Resource_kidw8"]
+script = ExtResource("1_78ana")
+texture = ExtResource("3_kcmxe")
+scroll_scale = Vector2(0.48, 0.1)
+
+[resource]
+script = ExtResource("4_fpoei")
+id = "pine_forest_stub"
+display_name = "Pine Forest"
+tile_set = ExtResource("5_0elu1")
+clear_color = Color(0.62, 0.78, 0.68, 1)
+parallax_layers = Array[ExtResource("1_78ana")]([SubResource("Resource_uvo3x"), SubResource("Resource_kidw8")])
+particle_preset = "pine_needles"
+ground_accel_mul = 1.25
+ground_friction_mul = 1.15
+air_drag_mul = 1.0
+dig_in_decel_mul = 2.4
+pounce_impulse_mul = 0.96
+slip_ice_friction_mul = 0.45
+deep_snow_speed_mul = 0.72
+hazard_knockback = 240.0

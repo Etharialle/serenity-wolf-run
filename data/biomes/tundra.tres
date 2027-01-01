@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="BiomeConfig" format=3]
+
+[ext_resource type="Script" path="res://data/biomes/parallax_layer_config.gd" id="1_f74np"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tundra_peaks.png" id="2_5ut0r"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tundra_drifts.png" id="3_x0vtb"]
+[ext_resource type="Script" path="res://data/biomes/biome_config.gd" id="4_b6c3r"]
+[ext_resource type="TileSet" path="res://data/biomes/tundra_tileset.tres" id="5_ejglf"]
+
+[sub_resource type="Resource" id="Resource_n7p6l"]
+script = ExtResource("1_f74np")
+texture = ExtResource("2_5ut0r")
+scroll_scale = Vector2(0.18, 0.04)
+tint = Color(0.92, 0.96, 1, 1)
+
+[sub_resource type="Resource" id="Resource_xx1x7"]
+script = ExtResource("1_f74np")
+texture = ExtResource("3_x0vtb")
+scroll_scale = Vector2(0.42, 0.08)
+
+[resource]
+script = ExtResource("4_b6c3r")
+tile_set = ExtResource("5_ejglf")
+parallax_layers = Array[ExtResource("1_f74np")]([SubResource("Resource_n7p6l"), SubResource("Resource_xx1x7")])
+ground_accel_mul = 0.88
+ground_friction_mul = 0.42
+dig_in_decel_mul = 3.4
+slip_ice_friction_mul = 0.16
+deep_snow_speed_mul = 0.58

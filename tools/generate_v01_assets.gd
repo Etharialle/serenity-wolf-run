@@ -54,88 +54,99 @@ func _build_tundra_tileset_png(out_path: String) -> void:
 	var img: Image = Image.create(TILE_PX * 6, TILE_PX, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 
-	# Tile 0: Sculpted snowdrift over shaded Arctic permafrost stone
-	_fill_rect(img, 0, 0, 32, 32, Color(0.32, 0.41, 0.54, 1.0))
-	_fill_rect(img, 0, 12, 32, 20, Color(0.28, 0.36, 0.49, 1.0))
-	# Stone bricks & frost pebbles
-	_fill_rect(img, 2, 15, 11, 7, Color(0.36, 0.46, 0.59, 1.0))
-	_fill_rect(img, 16, 14, 13, 8, Color(0.34, 0.43, 0.56, 1.0))
-	_fill_rect(img, 6, 24, 14, 6, Color(0.24, 0.31, 0.43, 1.0))
-	_fill_rect(img, 22, 24, 8, 6, Color(0.35, 0.45, 0.58, 1.0))
-	# Sculpted overhanging snow cap with shadow scallop
-	for x: int in range(32):
-		var lip: int = 10 + int(sin(float(x) * 0.42) * 2.0)
-		for y: int in range(lip):
-			var c: Color = Color(0.96, 0.98, 1.0, 1.0) if y < 4 else Color(0.84, 0.92, 0.98, 1.0)
-			if y >= lip - 2:
-				c = Color(0.64, 0.77, 0.89, 1.0)
-			img.set_pixel(x, y, c)
-		img.set_pixel(x, mini(lip, 31), Color(0.18, 0.25, 0.36, 1.0))
-	_outline_rect(img, 0, 0, 32, 32, Color(0.18, 0.24, 0.35, 0.55))
+	# Tile 0: Soft painterly snowdrift bank over blended alpine slate (no blocky grid outlines)
+	for y: int in range(32):
+		for x: int in range(32):
+			var wave: float = 11.5 + sin(float(x) * TAU / 32.0) * 2.2 + cos(float(x) * TAU / 16.0) * 0.9
+			var t_stone: float = clampf((float(y) - wave) / 20.0, 0.0, 1.0)
+			if float(y) < wave:
+				var st: float = clampf(float(y) / maxf(1.0, wave), 0.0, 1.0)
+				var snow_top: Color = Color(0.95, 0.98, 1.0, 1.0)
+				var snow_mid: Color = Color(0.84, 0.91, 0.97, 1.0)
+				var snow_lip: Color = Color(0.62, 0.75, 0.88, 1.0)
+				var c: Color = snow_top.lerp(snow_mid, st * 1.4) if st < 0.7 else snow_mid.lerp(snow_lip, (st - 0.7) / 0.3)
+				img.set_pixel(x, y, c)
+			else:
+				var rock_top: Color = Color(0.32, 0.42, 0.56, 1.0)
+				var rock_bot: Color = Color(0.21, 0.29, 0.42, 1.0)
+				var grain: float = sin(float(x) * 0.55 + float(y) * 0.35) * 0.04 + cos(float(x) * 0.28 - float(y) * 0.62) * 0.03
+				var c: Color = rock_top.lerp(rock_bot, t_stone)
+				if float(y) < wave + 2.0:
+					c = c.darkened(0.22) # Soft ambient occlusion under overhanging snow lip
+				c = Color(clampf(c.r + grain, 0.0, 1.0), clampf(c.g + grain, 0.0, 1.0), clampf(c.b + grain * 1.2, 0.0, 1.0), 1.0)
+				img.set_pixel(x, y, c)
 
-	# Tile 1: Layered permafrost slate subsoil with frost veins
-	_fill_rect(img, 32, 0, 32, 32, Color(0.22, 0.29, 0.40, 1.0))
-	_fill_rect(img, 34, 2, 13, 12, Color(0.29, 0.37, 0.49, 1.0))
-	_fill_rect(img, 49, 2, 13, 12, Color(0.26, 0.34, 0.46, 1.0))
-	_fill_rect(img, 33, 16, 9, 14, Color(0.25, 0.33, 0.45, 1.0))
-	_fill_rect(img, 44, 16, 17, 14, Color(0.30, 0.39, 0.52, 1.0))
-	# Top highlight on bricks + subtle cyan frost vein
-	_fill_rect(img, 34, 2, 13, 2, Color(0.38, 0.48, 0.61, 1.0))
-	_fill_rect(img, 44, 16, 17, 2, Color(0.39, 0.50, 0.63, 1.0))
-	for i: int in range(8):
-		img.set_pixel(38 + i, 8 + (i / 2), Color(0.52, 0.78, 0.92, 0.8))
-	_outline_rect(img, 32, 0, 32, 32, Color(0.15, 0.20, 0.30, 1.0))
+	# Tile 1: Seamless painted glacial slate subsoil with soft stone depth (no harsh diagonal stripes)
+	for y: int in range(32):
+		for x: int in range(32):
+			var base_a: Color = Color(0.21, 0.29, 0.42, 1.0)
+			var base_b: Color = Color(0.16, 0.22, 0.34, 1.0)
+			var tx: float = float(x) * TAU / 32.0
+			var ty: float = float(y) * TAU / 32.0
+			var blotch: float = 0.5 + 0.28 * sin(tx) * cos(ty) + 0.22 * cos(tx * 2.0 + 0.7) * sin(ty + 1.1)
+			var c: Color = base_a.lerp(base_b, clampf(blotch, 0.0, 1.0))
+			img.set_pixel(32 + x, y, c)
 
-	# Tile 2: Gleaming crystalline Slip Ice
-	_fill_rect(img, 64, 0, 32, 32, Color(0.30, 0.74, 0.92, 1.0))
-	_fill_rect(img, 64, 0, 32, 8, Color(0.76, 0.96, 1.0, 1.0))
-	_fill_rect(img, 64, 22, 32, 10, Color(0.22, 0.60, 0.82, 1.0))
-	# Crisp diagonal ice specular reflections
-	for i: int in range(22):
-		img.set_pixel(66 + i, clampi(4 + i, 0, 31), Color(0.92, 0.99, 1.0, 1.0))
-		img.set_pixel(67 + i, clampi(4 + i, 0, 31), Color(0.72, 0.95, 1.0, 0.9))
-		if i < 14:
-			img.set_pixel(78 + i, clampi(12 + i, 0, 31), Color(0.86, 0.98, 1.0, 0.95))
-	_outline_rect(img, 64, 0, 32, 32, Color(0.18, 0.48, 0.70, 1.0))
+	# Tile 2: Translucent crystalline Slip Ice with soft luminous sheen
+	for y: int in range(32):
+		for x: int in range(32):
+			var ty: float = float(y) / 31.0
+			var c: Color = Color(0.76, 0.96, 1.0, 1.0).lerp(Color(0.26, 0.68, 0.88, 1.0), clampf(ty * 1.35, 0.0, 1.0))
+			if ty > 0.65:
+				c = c.lerp(Color(0.18, 0.46, 0.70, 1.0), (ty - 0.65) / 0.35)
+			var diag: float = sin((float(x) - float(y) * 0.9) * TAU / 32.0)
+			if diag > 0.72:
+				c = c.lerp(Color(0.95, 0.99, 1.0, 1.0), (diag - 0.72) * 2.2)
+			if y < 3:
+				c = c.lerp(Color(0.98, 1.0, 1.0, 1.0), 0.7)
+			img.set_pixel(64 + x, y, c)
 
-	# Tile 3: Plush pillowy Deep Snow
-	_fill_rect(img, 96, 0, 32, 32, Color(0.74, 0.84, 0.94, 1.0))
-	_fill_rect(img, 96, 0, 32, 18, Color(0.93, 0.97, 1.0, 1.0))
-	for x: int in range(32):
-		var wave: int = 16 + int(cos(float(x) * 0.45) * 3.0)
-		for y: int in range(wave, mini(wave + 4, 32)):
-			img.set_pixel(96 + x, y, Color(0.82, 0.90, 0.97, 1.0))
-	# Soft sparkle glints
-	for pt: Vector2i in [Vector2i(101, 5), Vector2i(112, 8), Vector2i(121, 4), Vector2i(107, 13)]:
+	# Tile 3: Plush sunlit Deep Snow drift with soft periwinkle shadow folds
+	for y: int in range(32):
+		for x: int in range(32):
+			var ty: float = float(y) / 31.0
+			var ripple: float = sin(float(x) * TAU / 32.0 + float(y) * 0.16) * 0.12
+			var c: Color = Color(0.96, 0.98, 1.0, 1.0).lerp(Color(0.72, 0.82, 0.93, 1.0), clampf(ty * 0.88 + ripple, 0.0, 1.0))
+			if y < 4:
+				c = c.lightened(0.05)
+			img.set_pixel(96 + x, y, c)
+	for pt: Vector2i in [Vector2i(102, 6), Vector2i(114, 9), Vector2i(122, 5), Vector2i(108, 15)]:
 		img.set_pixel(pt.x, pt.y, Color(1.0, 1.0, 1.0, 1.0))
-		img.set_pixel(pt.x + 1, pt.y, Color(0.80, 0.94, 1.0, 1.0))
-	_outline_rect(img, 96, 0, 32, 32, Color(0.56, 0.68, 0.82, 0.85))
 
-	# Tile 4: Snow-dusted alpine timber bridge (One-Way Ledge, top 10px)
-	_fill_rect(img, 128, 3, 32, 7, Color(0.46, 0.31, 0.20, 1.0))
-	_fill_rect(img, 128, 3, 32, 3, Color(0.60, 0.43, 0.28, 1.0))
-	# Plank seams & iron rivets
-	for px: int in [136, 144, 152]:
-		_fill_rect(img, px, 3, 1, 7, Color(0.28, 0.18, 0.11, 1.0))
-	_fill_rect(img, 128, 0, 32, 4, Color(0.94, 0.98, 1.0, 1.0))
-	_fill_rect(img, 128, 3, 32, 1, Color(0.70, 0.84, 0.95, 1.0))
-	_outline_rect(img, 128, 0, 32, 10, Color(0.24, 0.18, 0.15, 0.9))
+	# Tile 4: Hand-painted snow-capped alpine cedar footbridge (One-Way Ledge, top 10px)
+	for y: int in range(11):
+		for x: int in range(32):
+			var snow_lip: float = 3.8 + sin(float(x) * TAU / 32.0) * 0.9
+			if float(y) < snow_lip:
+				var st: float = float(y) / maxf(1.0, snow_lip)
+				var sc: Color = Color(0.96, 0.99, 1.0, 1.0).lerp(Color(0.76, 0.87, 0.96, 1.0), st)
+				img.set_pixel(128 + x, y, sc)
+			elif y < 10:
+				var wt: float = (float(y) - 3.5) / 6.5
+				var grain: float = sin(float(x) * 0.6) * 0.03
+				var wc: Color = Color(0.58, 0.41, 0.27, 1.0).lerp(Color(0.32, 0.21, 0.14, 1.0), clampf(wt, 0.0, 1.0))
+				if x == 10 or x == 22:
+					wc = wc.darkened(0.28)
+				img.set_pixel(128 + x, y, Color(clampf(wc.r + grain, 0.0, 1.0), clampf(wc.g + grain, 0.0, 1.0), clampf(wc.b + grain, 0.0, 1.0), 1.0))
 
-	# Tile 5: Faceted glacial crimson-tipped Hazard Spikes
-	_fill_rect(img, 160, 28, 32, 4, Color(0.28, 0.34, 0.44, 1.0))
+	# Tile 5: Translucent crimson-faceted glacial ice spikes (bottom 20px)
+	for y: int in range(28, 32):
+		for x: int in range(160, 192):
+			img.set_pixel(x, y, Color(0.26, 0.34, 0.46, 0.92))
 	for s: int in range(3):
-		var cx: int = 165 + s * 10
-		for row: int in range(21):
-			var y: int = 29 - row
-			var half_w: int = maxi(1, int((21 - row) / 4))
-			for dx: int in range(-half_w, half_w + 1):
-				var px: int = clampi(cx + dx, 160, 191)
-				var col: Color = Color(0.78, 0.18, 0.24, 1.0)
-				if dx < 0:
-					col = Color(0.98, 0.42, 0.44, 1.0)
-				elif dx == 0:
-					col = Color(1.0, 0.86, 0.86, 1.0)
-				img.set_pixel(px, y, col)
+		var cx: float = 165.5 + float(s) * 10.5
+		for row: int in range(22):
+			var y: int = 30 - row
+			var half_w: float = maxf(0.6, (22.0 - float(row)) * 0.22)
+			for px: int in range(160, 192):
+				var dx: float = float(px) - cx
+				var dist: float = absf(dx)
+				if dist <= half_w + 0.6:
+					var cov: float = clampf((half_w + 0.6 - dist) / 1.0, 0.0, 1.0)
+					var col: Color = Color(0.76, 0.18, 0.26, cov) if dx > 0.2 else Color(0.98, 0.46, 0.48, cov)
+					if absf(dx) < 0.7:
+						col = Color(1.0, 0.88, 0.88, cov)
+					img.set_pixel(px, y, col)
 
 	img.save_png(ProjectSettings.globalize_path(out_path))
 
@@ -144,61 +155,78 @@ func _build_pine_tileset_png(out_path: String) -> void:
 	var img: Image = Image.create(TILE_PX * 6, TILE_PX, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 
-	# Tile 0: Lush mossy forest turf over textured cedar earth
-	_fill_rect(img, 0, 0, 32, 32, Color(0.32, 0.22, 0.15, 1.0))
-	_fill_rect(img, 3, 15, 10, 7, Color(0.38, 0.27, 0.18, 1.0))
-	_fill_rect(img, 17, 18, 11, 8, Color(0.26, 0.18, 0.12, 1.0))
-	for x: int in range(32):
-		var lip: int = 10 + int(sin(float(x) * 0.5) * 2.0)
-		for y: int in range(lip):
-			var c: Color = Color(0.36, 0.68, 0.34, 1.0) if y < 4 else Color(0.24, 0.52, 0.26, 1.0)
-			if y >= lip - 2:
-				c = Color(0.16, 0.36, 0.19, 1.0)
-			img.set_pixel(x, y, c)
-	_outline_rect(img, 0, 0, 32, 32, Color(0.17, 0.12, 0.08, 0.65))
+	# Tile 0: Soft Studio Ghibli mossy forest turf over blended woodland loam
+	for y: int in range(32):
+		for x: int in range(32):
+			var wave: float = 11.0 + sin(float(x) * TAU / 32.0) * 2.0 + cos(float(x) * TAU / 16.0) * 1.0
+			if float(y) < wave:
+				var mt: float = clampf(float(y) / maxf(1.0, wave), 0.0, 1.0)
+				var c: Color = Color(0.42, 0.70, 0.36, 1.0).lerp(Color(0.20, 0.45, 0.23, 1.0), mt)
+				var blade: float = sin(float(x) * 1.1) * 0.03
+				img.set_pixel(x, y, Color(clampf(c.r + blade, 0.0, 1.0), clampf(c.g + blade, 0.0, 1.0), clampf(c.b, 0.0, 1.0), 1.0))
+			else:
+				var dt: float = clampf((float(y) - wave) / 20.0, 0.0, 1.0)
+				var c: Color = Color(0.34, 0.24, 0.16, 1.0).lerp(Color(0.22, 0.15, 0.10, 1.0), dt)
+				if float(y) < wave + 2.0:
+					c = c.darkened(0.22)
+				var grain: float = sin(float(x) * 0.5 + float(y) * 0.4) * 0.025
+				img.set_pixel(x, y, Color(clampf(c.r + grain, 0.0, 1.0), clampf(c.g + grain, 0.0, 1.0), clampf(c.b + grain, 0.0, 1.0), 1.0))
 
-	# Tile 1: Dark root-streaked forest subsoil
-	_fill_rect(img, 32, 0, 32, 32, Color(0.24, 0.17, 0.12, 1.0))
-	_fill_rect(img, 35, 4, 12, 10, Color(0.30, 0.22, 0.15, 1.0))
-	_fill_rect(img, 49, 16, 12, 11, Color(0.29, 0.21, 0.14, 1.0))
-	for i: int in range(10):
-		img.set_pixel(36 + i, 18 + (i / 2), Color(0.42, 0.30, 0.18, 0.9))
-	_outline_rect(img, 32, 0, 32, 32, Color(0.15, 0.10, 0.07, 1.0))
+	# Tile 1: Seamless painted woodland loam & root subsoil
+	for y: int in range(32):
+		for x: int in range(32):
+			var wave: float = 0.5 + 0.5 * sin(float(x) * TAU / 32.0 + float(y) * 0.25)
+			var c: Color = Color(0.23, 0.16, 0.11, 1.0).lerp(Color(0.18, 0.12, 0.08, 1.0), wave)
+			var root: float = absf(sin(float(x) * 0.22 - float(y) * 0.30))
+			if root > 0.96:
+				c = c.lerp(Color(0.40, 0.28, 0.17, 1.0), 0.4)
+			img.set_pixel(32 + x, y, c)
 
 	# Tile 2: Wet mossy stream-slate (Slippery stone in Pine)
-	_fill_rect(img, 64, 0, 32, 32, Color(0.24, 0.54, 0.58, 1.0))
-	_fill_rect(img, 64, 0, 32, 7, Color(0.56, 0.86, 0.84, 1.0))
-	for i: int in range(18):
-		img.set_pixel(68 + i, clampi(6 + i, 0, 31), Color(0.82, 0.96, 0.95, 1.0))
-	_outline_rect(img, 64, 0, 32, 32, Color(0.14, 0.36, 0.40, 1.0))
+	for y: int in range(32):
+		for x: int in range(32):
+			var ty: float = float(y) / 31.0
+			var c: Color = Color(0.58, 0.86, 0.82, 1.0).lerp(Color(0.20, 0.48, 0.52, 1.0), ty)
+			var diag: float = sin((float(x) - float(y) * 0.85) * TAU / 32.0)
+			if diag > 0.75:
+				c = c.lerp(Color(0.86, 0.98, 0.96, 1.0), (diag - 0.75) * 2.0)
+			img.set_pixel(64 + x, y, c)
 
-	# Tile 3: Deep spongy fern-moss patch
-	_fill_rect(img, 96, 0, 32, 32, Color(0.24, 0.42, 0.18, 1.0))
-	_fill_rect(img, 96, 0, 32, 15, Color(0.42, 0.66, 0.24, 1.0))
-	for x: int in range(0, 32, 6):
-		_fill_rect(img, 96 + x, 12, 4, 5, Color(0.32, 0.54, 0.20, 1.0))
-	_outline_rect(img, 96, 0, 32, 32, Color(0.16, 0.30, 0.12, 0.9))
+	# Tile 3: Plush deep woodland moss cushion
+	for y: int in range(32):
+		for x: int in range(32):
+			var ty: float = float(y) / 31.0
+			var tuft: float = sin(float(x) * TAU / 16.0) * 0.08
+			var c: Color = Color(0.44, 0.68, 0.28, 1.0).lerp(Color(0.20, 0.38, 0.16, 1.0), clampf(ty + tuft, 0.0, 1.0))
+			img.set_pixel(96 + x, y, c)
 
-	# Tile 4: Rustic cedar plank bridge (One-Way Ledge)
-	_fill_rect(img, 128, 0, 32, 10, Color(0.48, 0.32, 0.18, 1.0))
-	_fill_rect(img, 128, 0, 32, 4, Color(0.64, 0.45, 0.26, 1.0))
-	for px: int in [136, 144, 152]:
-		_fill_rect(img, px, 0, 1, 10, Color(0.28, 0.18, 0.10, 1.0))
-	_outline_rect(img, 128, 0, 32, 10, Color(0.24, 0.14, 0.08, 1.0))
+	# Tile 4: Warm cedar timber plank bridge (One-Way Ledge, top 10px)
+	for y: int in range(10):
+		for x: int in range(32):
+			var wt: float = float(y) / 9.0
+			var c: Color = Color(0.66, 0.48, 0.29, 1.0).lerp(Color(0.36, 0.23, 0.13, 1.0), wt)
+			if x == 10 or x == 22:
+				c = c.darkened(0.28)
+			img.set_pixel(128 + x, y, c)
 
-	# Tile 5: Thorn-bramble crimson spikes
-	_fill_rect(img, 160, 28, 32, 4, Color(0.26, 0.18, 0.12, 1.0))
+	# Tile 5: Painted forest thorn-bramble spikes (bottom 20px)
+	for y: int in range(28, 32):
+		for x: int in range(160, 192):
+			img.set_pixel(x, y, Color(0.26, 0.18, 0.12, 0.92))
 	for s: int in range(3):
-		var cx: int = 165 + s * 10
-		for row: int in range(21):
-			var y: int = 29 - row
-			var half_w: int = maxi(1, int((21 - row) / 4))
-			for dx: int in range(-half_w, half_w + 1):
-				var px: int = clampi(cx + dx, 160, 191)
-				var col: Color = Color(0.76, 0.24, 0.16, 1.0) if dx > 0 else Color(0.96, 0.46, 0.26, 1.0)
-				if dx == 0:
-					col = Color(1.0, 0.84, 0.62, 1.0)
-				img.set_pixel(px, y, col)
+		var cx: float = 165.5 + float(s) * 10.5
+		for row: int in range(22):
+			var y: int = 30 - row
+			var half_w: float = maxf(0.6, (22.0 - float(row)) * 0.22)
+			for px: int in range(160, 192):
+				var dx: float = float(px) - cx
+				var dist: float = absf(dx)
+				if dist <= half_w + 0.6:
+					var cov: float = clampf((half_w + 0.6 - dist) / 1.0, 0.0, 1.0)
+					var col: Color = Color(0.76, 0.24, 0.16, cov) if dx > 0.2 else Color(0.96, 0.48, 0.28, cov)
+					if absf(dx) < 0.7:
+						col = Color(1.0, 0.86, 0.64, cov)
+					img.set_pixel(px, y, col)
 
 	img.save_png(ProjectSettings.globalize_path(out_path))
 

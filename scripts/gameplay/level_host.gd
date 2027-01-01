@@ -148,19 +148,26 @@ func _apply_biome_visuals(biome_cfg: BiomeConfig) -> void:
 	for child: Node in parallax_root.get_children():
 		child.queue_free()
 
-	for layer_cfg: ParallaxLayerConfig in biome_cfg.parallax_layers:
-		if layer_cfg == null or layer_cfg.texture == null:
-			continue
-		var p2d: Parallax2D = Parallax2D.new()
-		p2d.scroll_scale = layer_cfg.scroll_scale
-		p2d.repeat_size = layer_cfg.repeat_size
-		p2d.scroll_offset = Vector2(0.0, layer_cfg.y_offset)
-		var sprite: Sprite2D = Sprite2D.new()
-		sprite.texture = layer_cfg.texture
-		sprite.centered = false
-		sprite.modulate = layer_cfg.tint
-		p2d.add_child(sprite)
-		parallax_root.add_child(p2d)
+	# When painted full-bleed anime backdrops are present for Tundra/Pine, let them shine cleanly
+	# without blocky procedural silhouette cutouts covering the hand-painted vistas.
+	var uses_painted_bg: bool = (
+		(biome_cfg.id == "pine_forest_stub" and ResourceLoader.exists(SkyBackdrop.BG_PINE_PATH))
+		or (biome_cfg.id != "pine_forest_stub" and ResourceLoader.exists(SkyBackdrop.BG_TUNDRA_PATH))
+	)
+	if not uses_painted_bg:
+		for layer_cfg: ParallaxLayerConfig in biome_cfg.parallax_layers:
+			if layer_cfg == null or layer_cfg.texture == null:
+				continue
+			var p2d: Parallax2D = Parallax2D.new()
+			p2d.scroll_scale = layer_cfg.scroll_scale
+			p2d.repeat_size = layer_cfg.repeat_size
+			p2d.scroll_offset = Vector2(0.0, layer_cfg.y_offset)
+			var sprite: Sprite2D = Sprite2D.new()
+			sprite.texture = layer_cfg.texture
+			sprite.centered = false
+			sprite.modulate = layer_cfg.tint
+			p2d.add_child(sprite)
+			parallax_root.add_child(p2d)
 
 	# Ambient particle preset
 	match biome_cfg.particle_preset:

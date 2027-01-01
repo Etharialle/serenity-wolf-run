@@ -21,6 +21,7 @@ const CHARGE_MAX_DURATION: float = 1.40
 const STUNNED_DURATION: float = 0.85
 const HURT_INVULN_DURATION: float = 0.70
 const CONTACT_GRACE_DURATION: float = 0.30
+const BOSS_TEX_PATH: String = "res://assets/sprites/boss_frostclaw_hd.png"
 
 @export var boss_name: String = "FROSTCLAW THE GLACIAL BEAR"
 @export var max_hp: int = 5
@@ -36,6 +37,8 @@ var _contact_grace_timer: float = 0.0
 var _state_timer: float = PATROL_CYCLE
 var _anim_phase: float = 0.0
 var _defeated: bool = false
+var _boss_tex: Texture2D = null
+var _tex_checked: bool = false
 
 
 func _ready() -> void:
@@ -155,72 +158,83 @@ func _defeat() -> void:
 	queue_free()
 
 
+func _ensure_texture() -> void:
+	if _tex_checked:
+		return
+	_tex_checked = true
+	if ResourceLoader.exists(BOSS_TEX_PATH):
+		_boss_tex = ResourceLoader.load(BOSS_TEX_PATH) as Texture2D
+
+
 func _draw() -> void:
+	_ensure_texture()
 	var d: float = float(move_dir)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(d, 1.0))
 
 	if hurt_invuln_timer > 0.0 and (int(floorf(hurt_invuln_timer * 20.0)) % 2) == 0:
-		modulate = Color(1.0, 0.55, 0.55, 1.0)
+		modulate = Color(1.0, 0.52, 0.52, 1.0)
 	else:
 		modulate = Color.WHITE
 
-	var rear_y: float = -7.0 if state == State.TELEGRAPH else 0.0
-	var stride: float = sin(_anim_phase) * 5.0 if (state == State.PATROL or state == State.CHARGE) else 0.0
+	if _boss_tex != null:
+		# Soft elliptical ground contact shadow
+		draw_set_transform(Vector2(0.0, 0.0), 0.0, Vector2(1.45, 0.24))
+		draw_circle(Vector2.ZERO, 28.0, Color(0.05, 0.08, 0.16, 0.42))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	# Ground shadow
-	draw_rect(Rect2(Vector2(-26.0, -2.0), Vector2(52.0, 4.0)), Color(0.05, 0.08, 0.16, 0.38))
+		var bob_y: float = 0.0
+		var tilt: float = 0.0
+		var sx: float = d
+		var sy: float = 1.0
+		var tint: Color = Color.WHITE
 
-	var fur_main: Color = Color(0.92, 0.96, 0.99, 1.0)
-	var fur_shade: Color = Color(0.70, 0.80, 0.89, 1.0)
-	var ice_mane: Color = Color(0.42, 0.82, 0.98, 1.0)
-	var eye_col: Color = Color(1.0, 0.25, 0.22, 1.0) if (state == State.TELEGRAPH or state == State.CHARGE) else Color(0.18, 0.72, 0.95, 1.0)
+		if state == State.TELEGRAPH:
+			bob_y = -4.5
+			tilt = -0.15 * d
+			sx = d * 0.96
+			sy = 1.06
+			tint = Color(1.08, 0.90, 0.88, 1.0)
+		elif state == State.CHARGE:
+			bob_y = -absf(sin(_anim_phase)) * 3.0
+			tilt = 0.08 * d
+			sx = d * 1.06
+			sy = 0.94
+		elif state == State.STUNNED:
+			bob_y = 2.0
+			tilt = 0.05 * d
+			sx = d * 1.03
+			sy = 0.92
+			tint = Color(0.92, 0.95, 1.0, 1.0)
+		else:
+			bob_y = -absf(sin(_anim_phase)) * 2.0
+			tilt = sin(_anim_phase) * 0.04 * d
 
-	# Heavy clawed legs
-	draw_rect(Rect2(Vector2(-22.0 - stride, -14.0), Vector2(12.0, 14.0)), fur_shade)
-	draw_rect(Rect2(Vector2(-12.0 + stride, -14.0), Vector2(12.0, 14.0)), fur_main)
-	draw_rect(Rect2(Vector2(10.0 - stride, -14.0 + rear_y), Vector2(12.0, 14.0)), fur_shade)
-	draw_rect(Rect2(Vector2(16.0 + stride, -14.0 + rear_y), Vector2(11.0, 14.0)), fur_main)
+		draw_set_transform(Vector2(0.0, bob_y), tilt, Vector2(sx, sy))
+		var tex_size: Vector2 = _boss_tex.get_size()
+		var aspect: float = tex_size.y / maxf(1.0, tex_size.x)
+		var draw_w: float = 88.0
+		var draw_h: float = draw_w * aspect
+		var dest_rect: Rect2 = Rect2(Vector2(-draw_w * 0.48, -draw_h + 2.5), Vector2(draw_w, draw_h))
+		draw_texture_rect(_boss_tex, dest_rect, false, tint)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	# Massive hunched bear torso
-	var torso: PackedVector2Array = PackedVector2Array([
-		Vector2(-27.0, -10.0),
-		Vector2(-28.0, -32.0),
-		Vector2(-10.0, -44.0 + rear_y * 0.5),
-		Vector2(14.0, -42.0 + rear_y),
-		Vector2(25.0, -26.0 + rear_y),
-		Vector2(24.0, -10.0 + rear_y * 0.5),
-	])
-	draw_colored_polygon(torso, fur_main)
-	draw_polyline(torso, Color(0.24, 0.34, 0.46, 1.0), 2.0, true)
+		# Telegraph crimson warning arc & Charge wind streaks / Stunned stars
+		if state == State.TELEGRAPH:
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(d, 1.0))
+			draw_arc(Vector2(30.0, -34.0), 17.0, -1.05, 1.05, 16, Color(1.0, 0.32, 0.22, 0.88), 2.8, true)
+			draw_arc(Vector2(34.0, -34.0), 23.0, -0.85, 0.85, 16, Color(1.0, 0.62, 0.30, 0.55), 2.0, true)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		elif state == State.CHARGE:
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(d, 1.0))
+			draw_line(Vector2(-46.0, -36.0), Vector2(-24.0, -36.0), Color(0.75, 0.96, 1.0, 0.65), 2.0, true)
+			draw_line(Vector2(-52.0, -24.0), Vector2(-28.0, -24.0), Color(0.85, 0.98, 1.0, 0.55), 1.6, true)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		elif state == State.STUNNED:
+			for i: int in range(3):
+				var ang: float = _anim_phase * 0.4 + float(i) * (TAU / 3.0)
+				var star_p: Vector2 = Vector2(22.0 * d + cos(ang) * 15.0, -56.0 + sin(ang) * 4.5)
+				draw_circle(star_p, 3.0, Color(1.0, 0.90, 0.28, 1.0))
+		return
 
-	# Glacial frost shoulder spikes
-	for sx: float in [-14.0, -3.0, 8.0]:
-		var crystal: PackedVector2Array = PackedVector2Array([
-			Vector2(sx - 4.0, -40.0 + rear_y * 0.6),
-			Vector2(sx, -50.0 + rear_y * 0.6),
-			Vector2(sx + 4.0, -40.0 + rear_y * 0.6),
-		])
-		draw_colored_polygon(crystal, ice_mane)
-
-	# Broad polar bear head, ears, snout & glowing eyes
-	var head: PackedVector2Array = PackedVector2Array([
-		Vector2(14.0, -39.0 + rear_y),
-		Vector2(28.0, -36.0 + rear_y),
-		Vector2(36.0, -27.0 + rear_y),
-		Vector2(34.0, -21.0 + rear_y),
-		Vector2(16.0, -20.0 + rear_y),
-	])
-	draw_colored_polygon(head, fur_main)
-	draw_polyline(head, Color(0.24, 0.34, 0.46, 1.0), 1.8, true)
-	draw_circle(Vector2(18.0, -40.0 + rear_y), 4.0, fur_shade)
-	draw_circle(Vector2(35.0, -25.5 + rear_y), 2.6, Color(0.10, 0.12, 0.18, 1.0))
-	draw_circle(Vector2(25.5, -31.5 + rear_y), 2.5, eye_col)
-
-	# Telegraph charge aura or Stunned stars
-	if state == State.TELEGRAPH:
-		draw_arc(Vector2(26.0, -30.0 + rear_y), 14.0, -1.1, 1.1, 12, Color(1.0, 0.36, 0.24, 0.85), 2.5)
-	elif state == State.STUNNED:
-		for i: int in range(3):
-			var ang: float = _anim_phase * 0.4 + float(i) * (TAU / 3.0)
-			var star_p: Vector2 = Vector2(20.0 + cos(ang) * 14.0, -48.0 + sin(ang) * 4.5)
-			draw_circle(star_p, 2.8, Color(1.0, 0.90, 0.28, 1.0))
+	# Fallback procedural bear if texture unavailable
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(d, 1.0))
+	draw_rect(Rect2(Vector2(-26.0, -40.0), Vector2(52.0, 40.0)), Color(0.90, 0.95, 0.99, 1.0))

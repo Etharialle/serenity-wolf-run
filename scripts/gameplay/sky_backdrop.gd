@@ -1,10 +1,26 @@
 class_name SkyBackdrop
 extends Control
 
+const BG_TUNDRA_PATH: String = "res://assets/sprites/bg_tundra_anime.png"
+const BG_PINE_PATH: String = "res://assets/sprites/bg_pine_anime.png"
+
 var biome_id: String = "tundra"
 var base_color: Color = Color(0.76, 0.86, 0.95, 1.0)
 var cavern_mode: bool = false
 var _time: float = 0.0
+var _tundra_tex: Texture2D = null
+var _pine_tex: Texture2D = null
+var _tex_loaded: bool = false
+
+
+func _ensure_textures() -> void:
+	if _tex_loaded:
+		return
+	_tex_loaded = true
+	if ResourceLoader.exists(BG_TUNDRA_PATH):
+		_tundra_tex = ResourceLoader.load(BG_TUNDRA_PATH) as Texture2D
+	if ResourceLoader.exists(BG_PINE_PATH):
+		_pine_tex = ResourceLoader.load(BG_PINE_PATH) as Texture2D
 
 
 func configure(id: String, clear_col: Color) -> void:
@@ -26,95 +42,105 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	_ensure_textures()
 	var w: float = size.x if size.x > 0.0 else 640.0
 	var h: float = size.y if size.y > 0.0 else 360.0
-	var bands: int = 24
 
 	if cavern_mode:
-		# Subterranean Arctic Ice Cavern backdrop (Mario underground vault feel!)
-		var top_c: Color = Color(0.05, 0.08, 0.16, 1.0)
-		var bot_c: Color = Color(0.10, 0.18, 0.30, 1.0)
-		for i: int in range(bands):
-			var t0: float = float(i) / float(bands)
-			draw_rect(Rect2(Vector2(0.0, t0 * h), Vector2(w, h / float(bands) + 1.0)), top_c.lerp(bot_c, t0))
-		# Distant stone cavern arches & hanging icicle stalactites
-		for cx: int in range(24, int(w), 64):
-			var stal_h: float = 28.0 + float((cx * 11) % 30)
-			var stal: PackedVector2Array = PackedVector2Array([
-				Vector2(float(cx) - 10.0, 26.0),
-				Vector2(float(cx) + 10.0, 26.0),
-				Vector2(float(cx), 26.0 + stal_h),
-			])
-			draw_colored_polygon(stal, Color(0.24, 0.56, 0.78, 0.42))
-		# Bioluminescent ice crystal clusters along background walls
-		for i: int in range(10):
-			var gx: float = fmod(float(i * 73 + 40), w - 40.0) + 20.0
-			var gy: float = 110.0 + fmod(float(i * 47), 160.0)
-			var glow: float = 0.25 + 0.15 * sin(_time * 2.0 + float(i))
-			draw_circle(Vector2(gx, gy), 12.0, Color(0.28, 0.88, 1.0, glow * 0.45))
-			draw_rect(Rect2(Vector2(gx - 2.0, gy - 5.0), Vector2(4.0, 10.0)), Color(0.58, 0.95, 1.0, glow + 0.3))
+		_draw_ice_cavern(w, h)
 		return
 
-	if biome_id == "pine_forest_stub":
-		# Boreal misty forest dawn gradient + diagonal golden sunbeams
-		var top_col: Color = Color(0.24, 0.44, 0.38, 1.0)
-		var mid_col: Color = Color(0.48, 0.68, 0.56, 1.0)
-		var bot_col: Color = Color(0.78, 0.87, 0.72, 1.0)
-		for i: int in range(bands):
-			var t0: float = float(i) / float(bands)
-			var c: Color = top_col.lerp(mid_col, t0 * 2.0) if t0 < 0.5 else mid_col.lerp(bot_col, (t0 - 0.5) * 2.0)
-			var y0: float = t0 * h
-			draw_rect(Rect2(Vector2(0.0, y0), Vector2(w, h / float(bands) + 1.0)), c)
-		# Soft diagonal sunbeams
-		for b: int in range(4):
-			var bx: float = 95.0 + float(b) * 145.0 + sin(_time * 0.4 + float(b)) * 8.0
+	if biome_id == "pine_forest_stub" and _pine_tex != null:
+		draw_texture_rect(_pine_tex, Rect2(Vector2.ZERO, Vector2(w, h)), false)
+		# Gentle living golden sunbeam shimmer over the painted Ghibli pine forest
+		for b: int in range(3):
+			var bx: float = 170.0 + float(b) * 140.0 + sin(_time * 0.45 + float(b)) * 10.0
+			var alpha: float = 0.045 + 0.025 * sin(_time * 0.9 + float(b) * 1.4)
 			var beam: PackedVector2Array = PackedVector2Array([
 				Vector2(bx, 0.0),
-				Vector2(bx + 42.0, 0.0),
-				Vector2(bx - 55.0, h),
-				Vector2(bx - 105.0, h),
+				Vector2(bx + 46.0, 0.0),
+				Vector2(bx - 75.0, h),
+				Vector2(bx - 125.0, h),
 			])
-			draw_colored_polygon(beam, Color(1.0, 0.96, 0.78, 0.075))
-	else:
-		# Arctic twilight aurora sky (Balto Serum Run winter atmosphere)
-		var top_col: Color = Color(0.11, 0.20, 0.36, 1.0)
-		var mid_col: Color = Color(0.32, 0.50, 0.70, 1.0)
-		var bot_col: Color = Color(0.78, 0.88, 0.96, 1.0)
-		for i: int in range(bands):
-			var t0: float = float(i) / float(bands)
-			var c: Color = top_col.lerp(mid_col, t0 * 2.0) if t0 < 0.5 else mid_col.lerp(bot_col, (t0 - 0.5) * 2.0)
-			var y0: float = t0 * h
-			draw_rect(Rect2(Vector2(0.0, y0), Vector2(w, h / float(bands) + 1.0)), c)
+			draw_colored_polygon(beam, Color(1.0, 0.96, 0.76, alpha))
+		# Soft floating golden sunlit forest motes
+		for m: int in range(14):
+			var mx: float = fmod(float(m * 93) + _time * (6.0 + float(m % 3) * 3.0), w)
+			var my: float = fmod(float(m * 57) + sin(_time * 0.9 + float(m)) * 12.0, h * 0.85) + 20.0
+			var ma: float = 0.22 + 0.22 * (0.5 + 0.5 * sin(_time * 1.8 + float(m)))
+			draw_circle(Vector2(mx, my), 1.6, Color(1.0, 0.96, 0.80, ma))
+		return
 
-		# Pale arctic winter moon with halo
-		var moon_pos: Vector2 = Vector2(w * 0.80, 62.0)
-		draw_circle(moon_pos, 32.0, Color(0.88, 0.95, 1.0, 0.12))
-		draw_circle(moon_pos, 18.0, Color(0.95, 0.98, 1.0, 0.22))
-		draw_circle(moon_pos, 11.5, Color(0.97, 0.98, 0.94, 0.92))
-
-		# Twinkling high-altitude winter stars
-		for s: int in range(22):
-			var sx: float = fmod(float(s * 97 + 29), w - 20.0) + 10.0
-			var sy: float = fmod(float(s * 53 + 17), 115.0) + 26.0
-			var tw: float = 0.35 + 0.55 * (0.5 + 0.5 * sin(_time * 2.2 + float(s) * 1.7))
-			draw_rect(Rect2(Vector2(sx, sy), Vector2(2.0, 2.0)), Color(0.95, 0.98, 1.0, tw))
-
-		# Shimmering Aurora Borealis ribbons
-		var ribbon_pts_a: PackedVector2Array = PackedVector2Array()
-		var ribbon_pts_b: PackedVector2Array = PackedVector2Array()
-		var segs: int = 24
+	if _tundra_tex != null:
+		draw_texture_rect(_tundra_tex, Rect2(Vector2.ZERO, Vector2(w, h)), false)
+		# Gentle animated Aurora shimmer ribbon veil over the painted Arctic twilight sky
+		var ribbon_a: PackedVector2Array = PackedVector2Array()
+		var ribbon_b: PackedVector2Array = PackedVector2Array()
+		var segs: int = 22
 		for i: int in range(segs + 1):
 			var rx: float = float(i) / float(segs) * w
-			var wave: float = sin(rx * 0.012 + _time * 0.7) * 14.0 + cos(rx * 0.025 - _time * 0.45) * 7.0
-			ribbon_pts_a.append(Vector2(rx, 68.0 + wave))
-			ribbon_pts_b.append(Vector2(rx, 92.0 + wave * 0.8 + sin(rx * 0.018 + _time * 0.5) * 6.0))
+			var wave: float = sin(rx * 0.011 + _time * 0.65) * 10.0 + cos(rx * 0.022 - _time * 0.4) * 5.0
+			ribbon_a.append(Vector2(rx, 54.0 + wave))
+			ribbon_b.append(Vector2(rx, 86.0 + wave * 0.7))
 		for i: int in range(segs):
 			var quad: PackedVector2Array = PackedVector2Array([
-				ribbon_pts_a[i],
-				ribbon_pts_a[i + 1],
-				ribbon_pts_b[i + 1],
-				ribbon_pts_b[i],
+				ribbon_a[i],
+				ribbon_a[i + 1],
+				ribbon_b[i + 1],
+				ribbon_b[i],
 			])
-			var pulse: float = 0.09 + 0.05 * sin(_time * 1.1 + float(i) * 0.4)
-			draw_colored_polygon(quad, Color(0.32, 0.95, 0.76, pulse))
-			draw_line(ribbon_pts_a[i], ribbon_pts_a[i + 1], Color(0.55, 1.0, 0.88, pulse * 2.2), 2.0)
+			var pulse: float = 0.045 + 0.035 * sin(_time * 1.2 + float(i) * 0.42)
+			draw_colored_polygon(quad, Color(0.38, 0.98, 0.80, pulse))
+		# Soft twinkling stars
+		for s: int in range(16):
+			var sx: float = fmod(float(s * 103 + 31), w - 24.0) + 12.0
+			var sy: float = fmod(float(s * 41 + 19), 95.0) + 18.0
+			var tw: float = 0.25 + 0.55 * (0.5 + 0.5 * sin(_time * 2.4 + float(s) * 1.9))
+			draw_circle(Vector2(sx, sy), 1.2, Color(0.95, 0.98, 1.0, tw))
+		return
+
+	# Clean procedural fallback if textures are absent
+	draw_rect(Rect2(Vector2.ZERO, Vector2(w, h)), base_color)
+
+
+func _draw_ice_cavern(w: float, h: float) -> void:
+	# Smooth painterly subterranean Arctic Ice Cavern backdrop (Mario underground vault feel)
+	var bands: int = 32
+	var top_c: Color = Color(0.05, 0.09, 0.17, 1.0)
+	var mid_c: Color = Color(0.08, 0.15, 0.27, 1.0)
+	var bot_c: Color = Color(0.11, 0.22, 0.36, 1.0)
+	for i: int in range(bands):
+		var t0: float = float(i) / float(bands)
+		var c: Color = top_c.lerp(mid_c, t0 * 2.0) if t0 < 0.5 else mid_c.lerp(bot_c, (t0 - 0.5) * 2.0)
+		draw_rect(Rect2(Vector2(0.0, t0 * h), Vector2(w, h / float(bands) + 1.5)), c)
+
+	# Soft translucent hanging icicle stalactites
+	for cx: int in range(28, int(w), 58):
+		var stal_h: float = 26.0 + float((cx * 13) % 34)
+		var stal: PackedVector2Array = PackedVector2Array([
+			Vector2(float(cx) - 9.0, 22.0),
+			Vector2(float(cx) + 9.0, 22.0),
+			Vector2(float(cx), 22.0 + stal_h),
+		])
+		draw_colored_polygon(stal, Color(0.32, 0.66, 0.88, 0.32))
+		var highlight: PackedVector2Array = PackedVector2Array([
+			Vector2(float(cx) - 4.0, 22.0),
+			Vector2(float(cx) + 1.0, 22.0),
+			Vector2(float(cx), 22.0 + stal_h * 0.85),
+		])
+		draw_colored_polygon(highlight, Color(0.75, 0.95, 1.0, 0.25))
+
+	# Soft glowing bioluminescent ice crystal pockets along cavern walls
+	for i: int in range(10):
+		var gx: float = fmod(float(i * 73 + 42), w - 48.0) + 24.0
+		var gy: float = 105.0 + fmod(float(i * 47), 165.0)
+		var glow: float = 0.22 + 0.14 * sin(_time * 2.0 + float(i))
+		draw_circle(Vector2(gx, gy), 18.0, Color(0.28, 0.88, 1.0, glow * 0.35))
+		draw_circle(Vector2(gx, gy), 8.0, Color(0.55, 0.96, 1.0, glow * 0.55))
+		var shard: PackedVector2Array = PackedVector2Array([
+			Vector2(gx, gy - 8.0),
+			Vector2(gx + 3.5, gy),
+			Vector2(gx, gy + 7.0),
+			Vector2(gx - 3.5, gy),
+		])
+		draw_colored_polygon(shard, Color(0.82, 0.98, 1.0, glow + 0.35))

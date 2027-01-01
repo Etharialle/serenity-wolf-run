@@ -223,23 +223,39 @@ func _draw_alaska_overview() -> void:
 
 
 func _draw_wolf_marker(anchor_pos: Vector2) -> void:
+	# Mini Serenity wolf marker matching reference coat, dark-tipped ears, golden blaze & 3-tone tail
 	var wp: Vector2 = anchor_pos + Vector2(0.0, -18.0 + sin(pulse_time * 5.0) * 1.8)
-	draw_circle(wp + Vector2(0.0, 8.0), 6.0, Color(0.05, 0.08, 0.14, 0.45))
-	var wolf_body: PackedVector2Array = PackedVector2Array([
-		wp + Vector2(-10.0, 4.0),
-		wp + Vector2(-8.0, -4.0),
+	draw_circle(wp + Vector2(0.0, 8.0), 6.5, Color(0.05, 0.08, 0.14, 0.45))
+	# Sweeping 3-tone plume tail
+	draw_colored_polygon(PackedVector2Array([
+		wp + Vector2(-8.0, 2.0),
+		wp + Vector2(-15.0, -4.0),
+		wp + Vector2(-13.0, 3.0),
+	]), Color(0.97, 0.94, 0.87, 1.0))
+	draw_line(wp + Vector2(-9.0, 2.0), wp + Vector2(-13.5, 0.5), Color(0.95, 0.69, 0.22, 1.0), 1.6)
+	# Warm taupe-grey body & creamy chest
+	draw_colored_polygon(PackedVector2Array([
+		wp + Vector2(-9.0, 4.0),
+		wp + Vector2(-7.0, -4.0),
 		wp + Vector2(5.0, -5.0),
 		wp + Vector2(12.0, -1.0),
 		wp + Vector2(9.0, 4.0),
-	])
-	draw_colored_polygon(wolf_body, Color(0.96, 0.98, 1.0, 1.0))
-	var wolf_ear: PackedVector2Array = PackedVector2Array([
-		wp + Vector2(2.0, -5.0),
-		wp + Vector2(4.0, -11.0),
-		wp + Vector2(7.0, -4.0),
-	])
-	draw_colored_polygon(wolf_ear, Color(0.24, 0.30, 0.42, 1.0))
-	draw_circle(wp + Vector2(7.0, -2.0), 1.4, Color(0.18, 0.82, 1.0, 1.0))
+	]), Color(0.58, 0.55, 0.51, 1.0))
+	draw_colored_polygon(PackedVector2Array([
+		wp + Vector2(2.0, -1.0),
+		wp + Vector2(11.5, -1.0),
+		wp + Vector2(9.0, 4.0),
+		wp + Vector2(1.0, 4.0),
+	]), Color(0.96, 0.91, 0.82, 1.0))
+	# Dark-tipped ear + golden forehead streak + warm amber eye + black nose
+	draw_colored_polygon(PackedVector2Array([
+		wp + Vector2(1.5, -4.8),
+		wp + Vector2(3.8, -11.5),
+		wp + Vector2(6.8, -4.2),
+	]), Color(0.20, 0.18, 0.17, 1.0))
+	draw_line(wp + Vector2(5.5, -5.2), wp + Vector2(7.8, -3.2), Color(0.95, 0.69, 0.22, 1.0), 1.6)
+	draw_circle(wp + Vector2(7.5, -1.8), 1.5, Color(0.95, 0.62, 0.10, 1.0))
+	draw_circle(wp + Vector2(11.8, -1.0), 1.2, Color(0.14, 0.12, 0.11, 1.0))
 
 
 func _draw_home_village(pos: Vector2, font: Font) -> void:

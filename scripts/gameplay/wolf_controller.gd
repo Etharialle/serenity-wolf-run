@@ -1,9 +1,10 @@
 class_name WolfController
 extends CharacterBody2D
 
-signal hazard_downgraded(new_form: int)
+signal hazard_downgraded(new_form: GameRouter.WolfForm)
 signal life_lost_requested()
 signal game_over_requested()
+signal frost_wave_requested(origin: Vector2, dir: int, forward_vx: float)
 
 const BASE_MAX_SPEED: float = 205.0
 const BASE_ACCEL: float = 980.0
@@ -25,11 +26,26 @@ const DIG_IN_PRIME_DURATION: float = 0.16
 const INVULN_DURATION: float = 1.15
 const CORNER_NUDGE_PX: int = 5
 
+const DEEP_SNOW_GROWN_BONUS: float = 0.14
+
+const MAX_AIR_HOPS: int = 3
+const AIR_HOP_VELOCITIES: Array[float] = [-305.0, -260.0, -215.0]
+const AIR_HOP_COOLDOWN: float = 0.12
+const AIR_HOP_MAX_SPEED_MUL: float = 0.88
+
+const ATTACK_BUFFER_DURATION: float = 0.10
+const ATTACK_COOLDOWN: float = 0.32
+const MAX_ACTIVE_WAVES: int = 2
+
+const STOMP_BOUNCE_VELOCITY: float = -265.0
+const STOMP_BOUNCE_HIGH_VELOCITY: float = -365.0
+
 @onready var visual: WolfVisual = $Visual
 @onready var collider: CollisionShape2D = $CollisionShape2D
 
 var biome: BiomeConfig = null
 var surface_sampler: Callable = Callable() # func(world_pos: Vector2) -> String
+var active_wave_counter: Callable = Callable() # func() -> int
 var facing_dir: int = 1
 var current_surface: String = "normal"
 
@@ -41,7 +57,17 @@ var pounce_cooldown_timer: float = 0.0
 var dig_in_prime_timer: float = 0.0
 var invuln_timer: float = 0.0
 
+var air_hops_left: int = 0
+var air_hop_used_count: int = 0
+var air_hop_cooldown_timer: float = 0.0
+var air_hop_puff_timer: float = 0.0
+
+var attack_buffer_timer: float = 0.0
+var attack_cooldown_timer: float = 0.0
+var sonic_flash_timer: float = 0.0
+
 var is_pouncing: bool = false
+var is_air_hopping: bool = false
 var is_digging_in: bool = false
 var air_pounce_available: bool = true
 var was_on_floor: bool = false
@@ -53,18 +79,35 @@ var _run_phase: float = 0.0
 
 func _ready() -> void:
 	floor_snap_length = 4.0
+	_refresh_air_hops_for_form()
 	_sync_visual_form()
 
 
-func configure(biome_cfg: BiomeConfig, sampler: Callable) -> void:
+func configure(biome_cfg: BiomeConfig, sampler: Callable, wave_counter: Callable = Callable()) -> void:
 	biome = biome_cfg
 	surface_sampler = sampler
+	active_wave_counter = wave_counter
+	_refresh_air_hops_for_form()
 	_sync_visual_form()
+
+
+func is_controls_locked() -> bool:
+	return _controls_locked
+
+
+func _refresh_air_hops_for_form() -> void:
+	if GameRouter.wolf_form == GameRouter.WolfForm.SKYSTEP:
+		air_hops_left = MAX_AIR_HOPS
+		air_hop_used_count = 0
+	else:
+		air_hops_left = 0
+		air_hop_used_count = 0
+		is_air_hopping = false
 
 
 func _sync_visual_form() -> void:
 	if visual != null:
-		visual.wolf_form = int(GameRouter.wolf_form)
+		visual.wolf_form = GameRouter.wolf_form
 		visual.queue_redraw()
 
 
@@ -75,6 +118,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		jump_buffer_timer = JUMP_BUFFER_DURATION
 	if event.is_action_pressed("pounce"):
 		pounce_buffer_timer = POUNCE_BUFFER_DURATION
+	if event.is_action_pressed("attack"):
+		attack_buffer_timer = ATTACK_BUFFER_DURATION
 
 
 func _physics_process(delta: float) -> void:
@@ -89,6 +134,9 @@ func _physics_process(delta: float) -> void:
 			_on_landed()
 		coyote_timer = COYOTE_DURATION
 		air_pounce_available = true
+		if GameRouter.wolf_form == GameRouter.WolfForm.SKYSTEP:
+			air_hops_left = MAX_AIR_HOPS
+			air_hop_used_count = 0
 		current_surface = _sample_surface()
 	else:
 		current_surface = "air"
@@ -111,6 +159,9 @@ func _physics_process(delta: float) -> void:
 		accel_mul *= 0.65
 	elif current_surface == "deep_snow":
 		var snow_mul: float = biome.deep_snow_speed_mul if biome != null else 0.60
+		# Tier 1+ (WOLF / FROSTWAVE / SKYSTEP) deep snow resilience
+		if GameRouter.wolf_form != GameRouter.WolfForm.PUP:
+			snow_mul = minf(1.0, snow_mul + DEEP_SNOW_GROWN_BONUS)
 		max_speed *= snow_mul
 		fric_mul *= 1.65
 
@@ -138,19 +189,23 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, BASE_FRICTION * fric_mul * delta)
 	else:
+		var air_cap: float = max_speed * (AIR_HOP_MAX_SPEED_MUL if is_air_hopping else 1.0)
 		if absf(move_axis) > 0.1:
-			var target_air_vx: float = move_axis * max_speed
-			if signf(move_axis) == signf(velocity.x) and absf(velocity.x) > max_speed:
-				velocity.x = move_toward(velocity.x, target_air_vx, BASE_AIR_DRAG * air_drag_mul * delta)
+			var target_air_vx: float = move_axis * air_cap
+			if signf(move_axis) == signf(velocity.x) and absf(velocity.x) > air_cap:
+				var excess_rate: float = BASE_AIR_ACCEL if is_air_hopping else (BASE_AIR_DRAG * air_drag_mul)
+				velocity.x = move_toward(velocity.x, target_air_vx, excess_rate * delta)
 			else:
 				velocity.x = move_toward(velocity.x, target_air_vx, BASE_AIR_ACCEL * delta)
 		else:
-			velocity.x = move_toward(velocity.x, 0.0, BASE_AIR_DRAG * air_drag_mul * delta)
+			var idle_rate: float = BASE_AIR_ACCEL if (is_air_hopping and absf(velocity.x) > air_cap) else (BASE_AIR_DRAG * air_drag_mul)
+			var idle_target: float = signf(velocity.x) * air_cap if (is_air_hopping and absf(velocity.x) > air_cap) else 0.0
+			velocity.x = move_toward(velocity.x, idle_target, idle_rate * delta)
 
 	if absf(wind_x) > 0.01 and not is_digging_in:
 		velocity.x += wind_x * delta
 
-	# Jump / Landing Bound OR Pounce (mutually exclusive on a single tick)
+	# Jump / Landing Bound -> SKYSTEP Air-Hop -> Pounce (mutually exclusive on a single tick)
 	var did_jump: bool = false
 	if jump_buffer_timer > 0.0 and coyote_timer > 0.0:
 		var doing_bound: bool = landing_bound_timer > 0.0
@@ -166,17 +221,20 @@ func _physics_process(delta: float) -> void:
 		coyote_timer = 0.0
 		jump_buffer_timer = 0.0
 		is_pouncing = false
+		is_air_hopping = false
 		_can_jump_cut = true
 		did_jump = true
+	elif jump_buffer_timer > 0.0 and _can_air_hop():
+		try_air_hop()
 	elif pounce_buffer_timer > 0.0 and pounce_cooldown_timer <= 0.0 and air_pounce_available:
-		var form_bonus: float = 1.08 if GameRouter.wolf_form == GameRouter.WolfForm.FROST else 1.0
 		var prime_bonus: float = 1.08 if dig_in_prime_timer > 0.0 else 1.0
-		var lunge_speed: float = POUNCE_SPEED * pounce_mul * form_bonus * prime_bonus
+		var lunge_speed: float = POUNCE_SPEED * pounce_mul * prime_bonus
 		if signf(velocity.x) == float(facing_dir):
 			lunge_speed = maxf(lunge_speed, absf(velocity.x) + 45.0)
 		velocity.x = float(facing_dir) * minf(lunge_speed, 370.0)
 		velocity.y = minf(velocity.y, POUNCE_ARC_VELOCITY)
 		is_pouncing = true
+		is_air_hopping = false
 		air_pounce_available = false
 		pounce_buffer_timer = 0.0
 		pounce_cooldown_timer = POUNCE_COOLDOWN
@@ -185,7 +243,11 @@ func _physics_process(delta: float) -> void:
 		_can_jump_cut = false
 		_squash = Vector2(1.28, 0.76)
 
-	# Variable jump cut tied strictly to active jumps (never cuts pounce or hazard knockback)
+	# FROSTWAVE sonic tail ranged attack (zero recoil; preserves movement flow)
+	if attack_buffer_timer > 0.0 and attack_cooldown_timer <= 0.0 and GameRouter.wolf_form == GameRouter.WolfForm.FROSTWAVE:
+		try_fire_frost_wave()
+
+	# Variable jump cut tied strictly to ground/coyote jumps (never cuts air-hops, pounce, or knockback)
 	if _can_jump_cut and not did_jump:
 		if velocity.y >= 0.0:
 			_can_jump_cut = false
@@ -208,6 +270,63 @@ func _physics_process(delta: float) -> void:
 	_update_visuals(delta)
 
 
+func _can_air_hop() -> bool:
+	return (
+		GameRouter.wolf_form == GameRouter.WolfForm.SKYSTEP
+		and air_hops_left > 0
+		and air_hop_cooldown_timer <= 0.0
+	)
+
+
+func try_air_hop() -> bool:
+	if not _can_air_hop():
+		return false
+	var idx: int = clampi(air_hop_used_count, 0, AIR_HOP_VELOCITIES.size() - 1)
+	velocity.y = AIR_HOP_VELOCITIES[idx]
+	air_hops_left -= 1
+	air_hop_used_count += 1
+	air_hop_cooldown_timer = AIR_HOP_COOLDOWN
+	air_hop_puff_timer = 0.20
+	jump_buffer_timer = 0.0
+	is_air_hopping = true
+	is_pouncing = false
+	_can_jump_cut = false
+	_squash = Vector2(0.86, 1.18)
+	return true
+
+
+func try_fire_frost_wave() -> bool:
+	if GameRouter.wolf_form != GameRouter.WolfForm.FROSTWAVE or attack_cooldown_timer > 0.0:
+		return false
+	var live_count: int = int(active_wave_counter.call()) if active_wave_counter.is_valid() else 0
+	if live_count >= MAX_ACTIVE_WAVES:
+		return false
+	attack_buffer_timer = 0.0
+	attack_cooldown_timer = ATTACK_COOLDOWN
+	sonic_flash_timer = 0.18
+	_squash = Vector2(1.16, 0.88)
+	var origin: Vector2 = global_position + Vector2(float(facing_dir) * 16.0, -12.0)
+	frost_wave_requested.emit(origin, facing_dir, velocity.x)
+	return true
+
+
+func stomp_bounce() -> void:
+	if _controls_locked:
+		return
+	var high: bool = Input.is_action_pressed("jump") or jump_buffer_timer > 0.0
+	velocity.y = STOMP_BOUNCE_HIGH_VELOCITY if high else STOMP_BOUNCE_VELOCITY
+	coyote_timer = 0.0
+	jump_buffer_timer = 0.0
+	is_pouncing = false
+	is_air_hopping = false
+	_can_jump_cut = false
+	air_pounce_available = true
+	if GameRouter.wolf_form == GameRouter.WolfForm.SKYSTEP:
+		air_hops_left = MAX_AIR_HOPS
+		air_hop_used_count = 0
+	_squash = Vector2(0.84, 1.22)
+
+
 func _tick_timers(delta: float) -> void:
 	coyote_timer = maxf(0.0, coyote_timer - delta)
 	jump_buffer_timer = maxf(0.0, jump_buffer_timer - delta)
@@ -216,10 +335,21 @@ func _tick_timers(delta: float) -> void:
 	pounce_cooldown_timer = maxf(0.0, pounce_cooldown_timer - delta)
 	dig_in_prime_timer = maxf(0.0, dig_in_prime_timer - delta)
 	invuln_timer = maxf(0.0, invuln_timer - delta)
+	air_hop_cooldown_timer = maxf(0.0, air_hop_cooldown_timer - delta)
+	air_hop_puff_timer = maxf(0.0, air_hop_puff_timer - delta)
+	attack_buffer_timer = maxf(0.0, attack_buffer_timer - delta)
+	attack_cooldown_timer = maxf(0.0, attack_cooldown_timer - delta)
+	sonic_flash_timer = maxf(0.0, sonic_flash_timer - delta)
 
 
 func _on_landed() -> void:
 	_can_jump_cut = false
+	is_air_hopping = false
+	air_hop_used_count = 0
+	if GameRouter.wolf_form == GameRouter.WolfForm.SKYSTEP:
+		air_hops_left = MAX_AIR_HOPS
+	else:
+		air_hops_left = 0
 	if is_pouncing:
 		landing_bound_timer = LANDING_BOUND_DURATION
 		is_pouncing = false
@@ -262,12 +392,15 @@ func _update_visuals(delta: float) -> void:
 		_run_phase = 0.0
 
 	visual.scale = Vector2(float(facing_dir) * _squash.x, _squash.y)
-	visual.wolf_form = int(GameRouter.wolf_form)
+	visual.wolf_form = GameRouter.wolf_form
 	visual.is_digging_in = is_digging_in
 	visual.is_pouncing = is_pouncing
+	visual.is_air_hopping = is_air_hopping
 	visual.is_grounded = is_on_floor()
 	visual.run_phase = _run_phase
 	visual.speed_ratio = speed_ratio
+	visual.sonic_flash_timer = sonic_flash_timer
+	visual.air_hop_puff_timer = air_hop_puff_timer
 
 	# Invulnerability blink
 	if invuln_timer > 0.0:
@@ -277,10 +410,13 @@ func _update_visuals(delta: float) -> void:
 	visual.queue_redraw()
 
 
-func collect_powerup() -> void:
+func collect_powerup(kind: GameRouter.PowerupKind = GameRouter.PowerupKind.GROW) -> void:
 	if _controls_locked:
 		return
-	GameRouter.apply_powerup()
+	var prev_form: GameRouter.WolfForm = GameRouter.wolf_form
+	GameRouter.apply_powerup(kind)
+	if GameRouter.wolf_form != prev_form:
+		_refresh_air_hops_for_form()
 	_squash = Vector2(1.25, 1.25)
 	_sync_visual_form()
 
@@ -289,15 +425,20 @@ func hit_hazard(source_x: float) -> void:
 	if _controls_locked or invuln_timer > 0.0:
 		return
 	var outcome: String = GameRouter.apply_hazard_hit()
+	_refresh_air_hops_for_form()
 	_sync_visual_form()
 	if outcome == "downgraded":
 		invuln_timer = INVULN_DURATION
 		var knock_dir: float = -1.0 if global_position.x < source_x else 1.0
 		var knock_mag: float = biome.hazard_knockback if biome != null else 260.0
 		velocity = Vector2(knock_dir * knock_mag * 0.85, -220.0)
+		coyote_timer = 0.0
+		landing_bound_timer = 0.0
+		jump_buffer_timer = 0.0
 		is_pouncing = false
+		is_air_hopping = false
 		_can_jump_cut = false
-		hazard_downgraded.emit(int(GameRouter.wolf_form))
+		hazard_downgraded.emit(GameRouter.wolf_form)
 	elif outcome == "life_lost":
 		_controls_locked = true
 		visual.visible = true
@@ -314,6 +455,7 @@ func fall_in_pit() -> void:
 	_controls_locked = true
 	visual.visible = true
 	var outcome: String = GameRouter.apply_pit_fall()
+	_refresh_air_hops_for_form()
 	_sync_visual_form()
 	if outcome == "game_over":
 		game_over_requested.emit()
@@ -329,7 +471,7 @@ func get_collider_rect_local() -> Rect2:
 
 
 func get_debug_state_string() -> String:
-	return "Form:%s | Pos:(%.0f,%.0f) | Vel:(%.0f,%.0f) | Surf:%s | Floor:%s | Coyote:%.2f | Bound:%.2f | Pounce:%s | Dig:%s" % [
+	return "Form:%s | Pos:(%.0f,%.0f) | Vel:(%.0f,%.0f) | Surf:%s | Floor:%s | Hops:%d | Pounce:%s | Dig:%s" % [
 		GameRouter.get_wolf_form_name(),
 		global_position.x,
 		global_position.y,
@@ -337,8 +479,7 @@ func get_debug_state_string() -> String:
 		velocity.y,
 		current_surface,
 		str(is_on_floor()),
-		coyote_timer,
-		landing_bound_timer,
+		air_hops_left,
 		str(is_pouncing),
 		str(is_digging_in),
 	]

@@ -23,6 +23,7 @@ const TILE_SIZE: float = 32.0
 
 var active_biome: BiomeConfig = null
 var active_tile_layer: TileMapLayer = null
+var painted_terrain: PaintedTerrainRenderer = null
 var wolf: WolfController = null
 var _elapsed_sec: float = 0.0
 var elapsed_ms: int = 0
@@ -86,6 +87,11 @@ func _mount_from_request() -> void:
 	active_tile_layer = level_instance.get_node_or_null("Terrain") as TileMapLayer
 	if active_tile_layer != null and active_biome.tile_set != null:
 		active_tile_layer.tile_set = active_biome.tile_set
+		painted_terrain = PaintedTerrainRenderer.new()
+		painted_terrain.name = "PaintedTerrainRenderer"
+		level_instance.add_child(painted_terrain)
+		level_instance.move_child(painted_terrain, active_tile_layer.get_index() + 1)
+		painted_terrain.configure(active_tile_layer, active_biome.id)
 
 	_apply_biome_visuals(active_biome)
 
@@ -344,6 +350,8 @@ func _execute_cave_warp(source_portal: CavePortal, target_portal: CavePortal) ->
 
 	_in_cavern = source_portal.enters_subterranean
 	sky_backdrop.set_cavern_mode(_in_cavern)
+	if painted_terrain != null:
+		painted_terrain.set_cavern_mode(_in_cavern)
 	parallax_root.visible = not _in_cavern
 	ambient_particles.emitting = (not _in_cavern) and (active_biome.particle_preset != "none")
 	var zone_bounds: Rect2 = _cave_bounds if (_in_cavern and _has_cave_bounds) else _main_bounds

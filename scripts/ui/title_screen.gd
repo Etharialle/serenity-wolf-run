@@ -1,0 +1,31 @@
+extends Control
+
+@onready var play_button: Button = $CenterBox/Panel/VBox/PlayButton
+@onready var quit_button: Button = $CenterBox/Panel/VBox/QuitButton
+@onready var status_label: Label = $CenterBox/Panel/VBox/StatusLabel
+
+
+func _ready() -> void:
+	play_button.pressed.connect(_on_play_pressed)
+	quit_button.pressed.connect(_on_quit_pressed)
+	play_button.grab_focus()
+
+	var cleared_count: int = SaveManager.cleared_nodes.size()
+	if cleared_count > 0:
+		status_label.text = "Save loaded: %d stage(s) cleared" % cleared_count
+	else:
+		status_label.text = "New expedition — World 1: Snowy Tundra"
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_confirm") and not quit_button.has_focus():
+		_on_play_pressed()
+		get_viewport().set_input_as_handled()
+
+
+func _on_play_pressed() -> void:
+	GameRouter.go_to_overworld()
+
+
+func _on_quit_pressed() -> void:
+	GameRouter.quit_game()

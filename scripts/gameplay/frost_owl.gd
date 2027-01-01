@@ -109,11 +109,16 @@ func _draw() -> void:
 	var flap: float = sin(_flap_phase)
 
 	if _owl_tex != null:
-		draw_set_transform(Vector2(0.0, flap * 1.5), flap * 0.04 * d, Vector2(d, 1.0))
+		# Pivot at torso center (-12.0) with subtle wingbeat squash/stretch and pitch
+		draw_set_transform(
+			Vector2(0.0, -12.0 + flap * 1.6),
+			flap * 0.045 * d,
+			Vector2(d * (1.0 + flap * 0.03), 1.0 - flap * 0.055)
+		)
 		var tex_sz: Vector2 = _owl_tex.get_size()
-		var dw: float = 42.0
+		var dw: float = 46.0
 		var dh: float = dw * (tex_sz.y / maxf(1.0, tex_sz.x))
-		draw_texture_rect(_owl_tex, Rect2(Vector2(-dw * 0.5, -dh * 0.65 - 4.0), Vector2(dw, dh)), false)
+		draw_texture_rect(_owl_tex, Rect2(Vector2(-dw * 0.5, -dh * 0.45), Vector2(dw, dh)), false)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
 

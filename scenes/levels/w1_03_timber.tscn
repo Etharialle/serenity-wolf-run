@@ -1,28 +1,64 @@
 [gd_scene format=4]
 
-[ext_resource type="TileSet" path="res://data/biomes/pine_tileset.tres" id="1_cyqlp"]
-[ext_resource type="PackedScene" path="res://scenes/gameplay/powerup_pickup.tscn" id="2_myj6h"]
-[ext_resource type="Script" path="res://scripts/gameplay/powerup_pickup.gd" id="3_ai4l0"]
-[ext_resource type="PackedScene" path="res://scenes/gameplay/goal_cairn.tscn" id="4_trffc"]
-[ext_resource type="Script" path="res://scripts/gameplay/goal_cairn.gd" id="5_66txr"]
+[ext_resource type="TileSet" path="res://data/biomes/pine_tileset.tres" id="1_wtljw"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/powerup_pickup.tscn" id="2_fnbb4"]
+[ext_resource type="Script" path="res://scripts/gameplay/powerup_pickup.gd" id="3_1kw2u"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/snow_mite.tscn" id="4_bn46k"]
+[ext_resource type="Script" path="res://scripts/gameplay/snow_mite.gd" id="5_vjpid"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/rime_shell.tscn" id="6_7g4k1"]
+[ext_resource type="Script" path="res://scripts/gameplay/rime_shell.gd" id="7_sjwqc"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/breakable_block.tscn" id="8_i5bql"]
+[ext_resource type="Script" path="res://scripts/gameplay/breakable_block.gd" id="9_nmygp"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/goal_cairn.tscn" id="10_7cv8p"]
+[ext_resource type="Script" path="res://scripts/gameplay/goal_cairn.gd" id="11_ohbtt"]
 
-[node name="W1_03_Timber" type="Node2D" unique_id=476224661]
+[node name="W1_03_Timber" type="Node2D" unique_id=143345460]
 
-[node name="Terrain" type="TileMapLayer" parent="." unique_id=1415847869]
-tile_map_data = PackedByteArray("AAAHAAYAAAAEAAAAAAAIAAYAAAAEAAAAAAAJAAYAAAAEAAAAAAAKAAYAAAAEAAAAAAALAAYAAAAEAAAAAAANAAcAAAAFAAAAAAAAAAgAAAAAAAAAAAABAAgAAAAAAAAAAAACAAgAAAAAAAAAAAADAAgAAAAAAAAAAAAEAAgAAAAAAAAAAAAFAAgAAAAAAAAAAAAGAAgAAAADAAAAAAAHAAgAAAADAAAAAAAIAAgAAAADAAAAAAAJAAgAAAAAAAAAAAAKAAgAAAAAAAAAAAALAAgAAAAAAAAAAAAMAAgAAAAAAAAAAAANAAgAAAAAAAAAAAAOAAgAAAAAAAAAAAAPAAgAAAAAAAAAAAAQAAgAAAAAAAAAAAARAAgAAAAAAAAAAAASAAgAAAAAAAAAAAATAAgAAAAAAAAAAAAAAAkAAAABAAAAAAABAAkAAAABAAAAAAACAAkAAAABAAAAAAADAAkAAAABAAAAAAAEAAkAAAABAAAAAAAFAAkAAAABAAAAAAAGAAkAAAABAAAAAAAHAAkAAAABAAAAAAAIAAkAAAABAAAAAAAJAAkAAAABAAAAAAAKAAkAAAABAAAAAAALAAkAAAABAAAAAAAMAAkAAAABAAAAAAANAAkAAAABAAAAAAAOAAkAAAABAAAAAAAPAAkAAAABAAAAAAAQAAkAAAABAAAAAAARAAkAAAABAAAAAAASAAkAAAABAAAAAAATAAkAAAABAAAAAAAAAAoAAAABAAAAAAABAAoAAAABAAAAAAACAAoAAAABAAAAAAADAAoAAAABAAAAAAAEAAoAAAABAAAAAAAFAAoAAAABAAAAAAAGAAoAAAABAAAAAAAHAAoAAAABAAAAAAAIAAoAAAABAAAAAAAJAAoAAAABAAAAAAAKAAoAAAABAAAAAAALAAoAAAABAAAAAAAMAAoAAAABAAAAAAANAAoAAAABAAAAAAAOAAoAAAABAAAAAAAPAAoAAAABAAAAAAAQAAoAAAABAAAAAAARAAoAAAABAAAAAAASAAoAAAABAAAAAAATAAoAAAABAAAAAAA=")
-tile_set = ExtResource("1_cyqlp")
+[node name="Terrain" type="TileMapLayer" parent="." unique_id=768186414]
+tile_map_data = PackedByteArray("AAAMAAIAAAAEAAAAAAANAAIAAAAEAAAAAAAOAAIAAAAEAAAAAAAPAAIAAAAEAAAAAAAHAAYAAAAEAAAAAAAIAAYAAAAEAAAAAAAJAAYAAAAEAAAAAAAMAAcAAAAEAAAAAAANAAcAAAAEAAAAAAAOAAcAAAAEAAAAAAADAAgAAAAEAAAAAAAEAAgAAAAEAAAAAAAFAAgAAAAEAAAAAAAAAAoAAAAAAAAAAAABAAoAAAAAAAAAAAACAAoAAAAAAAAAAAADAAoAAAAAAAAAAAAEAAoAAAAAAAAAAAAFAAoAAAADAAAAAAAGAAoAAAADAAAAAAAHAAoAAAADAAAAAAAIAAoAAAAAAAAAAAAJAAoAAAAAAAAAAAAKAAoAAAAAAAAAAAALAAoAAAAAAAAAAAAMAAoAAAAAAAAAAAANAAoAAAAAAAAAAAAOAAoAAAAAAAAAAAAPAAoAAAAAAAAAAAAQAAoAAAAAAAAAAAARAAoAAAAAAAAAAAASAAoAAAAAAAAAAAATAAoAAAAAAAAAAAAAAAsAAAABAAAAAAABAAsAAAABAAAAAAACAAsAAAABAAAAAAADAAsAAAABAAAAAAAEAAsAAAABAAAAAAAFAAsAAAABAAAAAAAGAAsAAAABAAAAAAAHAAsAAAABAAAAAAAIAAsAAAABAAAAAAAJAAsAAAABAAAAAAAKAAsAAAABAAAAAAALAAsAAAABAAAAAAAMAAsAAAABAAAAAAANAAsAAAABAAAAAAAOAAsAAAABAAAAAAAPAAsAAAABAAAAAAAQAAsAAAABAAAAAAARAAsAAAABAAAAAAASAAsAAAABAAAAAAATAAsAAAABAAAAAAAAAAwAAAABAAAAAAABAAwAAAABAAAAAAACAAwAAAABAAAAAAADAAwAAAABAAAAAAAEAAwAAAABAAAAAAAFAAwAAAABAAAAAAAGAAwAAAABAAAAAAAHAAwAAAABAAAAAAAIAAwAAAABAAAAAAAJAAwAAAABAAAAAAAKAAwAAAABAAAAAAALAAwAAAABAAAAAAAMAAwAAAABAAAAAAANAAwAAAABAAAAAAAOAAwAAAABAAAAAAAPAAwAAAABAAAAAAAQAAwAAAABAAAAAAARAAwAAAABAAAAAAASAAwAAAABAAAAAAATAAwAAAABAAAAAAA=")
+tile_set = ExtResource("1_wtljw")
 
-[node name="PowerupPickup_1" type="Area2D" parent="." unique_id=1925143286 instance=ExtResource("2_myj6h")]
-position = Vector2(304, 192)
+[node name="PowerupPickup_1" type="Area2D" parent="." unique_id=615751414 instance=ExtResource("2_fnbb4")]
+position = Vector2(272, 192)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("3_ai4l0")
+script = ExtResource("3_1kw2u")
+kind = 2
 
-[node name="WolfSpawn" type="Marker2D" parent="." unique_id=506185512]
-position = Vector2(80, 256)
-
-[node name="GoalCairn" type="Area2D" parent="." unique_id=329614116 instance=ExtResource("4_trffc")]
-position = Vector2(560, 256)
+[node name="PowerupPickup_2" type="Area2D" parent="." unique_id=907079120 instance=ExtResource("2_fnbb4")]
+position = Vector2(144, 256)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("5_66txr")
+script = ExtResource("3_1kw2u")
+
+[node name="WolfSpawn" type="Marker2D" parent="." unique_id=1076312668]
+position = Vector2(80, 320)
+
+[node name="PowerupPickup_3" type="Area2D" parent="." unique_id=839951005 instance=ExtResource("2_fnbb4")]
+position = Vector2(208, 320)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_1kw2u")
+kind = 1
+
+[node name="SnowMite_1" type="CharacterBody2D" parent="." unique_id=2127248255 instance=ExtResource("4_bn46k")]
+position = Vector2(304, 320)
+collision_layer = 8
+script = ExtResource("5_vjpid")
+
+[node name="RimeShell_1" type="CharacterBody2D" parent="." unique_id=1736387520 instance=ExtResource("6_7g4k1")]
+position = Vector2(368, 320)
+collision_layer = 8
+script = ExtResource("7_sjwqc")
+
+[node name="BreakableBlock_1" type="StaticBody2D" parent="." unique_id=1290619854 instance=ExtResource("8_i5bql")]
+position = Vector2(432, 320)
+collision_layer = 5
+collision_mask = 0
+script = ExtResource("9_nmygp")
+
+[node name="GoalCairn" type="Area2D" parent="." unique_id=2047924467 instance=ExtResource("10_7cv8p")]
+position = Vector2(560, 320)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("11_ohbtt")

@@ -323,60 +323,73 @@ func _generate_level_scenes() -> void:
 	var pine_ts: TileSet = ResourceLoader.load("res://data/biomes/pine_tileset.tres") as TileSet
 
 	# Legend:
-	# '#' = Packed Snow top (0,0)    'B' = Subsoil rock (1,0)
-	# 'I' = Slip Ice (2,0)           'D' = Deep Snow (3,0)
-	# '-' = One-Way Ledge (4,0)      '^' = Hazard Spikes (5,0)
-	# 'W' = WolfSpawn                'G' = GoalCairn
-	# 'P' = PowerupPickup
+	# '#' = Packed Snow/Ground (0,0)  'B' = Subsoil rock (1,0)
+	# 'I' = Slip Ice (2,0)            'D' = Deep Snow (3,0)
+	# '-' = One-Way Ledge (4,0)       '^' = Hazard Spikes (5,0)
+	# 'W' = WolfSpawn                 'G' = GoalCairn
+	# 'P' = PowerupPickup (GROW)      'F' = PowerupPickup (FROSTWAVE)
+	# 'K' = PowerupPickup (SKYSTEP)   'X' = BreakableBlock (32x32 cracked ice/timber)
+	# 'M' = SnowMite (Goomba patrol)  'R' = RimeShell (Koopa shellback)
 
-	# Stage 1: First Drift (Full Tundra Vertical Slice Stage — 68 tiles wide)
-	# Slip Ice (I) and Deep Snow (D) sit flush in the ground surface (row 9)!
-	# Every vertical platform climb is <= 2 tiles (64px), comfortably cleared by 79.6px jump apex.
+	# Stage 1: First Drift (68 x 16 — Intro + Dual-Branch Fork Showcase)
+	# Golden Path (PUP): every climb <= 2 tiles (64px), gaps <= 4 tiles, zero mandatory breaks.
+	# Sky Lane (SKYSTEP): ledges 4-5 tiles (128-160px) above mid platforms.
+	# Pocket Tunnel (FROSTWAVE): cracked-ice wall (X) guarding RimeShell + SnowMite bowling tunnel.
 	var stage1_rows: Array[String] = [
 		"....................................................................",
 		"....................................................................",
 		"....................................................................",
-		".......................................P............................",
-		".....................................-----..........................",
-		"........................----........................................",
-		"..............P......................---..................----......",
-		"............-----........---......................---...............",
-		"..W........................................^.....................G..",
-		"###########...######IIIIII....######DDDD#######IIIIII.....##########",
-		"BBBBBBBBBBB...BBBBBBBBBBBB....BBBBBBBBBBBBBBBBBBBBBBB.....BBBBBBBBBB",
-		"BBBBBBBBBBB...BBBBBBBBBBBB....BBBBBBBBBBBBBBBBBBBBBBB.....BBBBBBBBBB",
+		"....................................................................",
+		"............................................------..................",
+		"..................................-----.............................",
+		"......................................................----..........",
+		"....................................................................",
+		"...........................K........................................",
+		"..........................----......................................",
+		".........P................F.......#########.........................",
+		".......-----.............----..---X........X...............---......",
+		"..W............M..................X..R...M.X.......^.....M.......G..",
+		"#################...######IIIIII..###########DDDD#####IIII....######",
+		"BBBBBBBBBBBBBBBBB...BBBBBBBBBBBB..BBBBBBBBBBBBBBBBBBBBBBBB....BBBBBB",
+		"BBBBBBBBBBBBBBBBB...BBBBBBBBBBBB..BBBBBBBBBBBBBBBBBBBBBBBB....BBBBBB",
 	]
 	_save_level_scene("res://scenes/levels/w1_01_drift.tscn", "W1_01_Drift", tundra_ts, stage1_rows)
 
-	# Stage 2: Glacier Ridge (Compact Tundra Unlock-Proof Stage — 40 tiles wide)
-	# Step chain: ground row 8 -> ledge row 6 (64px) -> ledge row 4 (64px) with Powerup!
+	# Stage 2: Glacier Ridge (40 x 16 — Aerial Chains & Ice Shell Bowling)
+	# Ground RimeShell (R) bowls straight down Slip Ice through 2 SnowMites and shatters X -> F alcove!
 	var stage2_rows: Array[String] = [
 		"........................................",
 		"........................................",
 		"........................................",
-		"..................P.....................",
-		"................-----...................",
 		"........................................",
-		"..........----............----..........",
-		"..W...................^..............G..",
-		"########..IIIIII...#######....III#######",
-		"BBBBBBBB..BBBBBB...BBBBBBB....BBBBBBBBBB",
-		"BBBBBBBB..BBBBBB...BBBBBBB....BBBBBBBBBB",
+		".......................-----............",
+		"..............-----.....................",
+		"........................................",
+		"........................................",
+		".........K..............................",
+		"........----............................",
+		".....P.......................#####......",
+		"....----..................---X..........",
+		"..W..........R.....M...M.....X.F.....G..",
+		"##########..IIIIIIIIIIIIIIIIII##########",
+		"BBBBBBBBBB..BBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+		"BBBBBBBBBB..BBBBBBBBBBBBBBBBBBBBBBBBBBBB",
 	]
 	_save_level_scene("res://scenes/levels/w1_02_glacier.tscn", "W1_02_Glacier", tundra_ts, stage2_rows)
 
-	# Stage 3: Timber Edge (1-Screen Pine Forest Zero-Code Biome-Swap Proof — 20 tiles wide)
-	# Step chain: ground row 8 -> ledge row 6 (64px) with Powerup!
+	# Stage 3: Timber Edge (20 x 13 — Pine Forest Zero-Code Biome-Swap Sandbox)
 	var stage3_rows: Array[String] = [
 		"....................",
 		"....................",
+		"............----....",
 		"....................",
 		"....................",
-		"....................",
-		".........P..........",
-		".......-----........",
-		"..W..........^...G..",
-		"######DDD###########",
+		"........K...........",
+		".......---..........",
+		"....P.......---.....",
+		"...---..............",
+		"..W...F..M.R.X...G..",
+		"#####DDD############",
 		"BBBBBBBBBBBBBBBBBBBB",
 		"BBBBBBBBBBBBBBBBBBBB",
 	]
@@ -395,7 +408,13 @@ func _save_level_scene(out_path: String, root_name: String, ts: TileSet, rows: A
 
 	var goal_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/goal_cairn.tscn") as PackedScene
 	var powerup_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/powerup_pickup.tscn") as PackedScene
+	var block_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/breakable_block.tscn") as PackedScene
+	var mite_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/snow_mite.tscn") as PackedScene
+	var shell_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/rime_shell.tscn") as PackedScene
 	var pu_count: int = 0
+	var block_count: int = 0
+	var mite_count: int = 0
+	var shell_count: int = 0
 
 	for y: int in range(rows.size()):
 		var row: String = rows[y]
@@ -427,13 +446,40 @@ func _save_level_scene(out_path: String, root_name: String, ts: TileSet, rows: A
 					goal.position = cell_bottom_center
 					root.add_child(goal)
 					goal.owner = root
-				"P":
+				"P", "F", "K":
 					pu_count += 1
 					var pu: Node2D = powerup_packed.instantiate() as Node2D
 					pu.name = "PowerupPickup_%d" % pu_count
 					pu.position = cell_bottom_center
+					if ch == "F":
+						pu.set("kind", 1) # GameRouter.PowerupKind.FROSTWAVE
+					elif ch == "K":
+						pu.set("kind", 2) # GameRouter.PowerupKind.SKYSTEP
+					else:
+						pu.set("kind", 0) # GameRouter.PowerupKind.GROW
 					root.add_child(pu)
 					pu.owner = root
+				"X":
+					block_count += 1
+					var blk: Node2D = block_packed.instantiate() as Node2D
+					blk.name = "BreakableBlock_%d" % block_count
+					blk.position = cell_bottom_center
+					root.add_child(blk)
+					blk.owner = root
+				"M":
+					mite_count += 1
+					var mite: Node2D = mite_packed.instantiate() as Node2D
+					mite.name = "SnowMite_%d" % mite_count
+					mite.position = cell_bottom_center
+					root.add_child(mite)
+					mite.owner = root
+				"R":
+					shell_count += 1
+					var shell: Node2D = shell_packed.instantiate() as Node2D
+					shell.name = "RimeShell_%d" % shell_count
+					shell.position = cell_bottom_center
+					root.add_child(shell)
+					shell.owner = root
 
 	var packed: PackedScene = PackedScene.new()
 	var err: Error = packed.pack(root)

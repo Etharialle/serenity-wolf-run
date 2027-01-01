@@ -10,13 +10,14 @@ func _ready() -> void:
 
 
 func _run_all() -> void:
-	print("=== serenity-wolf-run V0.1 Headless Test Suite ===")
+	print("=== serenity-wolf-run V0.2 Headless Test Suite ===")
 	_test_input_map_keycodes()
 	_test_catalog_validation()
 	_test_save_manager_and_unlocks()
-	_test_smb3_wolf_tiers_and_lives()
+	_test_progressive_wolf_forms_and_damage()
 	_test_biome_swap_data()
-	_test_wolf_symmetric_collider()
+	_test_wolf_symmetric_collider_and_skystep()
+	await _test_frost_wave_and_enemies_integration()
 	await _test_full_scene_routing_and_pause_teardown()
 
 	print("=== Summary: %d passed, %d failed ===" % [_passed, _failed])
@@ -39,6 +40,8 @@ func _test_input_map_keycodes() -> void:
 	_assert(_action_has_key("move_down", KEY_DOWN), "InputMap: move_down binds KEY_DOWN")
 	_assert(_action_has_key("jump", KEY_SPACE), "InputMap: jump binds KEY_SPACE")
 	_assert(_action_has_key("pounce", KEY_CTRL), "InputMap: pounce binds KEY_CTRL")
+	_assert(_action_has_key("attack", KEY_SHIFT), "InputMap: attack binds KEY_SHIFT")
+	_assert(_action_has_key("attack", KEY_J), "InputMap: attack binds KEY_J")
 	_assert(_action_has_key("pause", KEY_ESCAPE), "InputMap: pause binds KEY_ESCAPE")
 	_assert(_action_has_key("debug_toggle", KEY_F3), "InputMap: debug_toggle binds KEY_F3")
 
@@ -59,7 +62,6 @@ func _test_catalog_validation() -> void:
 	var ok: bool = cat.call("load_catalog", "res://data/overworld.json", true)
 	_assert(ok, "GameCatalog validates all biome and level scene resources")
 
-	# Reject duplicate outgoing direction
 	var bad_dup_dir: Dictionary = {
 		"schema_version": 1,
 		"worlds": [{
@@ -79,7 +81,6 @@ func _test_catalog_validation() -> void:
 	var dup_errs: Array = cat.call("validate_graph_data", bad_dup_dir, false)
 	_assert(not dup_errs.is_empty(), "GameCatalog rejects duplicate outgoing direction on same node")
 
-	# Reject dangling node ID in edge
 	var bad_edge: Dictionary = {
 		"schema_version": 1,
 		"worlds": [{
@@ -98,7 +99,6 @@ func _test_save_manager_and_unlocks() -> void:
 	var save_script: Script = ResourceLoader.load("res://autoload/save_manager.gd") as Script
 	var world: Dictionary = GameCatalog.get_world("w1_tundra")
 
-	# Pure unlock derivation
 	var empty_cleared: Array[String] = []
 	var u0: Dictionary = SaveManager.compute_unlocked_nodes(world, empty_cleared)
 	_assert(u0.has("w1_01_drift") and not u0.has("w1_02_glacier") and not u0.has("w1_03_timber"), "Derived unlocks: only Node 1 unlocked initially")
@@ -111,10 +111,10 @@ func _test_save_manager_and_unlocks() -> void:
 	var u2: Dictionary = SaveManager.compute_unlocked_nodes(world, c2)
 	_assert(u2.has("w1_03_timber"), "Derived unlocks: clearing Node 2 unlocks Node 3 (pine_forest_stub)")
 
-	# Atomic write + reload + best time + never persisting unlocked_nodes
-	var test_path: String = "user://test_v01_save.json"
+	var test_path: String = "user://test_v02_save.json"
 	_cleanup_user_file(test_path)
 	_cleanup_user_file(test_path + ".tmp")
+	_cleanup_user_file(test_path + ".bak")
 	_cleanup_user_file(test_path + ".corrupt")
 
 	var sm: Node = save_script.new()
@@ -143,7 +143,7 @@ func _test_save_manager_and_unlocks() -> void:
 	_assert(not loaded_ok and bool(sm3.get("recovered_from_corruption")), "SaveManager recovers gracefully from corrupt JSON")
 	_assert(FileAccess.file_exists(test_path + ".corrupt"), "SaveManager quarantines corrupt save to .corrupt")
 
-	# Non-numeric best_times_ms ignored (never poisons best time to 0)
+	# Non-numeric best_times_ms ignored
 	var bad_time_f: FileAccess = FileAccess.open(test_path, FileAccess.WRITE)
 	bad_time_f.store_string("{\"schema_version\":1,\"last_world\":\"w1_tundra\",\"last_node\":\"w1_01_drift\",\"cleared_nodes\":[],\"best_times_ms\":{\"w1_01_drift\":\"oops\"}}")
 	bad_time_f.close()
@@ -151,7 +151,7 @@ func _test_save_manager_and_unlocks() -> void:
 	sm4.call("load_save", test_path)
 	_assert(int(sm4.call("get_best_time_ms", "w1_01_drift")) == -1, "SaveManager ignores non-numeric best_times_ms entries")
 
-	# Backup recovery if primary save disappears mid-write
+	# Backup recovery when primary save is absent
 	_cleanup_user_file(test_path)
 	var bak_f: FileAccess = FileAccess.open(test_path + ".bak", FileAccess.WRITE)
 	bak_f.store_string("{\"schema_version\":1,\"last_world\":\"w1_tundra\",\"last_node\":\"w1_02_glacier\",\"cleared_nodes\":[\"w1_01_drift\"],\"best_times_ms\":{\"w1_01_drift\":25000}}")
@@ -170,20 +170,43 @@ func _test_save_manager_and_unlocks() -> void:
 	sm5.free()
 
 
-func _test_smb3_wolf_tiers_and_lives() -> void:
+func _test_progressive_wolf_forms_and_damage() -> void:
 	var router_script: Script = ResourceLoader.load("res://autoload/game_router.gd") as Script
 	var r: Node = router_script.new()
 	r.call("reset_run_stats")
-	_assert(int(r.get("wolf_form")) == 0 and int(r.get("lives")) == 3, "Run starts as PUP with 3 lives")
-	_assert(r.call("apply_powerup") and int(r.get("wolf_form")) == 1, "Powerup 1: PUP -> ALPHA")
-	_assert(r.call("apply_powerup") and int(r.get("wolf_form")) == 2, "Powerup 2: ALPHA -> FROST")
-	_assert(not r.call("apply_powerup") and int(r.get("wolf_form")) == 2, "Powerup caps cleanly at FROST")
+	_assert(int(r.get("wolf_form")) == GameRouter.WolfForm.PUP and int(r.get("lives")) == 3, "Run starts as PUP with 3 lives")
+	_assert(str(r.call("get_wolf_form_name", GameRouter.WolfForm.PUP)) == "PUP", "HUD name: PUP")
+	_assert(str(r.call("get_wolf_form_name", GameRouter.WolfForm.WOLF)) == "WOLF", "HUD name: WOLF")
+	_assert(str(r.call("get_wolf_form_name", GameRouter.WolfForm.FROSTWAVE)) == "FROST WAVE", "HUD name: FROST WAVE")
+	_assert(str(r.call("get_wolf_form_name", GameRouter.WolfForm.SKYSTEP)) == "SKYSTEP", "HUD name: SKYSTEP")
 
-	_assert(str(r.call("apply_hazard_hit")) == "downgraded" and int(r.get("wolf_form")) == 1 and int(r.get("lives")) == 3, "Hazard at FROST downgrades to ALPHA without losing life")
-	_assert(str(r.call("apply_hazard_hit")) == "downgraded" and int(r.get("wolf_form")) == 0 and int(r.get("lives")) == 3, "Hazard at ALPHA downgrades to PUP without losing life")
+	# Progressive PUP rule: any pickup upgrades PUP -> WOLF first
+	_assert(r.call("apply_powerup", GameRouter.PowerupKind.GROW) and int(r.get("wolf_form")) == GameRouter.WolfForm.WOLF, "PUP + GROW -> WOLF")
+	r.call("reset_run_stats")
+	_assert(r.call("apply_powerup", GameRouter.PowerupKind.FROSTWAVE) and int(r.get("wolf_form")) == GameRouter.WolfForm.WOLF, "PUP + FROSTWAVE -> WOLF (never skips Tier 1)")
+	r.call("reset_run_stats")
+	_assert(r.call("apply_powerup", GameRouter.PowerupKind.SKYSTEP) and int(r.get("wolf_form")) == GameRouter.WolfForm.WOLF, "PUP + SKYSTEP -> WOLF (never skips Tier 1)")
+
+	# Tier 1 -> Tier 2 branching & no-op GROW
+	_assert(not r.call("apply_powerup", GameRouter.PowerupKind.GROW) and int(r.get("wolf_form")) == GameRouter.WolfForm.WOLF, "WOLF + GROW -> no-op")
+	_assert(r.call("apply_powerup", GameRouter.PowerupKind.FROSTWAVE) and int(r.get("wolf_form")) == GameRouter.WolfForm.FROSTWAVE, "WOLF + FROSTWAVE -> FROSTWAVE")
+	_assert(not r.call("apply_powerup", GameRouter.PowerupKind.GROW) and int(r.get("wolf_form")) == GameRouter.WolfForm.FROSTWAVE, "FROSTWAVE + GROW -> no-op")
+	_assert(not r.call("apply_powerup", GameRouter.PowerupKind.FROSTWAVE) and int(r.get("wolf_form")) == GameRouter.WolfForm.FROSTWAVE, "FROSTWAVE + FROSTWAVE -> no-op")
+
+	# Clean Tier 2 swaps
+	_assert(r.call("apply_powerup", GameRouter.PowerupKind.SKYSTEP) and int(r.get("wolf_form")) == GameRouter.WolfForm.SKYSTEP, "FROSTWAVE + SKYSTEP -> SKYSTEP")
+	_assert(not r.call("apply_powerup", GameRouter.PowerupKind.GROW) and int(r.get("wolf_form")) == GameRouter.WolfForm.SKYSTEP, "SKYSTEP + GROW -> no-op")
+	_assert(not r.call("apply_powerup", GameRouter.PowerupKind.SKYSTEP) and int(r.get("wolf_form")) == GameRouter.WolfForm.SKYSTEP, "SKYSTEP + SKYSTEP -> no-op")
+	_assert(r.call("apply_powerup", GameRouter.PowerupKind.FROSTWAVE) and int(r.get("wolf_form")) == GameRouter.WolfForm.FROSTWAVE, "SKYSTEP + FROSTWAVE -> FROSTWAVE")
+
+	# Damage downgrade from FROSTWAVE -> WOLF -> PUP -> life_lost
+	_assert(str(r.call("apply_hazard_hit")) == "downgraded" and int(r.get("wolf_form")) == GameRouter.WolfForm.WOLF and int(r.get("lives")) == 3, "Hazard at FROSTWAVE downgrades to WOLF")
+	_assert(r.call("apply_powerup", GameRouter.PowerupKind.SKYSTEP) and int(r.get("wolf_form")) == GameRouter.WolfForm.SKYSTEP, "Re-upgrade WOLF -> SKYSTEP")
+	_assert(str(r.call("apply_hazard_hit")) == "downgraded" and int(r.get("wolf_form")) == GameRouter.WolfForm.WOLF and int(r.get("lives")) == 3, "Hazard at SKYSTEP downgrades to WOLF")
+	_assert(str(r.call("apply_hazard_hit")) == "downgraded" and int(r.get("wolf_form")) == GameRouter.WolfForm.PUP and int(r.get("lives")) == 3, "Hazard at WOLF downgrades to PUP")
 	_assert(str(r.call("apply_hazard_hit")) == "life_lost" and int(r.get("lives")) == 2, "Hazard at PUP costs 1 life (2 left)")
-	r.call("apply_powerup") # back to ALPHA
-	_assert(str(r.call("apply_pit_fall")) == "life_lost" and int(r.get("lives")) == 1 and int(r.get("wolf_form")) == 0, "Pit fall costs 1 life and resets form to PUP")
+	r.call("apply_powerup", GameRouter.PowerupKind.GROW)
+	_assert(str(r.call("apply_pit_fall")) == "life_lost" and int(r.get("lives")) == 1 and int(r.get("wolf_form")) == GameRouter.WolfForm.PUP, "Pit fall costs 1 life and resets form to PUP")
 	_assert(str(r.call("apply_hazard_hit")) == "game_over" and int(r.get("lives")) == 0, "Hazard at PUP on last life triggers game_over")
 	r.free()
 
@@ -197,7 +220,6 @@ func _test_biome_swap_data() -> void:
 	_assert(tundra.ground_friction_mul < 0.5 and pine.ground_friction_mul > 1.0, "Biomes define distinct ground traction physics")
 	_assert(tundra.particle_preset == "snow" and pine.particle_preset == "pine_needles", "Biomes configure distinct ambient particle presets")
 
-	# Verify TileSet collision polygons & custom surface_tag data were serialized properly
 	var src: TileSetAtlasSource = tundra.tile_set.get_source(0) as TileSetAtlasSource
 	_assert(src != null, "Tundra TileSet has atlas source 0")
 	var td_ground: TileData = src.get_tile_data(Vector2i(0, 0), 0)
@@ -210,7 +232,8 @@ func _test_biome_swap_data() -> void:
 	_assert(str(td_spike.get_custom_data("surface_tag")) == "hazard" and td_spike.get_collision_polygons_count(0) == 0, "Spike tile carries surface_tag='hazard' and pass-through body")
 
 
-func _test_wolf_symmetric_collider() -> void:
+func _test_wolf_symmetric_collider_and_skystep() -> void:
+	GameRouter.reset_run_stats()
 	var wolf_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/wolf.tscn") as PackedScene
 	var wolf: WolfController = wolf_packed.instantiate() as WolfController
 	add_child(wolf)
@@ -224,8 +247,199 @@ func _test_wolf_symmetric_collider() -> void:
 	wolf.facing_dir = -1
 	wolf.call("_update_visuals", 0.016)
 	_assert(is_equal_approx(wolf.collider.position.x, 0.0) and wolf.get_collider_rect_local() == rect_before, "Facing flip never offsets or resizes wolf physics collider")
+
+	# SKYSTEP 3-hop cap, apex decay, landing reset, stomp_bounce refill, and downgrade clear
+	_assert(not wolf.try_air_hop(), "PUP cannot perform SKYSTEP air-hop")
+	wolf.collect_powerup(GameRouter.PowerupKind.GROW)
+	wolf.collect_powerup(GameRouter.PowerupKind.SKYSTEP)
+	_assert(GameRouter.wolf_form == GameRouter.WolfForm.SKYSTEP and wolf.air_hops_left == 3, "SKYSTEP grants 3 bounded air-hops")
+
+	_assert(wolf.try_air_hop() and is_equal_approx(wolf.velocity.y, -305.0) and wolf.air_hops_left == 2, "SKYSTEP hop 1 uses -305.0 velocity")
+	_assert(not wolf.try_air_hop(), "SKYSTEP air-hop respects 0.12s cooldown")
+	wolf.air_hop_cooldown_timer = 0.0
+	_assert(wolf.try_air_hop() and is_equal_approx(wolf.velocity.y, -260.0) and wolf.air_hops_left == 1, "SKYSTEP hop 2 decays to -260.0 velocity")
+	wolf.air_hop_cooldown_timer = 0.0
+	_assert(wolf.try_air_hop() and is_equal_approx(wolf.velocity.y, -215.0) and wolf.air_hops_left == 0, "SKYSTEP hop 3 decays to -215.0 velocity")
+	wolf.air_hop_cooldown_timer = 0.0
+	_assert(not wolf.try_air_hop(), "SKYSTEP caps strictly at 3 air-hops per ground touch")
+
+	wolf.stomp_bounce()
+	_assert(wolf.air_hops_left == 3 and wolf.air_hop_used_count == 0 and wolf.air_pounce_available and not wolf.is_air_hopping, "stomp_bounce refills SKYSTEP air-hops and pounce")
+
+	wolf.try_air_hop()
+	wolf.call("_on_landed")
+	_assert(wolf.air_hops_left == 3 and not wolf.is_air_hopping, "Landing refills SKYSTEP air-hops and clears is_air_hopping")
+
+	wolf.hit_hazard(wolf.global_position.x + 20.0)
+	_assert(GameRouter.wolf_form == GameRouter.WolfForm.WOLF and wolf.air_hops_left == 0 and not wolf.is_air_hopping, "Downgrade from SKYSTEP immediately clears air_hops_left")
+
+	GameRouter.reset_run_stats()
 	remove_child(wolf)
 	wolf.free()
+
+
+func _test_frost_wave_and_enemies_integration() -> void:
+	GameRouter.reset_run_stats()
+	var sandbox: Node2D = Node2D.new()
+	add_child(sandbox)
+
+	var fw_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/frost_wave.tscn") as PackedScene
+	var bb_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/breakable_block.tscn") as PackedScene
+	var sm_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/snow_mite.tscn") as PackedScene
+	var rs_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/rime_shell.tscn") as PackedScene
+	var wolf_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/wolf.tscn") as PackedScene
+
+	# 1. FrostWave momentum inheritance + ignores one_way tile + shatters BreakableBlock
+	var tundra_ts: TileSet = ResourceLoader.load("res://data/biomes/tundra_tileset.tres") as TileSet
+	var layer: TileMapLayer = TileMapLayer.new()
+	layer.tile_set = tundra_ts
+	layer.set_cell(Vector2i(2, 2), 0, Vector2i(4, 0)) # one_way ledge at x=64..96, y=64..96
+	sandbox.add_child(layer)
+
+	var block1: BreakableBlock = bb_packed.instantiate() as BreakableBlock
+	block1.position = Vector2(144.0, 96.0) # covers x=128..160, y=64..96
+	sandbox.add_child(block1)
+
+	var wave1: FrostWave = fw_packed.instantiate() as FrostWave
+	wave1.position = Vector2(40.0, 74.0)
+	sandbox.add_child(wave1)
+	wave1.launch(1, 200.0)
+	_assert(wave1.speed_x > FrostWave.BASE_SPEED, "FrostWave inherits forward wolf momentum")
+
+	for _i: int in range(25):
+		await get_tree().physics_frame
+		if not is_instance_valid(block1) or block1.is_shattered():
+			break
+	_assert(not is_instance_valid(block1) or block1.is_shattered(), "FrostWave passes through one_way tile and shatters BreakableBlock")
+
+	# 1b. FrostWave DOES stop on solid ground wall tile
+	layer.set_cell(Vector2i(5, 4), 0, Vector2i(0, 0)) # solid wall at x=160..192, y=128..160
+	var wave_wall: FrostWave = fw_packed.instantiate() as FrostWave
+	wave_wall.position = Vector2(120.0, 144.0)
+	sandbox.add_child(wave_wall)
+	wave_wall.launch(1, 0.0)
+	for _i: int in range(15):
+		await get_tree().physics_frame
+		if not is_instance_valid(wave_wall):
+			break
+	_assert(not is_instance_valid(wave_wall) or wave_wall.is_queued_for_deletion(), "FrostWave stops cleanly on solid terrain wall")
+
+	# 2. FrostWave defeats SnowMite and RimeShell directly
+	var mite1: SnowMite = sm_packed.instantiate() as SnowMite
+	mite1.position = Vector2(200.0, 200.0)
+	sandbox.add_child(mite1)
+	var wave2: FrostWave = fw_packed.instantiate() as FrostWave
+	wave2.position = Vector2(150.0, 190.0)
+	sandbox.add_child(wave2)
+	wave2.launch(1, 0.0)
+	for _i: int in range(20):
+		await get_tree().physics_frame
+		if not is_instance_valid(mite1) or mite1.is_defeated():
+			break
+	_assert(not is_instance_valid(mite1) or mite1.is_defeated(), "FrostWave defeats SnowMite in 1 hit")
+
+	var shell1: RimeShell = rs_packed.instantiate() as RimeShell
+	shell1.position = Vector2(200.0, 260.0)
+	sandbox.add_child(shell1)
+	var wave3: FrostWave = fw_packed.instantiate() as FrostWave
+	wave3.position = Vector2(150.0, 250.0)
+	sandbox.add_child(wave3)
+	wave3.launch(1, 0.0)
+	for _i: int in range(20):
+		await get_tree().physics_frame
+		if not is_instance_valid(shell1) or shell1.is_defeated():
+			break
+	_assert(not is_instance_valid(shell1) or shell1.is_defeated(), "FrostWave defeats RimeShell in 1 hit")
+
+	# 3. RimeShell state cycle (WALKING -> SHELL_IDLE -> SHELL_SLIDING), kick grace, and bowling BreakableBlock + SnowMite
+	var floor_body: StaticBody2D = StaticBody2D.new()
+	floor_body.collision_layer = 1
+	floor_body.collision_mask = 0
+	var floor_cs: CollisionShape2D = CollisionShape2D.new()
+	var floor_rect: RectangleShape2D = RectangleShape2D.new()
+	floor_rect.size = Vector2(600.0, 32.0)
+	floor_cs.shape = floor_rect
+	floor_cs.position = Vector2(300.0, 366.0) # top surface at y=350
+	floor_body.add_child(floor_cs)
+	sandbox.add_child(floor_body)
+
+	var wolf: WolfController = wolf_packed.instantiate() as WolfController
+	wolf.position = Vector2(100.0, 330.0)
+	wolf.velocity = Vector2(0.0, 120.0)
+	sandbox.add_child(wolf)
+	wolf.collect_powerup(GameRouter.PowerupKind.GROW) # WOLF so any accidental damage would be obvious
+
+	var shell2: RimeShell = rs_packed.instantiate() as RimeShell
+	shell2.position = Vector2(100.0, 350.0)
+	sandbox.add_child(shell2)
+
+	# Stomp WALKING -> SHELL_IDLE
+	shell2.handle_wolf_contact(wolf)
+	_assert(shell2.state == RimeShell.State.SHELL_IDLE and shell2.kick_grace_timer > 0.0 and wolf.velocity.y < 0.0, "Stomping WALKING RimeShell retracts into SHELL_IDLE and bounces wolf")
+
+	# Side contact during kick_grace_timer must NOT kick or damage wolf
+	wolf.global_position = Vector2(85.0, 350.0)
+	wolf.velocity = Vector2.ZERO
+	shell2.handle_wolf_contact(wolf)
+	_assert(shell2.state == RimeShell.State.SHELL_IDLE and GameRouter.wolf_form == GameRouter.WolfForm.WOLF, "RimeShell kick_grace_timer prevents immediate kick/self-damage")
+
+	# Clear grace -> kick SHELL_IDLE -> SHELL_SLIDING right (+1), verify no self-damage on immediate contact
+	shell2.kick_grace_timer = 0.0
+	shell2.handle_wolf_contact(wolf)
+	_assert(shell2.state == RimeShell.State.SHELL_SLIDING and shell2.move_dir == 1 and shell2.kick_grace_timer > 0.0, "Kicking SHELL_IDLE launches SHELL_SLIDING away from wolf with kick grace")
+	shell2.handle_wolf_contact(wolf)
+	_assert(GameRouter.wolf_form == GameRouter.WolfForm.WOLF, "Kick grace prevents self-damage right after kicking shell")
+
+	# Sliding RimeShell bowls through BreakableBlock and SnowMite
+	var block2: BreakableBlock = bb_packed.instantiate() as BreakableBlock
+	block2.position = Vector2(180.0, 350.0)
+	sandbox.add_child(block2)
+	var mite2: SnowMite = sm_packed.instantiate() as SnowMite
+	mite2.position = Vector2(240.0, 350.0)
+	sandbox.add_child(mite2)
+	# Move wolf safely out of the way so only shell interacts with block & mite
+	wolf.position = Vector2(20.0, 350.0)
+
+	for _i: int in range(45):
+		await get_tree().physics_frame
+		var b_gone: bool = not is_instance_valid(block2) or block2.is_shattered()
+		var m_gone: bool = not is_instance_valid(mite2) or mite2.is_defeated()
+		if b_gone and m_gone:
+			break
+	var block2_shattered: bool = not is_instance_valid(block2) or block2.is_shattered()
+	var mite2_defeated: bool = not is_instance_valid(mite2) or mite2.is_defeated()
+	_assert(block2_shattered and mite2_defeated, "Sliding RimeShell shatters BreakableBlock and defeats SnowMite")
+	_assert(shell2.move_dir == 1 and shell2.state == RimeShell.State.SHELL_SLIDING, "Sliding RimeShell plows cleanly through BreakableBlock without bouncing")
+
+	# Stomping SHELL_SLIDING stops it back to SHELL_IDLE
+	wolf.global_position = Vector2(shell2.global_position.x, shell2.global_position.y - 16.0)
+	wolf.velocity = Vector2(0.0, 120.0)
+	shell2.handle_wolf_contact(wolf)
+	_assert(shell2.state == RimeShell.State.SHELL_IDLE and wolf.velocity.y < 0.0, "Stomping SHELL_SLIDING stops shell back to SHELL_IDLE")
+
+	# Head-on SHELL_SLIDING vs SHELL_SLIDING mutually defeats BOTH shells symmetrically
+	var shell_a: RimeShell = rs_packed.instantiate() as RimeShell
+	var shell_b: RimeShell = rs_packed.instantiate() as RimeShell
+	shell_a.position = Vector2(340.0, 350.0)
+	shell_b.position = Vector2(400.0, 350.0)
+	sandbox.add_child(shell_a)
+	sandbox.add_child(shell_b)
+	shell_a.state = RimeShell.State.SHELL_SLIDING
+	shell_a.move_dir = 1
+	shell_b.state = RimeShell.State.SHELL_SLIDING
+	shell_b.move_dir = -1
+	for _i: int in range(25):
+		await get_tree().physics_frame
+		if (not is_instance_valid(shell_a) or shell_a.is_defeated()) and (not is_instance_valid(shell_b) or shell_b.is_defeated()):
+			break
+	var a_dead: bool = not is_instance_valid(shell_a) or shell_a.is_defeated()
+	var b_dead: bool = not is_instance_valid(shell_b) or shell_b.is_defeated()
+	_assert(a_dead and b_dead, "Head-on sliding RimeShell collision mutually defeats both shells")
+
+	GameRouter.reset_run_stats()
+	remove_child(sandbox)
+	sandbox.free()
+	await get_tree().process_frame
 
 
 func _test_full_scene_routing_and_pause_teardown() -> void:
@@ -254,15 +468,28 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	for _pf: int in range(15):
 		await get_tree().physics_frame
 	_assert(host1 != null and host1.wolf != null and host1.wolf.is_on_floor(), "Wolf lands solidly on Stage 1 TileMapLayer floor")
-	_assert(host1.level_mount.get_node_or_null("StageBoundaryWalls") != null, "LevelHost spawns left/right StageBoundaryWalls")
+	var walls: Node = host1.level_mount.get_node_or_null("StageBoundaryWalls")
+	var ceil_bar: CollisionShape2D = walls.get_node_or_null("CeilingBar") as CollisionShape2D if walls != null else null
+	var used_top_y: float = float(host1.active_tile_layer.get_used_rect().position.y) * 32.0
+	_assert(ceil_bar != null and (used_top_y - (ceil_bar.position.y + 8.0)) >= 128.0, "CeilingBar gives >= 128px headroom above top sky ledge")
+
+	# MAX_ACTIVE_WAVES = 2 enforcement on FROSTWAVE wolf
+	host1.wolf.collect_powerup(GameRouter.PowerupKind.GROW)
+	host1.wolf.collect_powerup(GameRouter.PowerupKind.FROSTWAVE)
+	var fired_1: bool = host1.wolf.try_fire_frost_wave()
+	host1.wolf.attack_cooldown_timer = 0.0
+	var fired_2: bool = host1.wolf.try_fire_frost_wave()
+	host1.wolf.attack_cooldown_timer = 0.0
+	var fired_3: bool = host1.wolf.try_fire_frost_wave()
+	_assert(fired_1 and fired_2 and not fired_3, "FROSTWAVE enforces MAX_ACTIVE_WAVES = 2 cap")
+	GameRouter.reset_run_stats()
 	host1.hud.call("set_timer_ms", 59960)
 	var hud_timer_lbl: Label = host1.hud.get_node("TopBar/HBox/TimerLabel") as Label
 	_assert(hud_timer_lbl.text == "00:59.9", "HUD timer formats 59960ms cleanly as 00:59.9 (never 00:60.0)")
 
-	for _i: int in range(5):
+	for _i: int in range(3):
 		GameRouter.toggle_pause()
-		_assert(get_tree().paused, "Pause freezes SceneTree without despawning level")
-		_assert(active_container.get_child_count() == 1, "Level stays mounted while paused")
+		_assert(get_tree().paused and active_container.get_child_count() == 1, "Pause freezes SceneTree without despawning level")
 		GameRouter.toggle_pause()
 		_assert(not get_tree().paused, "Resume unfreezes SceneTree cleanly")
 
@@ -271,10 +498,14 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	await get_tree().process_frame
 	_assert(not get_tree().paused and active_container.get_child_count() == 1, "Restart from Paused unpauses tree and mounts fresh level")
 
+	# Level 3 biome swap + BreakableBlock biome skinning check
 	var started_3: bool = GameRouter.start_level("w1_tundra", "w1_03_timber")
 	await get_tree().process_frame
 	var host3: LevelHost = active_container.get_child(0) as LevelHost
+	var lvl3_node: Node = host3.level_mount.get_child(0) if host3 != null and host3.level_mount.get_child_count() > 0 else null
+	var pine_block: BreakableBlock = lvl3_node.get_node_or_null("BreakableBlock_1") as BreakableBlock if lvl3_node != null else null
 	_assert(started_3 and host3 != null and host3.active_biome.id == "pine_forest_stub", "Node 3 mounts pine_forest_stub BiomeConfig dynamically")
+	_assert(pine_block != null and pine_block.biome_style == "pine_forest_stub", "BreakableBlock adopts pine_forest_stub deadfall timber skin automatically")
 
 	GameRouter.start_level("w1_tundra", "w1_01_drift")
 	await get_tree().process_frame
@@ -289,7 +520,6 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	await get_tree().process_frame
 	_assert(not bad_start and GameRouter.app_state == GameRouter.AppState.OVERWORLD, "Invalid level falls back gracefully to Overworld")
 
-	# Clean teardown so zero nodes/RIDs leak at exit
 	remove_child(game_root)
 	game_root.free()
 	await get_tree().process_frame

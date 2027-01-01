@@ -45,7 +45,7 @@ A *Balto*-inspired 2D side-scrolling platformer built in **Godot 4** (GDScript) 
 ## Download & Play (Windows — No Godot Required)
 
 Grab the latest standalone Windows x64 build from [**GitHub Releases**](https://github.com/Etharialle/serenity-wolf-run/releases/latest):
-- Download **`SerenityWolfRun-v1.3.1-win64.exe`** (single self-contained executable with custom Serenity desktop icon—just double-click to play) or **`SerenityWolfRun-v1.3.1-win64.zip`** (includes `CONTROLS.txt`).
+- Download **`SerenityWolfRun-v1.3.2-win64.exe`** (single self-contained executable with custom Serenity desktop icon—just double-click to play) or **`SerenityWolfRun-v1.3.2-win64.zip`** (includes `CONTROLS.txt`).
 - *Note:* Because the binary is an unsigned indie build, Windows SmartScreen may prompt **"More info → Run anyway"** on first launch.
 
 ## Running From Source
@@ -58,7 +58,7 @@ Grab the latest standalone Windows x64 build from [**GitHub Releases**](https://
 - **From Godot Editor:** Open `project.godot` and press `F5`.
 
 ### Run the Headless Test Suite
-The project includes a 320-assertion automated headless test suite covering controls, full 9-Reach overworld graph & Ophir Fork / Kaltag convergence validation, atomic save/backup recovery, procedural audio synthesis & mute persistence, power-up state transitions, combat balance, cave warps, all 6 biomes & wind fairness, two-phase locked/unlocked swept-BFS reachability across all 42 generated Reach 1–9 stages (including all 8 166×16 gauntlet-to-boss chasm stages), all 8 unique `BossArchetype` bosses & `BossHazard` projectiles, all 4 hand-painted natural `BossBarrier` themes & live collapsing chasm-bridge physics, ephemeral boss-gate checkpoints, the Nome finale banner, and scene routing:
+The project includes a 323-assertion automated headless test suite covering controls, full 9-Reach overworld graph & Ophir Fork / Kaltag convergence validation, atomic save/backup recovery, procedural audio synthesis & mute persistence, power-up state transitions, combat balance, cave warps, all 6 biomes & wind fairness, two-phase locked/unlocked swept-BFS reachability across all 42 generated Reach 1–9 stages (including all 8 166×16 gauntlet-to-boss chasm stages), all 8 unique `BossArchetype` bosses & `BossHazard` projectiles, all 4 hand-painted natural `BossBarrier` themes & live collapsing chasm-bridge physics, ephemeral boss-gate checkpoints, the 1.65s death & ready-banner sequence, the Nome finale banner, and scene routing:
 
 ```powershell
 godot --headless --path . res://tests/test_runner.tscn
@@ -74,6 +74,6 @@ serenity-wolf-run/
 ├── docs/         # Design specs and tile reference (mechanics_and_level_design_v02.md, tile_reference.md)
 ├── scenes/       # GameRoot, Overworld, LevelHost, actors, HUD, and playable stages
 ├── scripts/      # GDScript gameplay controllers, painted terrain renderer, and UI logic
-├── tests/        # Headless automated verification suite (320 assertions)
+├── tests/        # Headless automated verification suite (323 assertions)
 └── tools/        # Procedural level & tileset generator scripts
 ```

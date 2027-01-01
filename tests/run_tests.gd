@@ -1072,10 +1072,12 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	_assert(GameRouter.has_checkpoint_for("r1_susitna", "r1_05_frostclaw_den"), "Entering Boss Chamber captures ephemeral boss-gate checkpoint")
 	var cp_expected_ms: int = int(GameRouter.active_checkpoint.get("elapsed_ms", 0))
 
-	# Test checkpoint respawn on life-loss: rolls back mid-boss hit score, spawns at vestibule with anti-backtrack wall, preserves elapsed_ms & 90s fight clock floor!
+	# Test checkpoint respawn on life-loss: triggers death sequence cleanly, then rolls back mid-boss hit score & spawns at vestibule!
 	GameRouter.award_score_at(150, Vector2.ZERO, "hit")
 	_assert(GameRouter.total_score == 650, "Mid-boss hit raises total score to 650 before life loss")
 	host_boss.wolf.hit_hazard(bear.global_position.x)
+	_assert(host_boss._restarting_life and host_boss.wolf.is_dying and host_boss.wolf.velocity.y < -200.0, "Boss life-loss starts immediate death hop sequence instead of jarring instant snap")
+	host_boss.finish_death_sequence_immediately()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await get_tree().physics_frame
@@ -1147,7 +1149,7 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	await get_tree().process_frame
 	_assert(GameRouter.active_checkpoint.is_empty(), "Full Pause Restart clears ephemeral boss checkpoint")
 
-	# Instant downgrade flash + instant life-loss restart (zero frozen-statue lag)
+	# Instant downgrade flash + expressive 1.65s death hop & ready-banner sequence (zero freeze lag AND zero jarring snap reset!)
 	GameRouter.reset_run_stats()
 	GameRouter.start_level("r1_susitna", "r1_01_anchorage")
 	await get_tree().process_frame
@@ -1158,8 +1160,18 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	hit_host.wolf.invuln_timer = 0.0
 	var host_before_life_loss: Node = active_container.get_child(0)
 	hit_host.wolf.hit_hazard(hit_host.wolf.global_position.x + 20.0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_assert(GameRouter.lives == 2 and hit_host._restarting_life and hit_host.wolf.is_dying and hit_host.wolf.collision_layer == 0 and active_container.get_child(0) == host_before_life_loss, "Life-loss hit plays frame-0 death hop and holds stage for player beat instead of jarring instant snap")
+	hit_host._death_timer = LevelHost.DEATH_BANNER_DELAY + 0.15
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_assert(hit_host._death_banner_panel != null and hit_host._death_banner_panel.visible and hit_host._death_lives_label.text.contains("x2"), "Death sequence displays SERENITY x2 ready banner after initial death hop")
+	hit_host._death_timer = LevelHost.DEATH_SEQUENCE_DURATION
+	await get_tree().physics_frame
 	await get_tree().process_frame
-	_assert(GameRouter.lives == 2 and active_container.get_child(0) != host_before_life_loss, "Life-loss hit restarts level immediately on next frame without freeze lag")
+	await get_tree().process_frame
+	_assert(active_container.get_child(0) != host_before_life_loss, "Death sequence restarts cleanly into fresh stage once 1.65s ready beat completes")
 
 	# Anti-farming score rollback check on restart_level() & mid-stage abort to Overworld
 	GameRouter.reset_run_stats()

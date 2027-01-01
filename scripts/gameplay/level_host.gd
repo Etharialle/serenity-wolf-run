@@ -11,6 +11,9 @@ enum BossChamberState {
 const WOLF_SCENE: PackedScene = preload("res://scenes/gameplay/wolf.tscn")
 const FROST_WAVE_SCENE: PackedScene = preload("res://scenes/gameplay/frost_wave.tscn")
 const TILE_SIZE: float = 32.0
+const DEATH_SEQUENCE_DURATION: float = 1.65
+const DEATH_BANNER_DELAY: float = 0.42
+const DEATH_SKIP_AFTER: float = 0.55
 
 @onready var sky_backdrop: SkyBackdrop = $BackgroundLayer/SkyBackdrop
 @onready var parallax_root: Node2D = $ParallaxRoot
@@ -39,6 +42,14 @@ var remaining_time_sec: float = float(GameRouter.LEVEL_TIME_LIMIT_SEC)
 var _checkpoint_max_bonus_sec: float = -1.0
 var kill_y: float = 480.0
 var _restarting_life: bool = false
+var _restart_dispatched: bool = false
+var _death_timer: float = 0.0
+var _death_skip_requested: bool = false
+var _death_banner_panel: PanelContainer = null
+var _death_title_label: Label = null
+var _death_lives_label: Label = null
+var _death_sub_label: Label = null
+var _death_prompt_label: Label = null
 var _warping: bool = false
 var _warp_cooldown: float = 0.0
 var _in_cavern: bool = false
@@ -59,8 +70,86 @@ func _ready() -> void:
 	debug_label.visible = false
 	boss_bar_panel.visible = false
 	debug_overlay.status_label = debug_label
+	_build_death_banner()
 	GameRouter.score_popup_requested.connect(_on_score_popup_requested)
 	_mount_from_request()
+
+
+func _build_death_banner() -> void:
+	var ui_layer: CanvasLayer = $UILayer
+	if ui_layer == null:
+		return
+	var panel: PanelContainer = PanelContainer.new()
+	panel.name = "DeathBannerPanel"
+	panel.visible = false
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.anchors_preset = Control.PRESET_CENTER
+	panel.anchor_left = 0.5
+	panel.anchor_top = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_bottom = 0.5
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.offset_left = -168.0
+	panel.offset_top = -54.0
+	panel.offset_right = 168.0
+	panel.offset_bottom = 54.0
+
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.10, 0.19, 0.90)
+	sb.border_color = Color(0.68, 0.88, 1.0, 0.92)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 18.0
+	sb.content_margin_right = 18.0
+	sb.content_margin_top = 12.0
+	sb.content_margin_bottom = 12.0
+	panel.add_theme_stylebox_override("panel", sb)
+
+	var vbox: VBoxContainer = VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 4)
+	panel.add_child(vbox)
+
+	var title_lbl: Label = Label.new()
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_font_size_override("font_size", 15)
+	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.78, 0.36, 1.0))
+	vbox.add_child(title_lbl)
+
+	var lives_lbl: Label = Label.new()
+	lives_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lives_lbl.add_theme_font_size_override("font_size", 13)
+	lives_lbl.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0, 1.0))
+	vbox.add_child(lives_lbl)
+
+	var sub_lbl: Label = Label.new()
+	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub_lbl.add_theme_font_size_override("font_size", 10)
+	sub_lbl.add_theme_color_override("font_color", Color(0.62, 0.90, 1.0, 0.95))
+	vbox.add_child(sub_lbl)
+
+	var prompt_lbl: Label = Label.new()
+	prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prompt_lbl.add_theme_font_size_override("font_size", 9)
+	prompt_lbl.add_theme_color_override("font_color", Color(0.76, 0.84, 0.92, 0.82))
+	vbox.add_child(prompt_lbl)
+
+	ui_layer.add_child(panel)
+	ui_layer.move_child(panel, warp_fade.get_index() + 1)
+	_death_banner_panel = panel
+	_death_title_label = title_lbl
+	_death_lives_label = lives_lbl
+	_death_sub_label = sub_lbl
+	_death_prompt_label = prompt_lbl
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if GameRouter.play_mode != GameRouter.PlayMode.ACTIVE:
+		return
+	if _restarting_life and not _restart_dispatched and _death_timer >= DEATH_SKIP_AFTER:
+		if event.is_action_pressed("jump") or event.is_action_pressed("ui_accept"):
+			_death_skip_requested = true
+			get_viewport().set_input_as_handled()
 
 
 func _exit_tree() -> void:
@@ -290,11 +379,21 @@ func _apply_biome_visuals(biome_cfg: BiomeConfig) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if GameRouter.play_mode != GameRouter.PlayMode.ACTIVE or _restarting_life or not is_instance_valid(wolf):
+	if GameRouter.play_mode != GameRouter.PlayMode.ACTIVE:
+		return
+
+	if _restarting_life:
+		_step_death_sequence(delta)
+		return
+
+	if not is_instance_valid(wolf):
 		return
 
 	if sky_backdrop != null and camera_rig != null:
 		sky_backdrop.set_camera_x(camera_rig.global_position.x)
+
+	if _warping:
+		return
 
 	_warp_cooldown = maxf(0.0, _warp_cooldown - delta)
 	_elapsed_sec += delta
@@ -306,12 +405,12 @@ func _physics_process(delta: float) -> void:
 	# 300-second stage time-up check (classic SMB3 time-out loses a life)
 	if remaining_time_sec <= 0.0:
 		GameRouter.toast_requested.emit("Time's up! The blizzard closed in.")
-		wolf.fall_in_pit()
+		wolf.fall_in_pit("timeout")
 		return
 
 	# Pit death check
 	if wolf.global_position.y > kill_y:
-		wolf.fall_in_pit()
+		wolf.fall_in_pit("pit")
 		return
 
 	# Boss chamber entry trigger: once Serenity crosses the open Entry Gate, lock the chamber!
@@ -535,6 +634,8 @@ func _on_boss_hp_changed(cur_hp: int, m_hp: int, b_name: String) -> void:
 
 
 func _on_boss_defeated() -> void:
+	if _restarting_life:
+		return
 	_boss_state = BossChamberState.DEFEATED
 	boss_bar_panel.visible = false
 	if is_instance_valid(_entry_gate):
@@ -626,11 +727,66 @@ func _on_goal_reached() -> void:
 	GameRouter.complete_level(elapsed_ms, int(ceilf(bonus_sec)))
 
 
-func _on_wolf_life_lost() -> void:
+func _on_wolf_life_lost(cause: String = "hazard") -> void:
 	if _restarting_life:
 		return
 	_restarting_life = true
-	_restart_after_life_lost.call_deferred()
+	_restart_dispatched = false
+	_death_timer = 0.0
+	_death_skip_requested = false
+	if camera_rig != null:
+		camera_rig.target_wolf = null
+	# Freeze world actors (enemies, bosses, hazards) on the exact moment of death like classic SMB3
+	# so the player clearly sees what hit them while Serenity plays her tumble arc!
+	if level_mount != null:
+		level_mount.process_mode = Node.PROCESS_MODE_DISABLED
+	if actors_root != null:
+		for child: Node in actors_root.get_children():
+			if child is FrostWave:
+				child.queue_free()
+	AudioManager.play_music(AudioManager.Track.NONE)
+
+	if _death_banner_panel != null:
+		_death_banner_panel.visible = false
+		match cause:
+			"pit":
+				_death_title_label.text = "FELL INTO THE CHASM"
+			"timeout":
+				_death_title_label.text = "TIME'S UP!"
+			_:
+				_death_title_label.text = "KNOCKED OFF THE TRAIL"
+		_death_lives_label.text = "SERENITY  x%d" % GameRouter.lives
+		var req: Dictionary = GameRouter.active_request
+		var has_cp: bool = GameRouter.has_checkpoint_for(str(req.get("world_id", "")), str(req.get("node_id", "")))
+		_death_sub_label.text = "Returning to Boss Gate..." if has_cp else "Returning to trail start..."
+		_death_prompt_label.text = "Get ready...   [Space] to retry now"
+
+
+func _step_death_sequence(delta: float) -> void:
+	if _restart_dispatched:
+		return
+	_death_timer += delta
+	if _death_timer >= DEATH_BANNER_DELAY and _death_banner_panel != null:
+		_death_banner_panel.visible = true
+
+	var fade_a: float = 0.0
+	if _death_timer >= DEATH_SEQUENCE_DURATION - 0.25:
+		var end_t: float = clampf((_death_timer - (DEATH_SEQUENCE_DURATION - 0.25)) / 0.25, 0.0, 1.0)
+		fade_a = lerpf(0.54, 0.92, end_t)
+	elif _death_timer >= DEATH_BANNER_DELAY:
+		var mid_t: float = clampf((_death_timer - DEATH_BANNER_DELAY) / 0.32, 0.0, 1.0)
+		fade_a = lerpf(0.0, 0.54, mid_t)
+	warp_fade.color = Color(0.03, 0.06, 0.12, fade_a)
+
+	if _death_timer >= DEATH_SEQUENCE_DURATION or _death_skip_requested:
+		_restart_dispatched = true
+		_restart_after_life_lost.call_deferred()
+
+
+func finish_death_sequence_immediately() -> void:
+	if _restarting_life and not _restart_dispatched:
+		_restart_dispatched = true
+		_restart_after_life_lost.call_deferred()
 
 
 func _restart_after_life_lost() -> void:

@@ -25,6 +25,8 @@ var speed_ratio: float = 0.0
 var sonic_flash_timer: float = 0.0
 var air_hop_puff_timer: float = 0.0
 var hurt_flash_timer: float = 0.0
+var is_dying: bool = false
+var death_elapsed: float = 0.0
 
 var _tex_idle: Texture2D = null
 var _tex_run: Array[Texture2D] = []
@@ -64,6 +66,11 @@ func _ensure_textures() -> void:
 
 
 func _select_pose_texture() -> Texture2D:
+	if is_dying:
+		if _tex_fall != null:
+			return _tex_fall
+		if _tex_jump != null:
+			return _tex_jump
 	if is_pouncing and _tex_pounce != null:
 		return _tex_pounce
 	if not is_grounded:
@@ -105,7 +112,7 @@ func _draw_hd_anime_wolf(active_tex: Texture2D) -> void:
 		tint = Color(1.06, 1.02, 0.90, 1.0)
 
 	# Soft elliptical contact shadow anchored at feet (y = 0)
-	if is_grounded:
+	if is_grounded and not is_dying:
 		draw_set_transform(Vector2(0.0, 0.0), 0.0, Vector2(tier_scale * 1.18, tier_scale * 0.24))
 		draw_circle(Vector2.ZERO, 16.0, Color(0.05, 0.08, 0.16, 0.34))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -144,7 +151,13 @@ func _draw_hd_anime_wolf(active_tex: Texture2D) -> void:
 	var sx: float = tier_scale
 	var sy: float = tier_scale
 
-	if is_pouncing:
+	if is_dying:
+		# Classic expressive death hop & mid-air tumble (never a frozen idle statue!)
+		bob_y = -6.0
+		tilt = -clampf(0.28 + death_elapsed * 2.4, 0.28, 1.45)
+		sx = tier_scale * 0.96
+		sy = tier_scale * 1.04
+	elif is_pouncing:
 		bob_y = -4.0
 		# Speed wind streaks behind pouncing wolf
 		draw_line(Vector2(-38.0, -14.0), Vector2(-18.0, -14.0), Color(0.90, 0.96, 1.0, 0.62), 1.8, true)
@@ -171,8 +184,10 @@ func _draw_hd_anime_wolf(active_tex: Texture2D) -> void:
 	var dest_rect: Rect2 = Rect2(Vector2(-draw_w * 0.48, -draw_h + 1.2), Vector2(draw_w, draw_h))
 	var draw_tint: Color = tint
 	if hurt_flash_timer > 0.0:
-		var hf: float = clampf(hurt_flash_timer / 0.16, 0.0, 1.0)
-		draw_tint = tint.lerp(Color(1.45, 0.48, 0.42, 1.0), hf)
+		var hf: float = clampf(hurt_flash_timer / 0.22, 0.0, 1.0)
+		draw_tint = tint.lerp(Color(1.45, 0.44, 0.38, 1.0), hf)
+	elif is_dying:
+		draw_tint = tint.lerp(Color(0.86, 0.72, 0.74, 1.0), 0.35)
 	draw_texture_rect(active_tex, dest_rect, false, draw_tint)
 
 	# Frostwave crystalline shimmer accent

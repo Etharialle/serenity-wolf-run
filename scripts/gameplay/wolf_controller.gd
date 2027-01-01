@@ -2,7 +2,7 @@ class_name WolfController
 extends CharacterBody2D
 
 signal hazard_downgraded(new_form: GameRouter.WolfForm)
-signal life_lost_requested()
+signal life_lost_requested(cause: String)
 signal game_over_requested()
 signal frost_wave_requested(origin: Vector2, dir: int, forward_vx: float)
 
@@ -73,6 +73,8 @@ var sonic_flash_timer: float = 0.0
 var is_pouncing: bool = false
 var is_air_hopping: bool = false
 var is_digging_in: bool = false
+var is_dying: bool = false
+var _death_elapsed: float = 0.0
 var _was_digging_in: bool = false
 var air_pounce_available: bool = true
 var was_on_floor: bool = false
@@ -137,6 +139,22 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_dying:
+		_death_elapsed += delta
+		hurt_flash_timer = maxf(0.0, hurt_flash_timer - delta)
+		velocity.y = minf(velocity.y + GRAVITY * 0.92 * delta, MAX_FALL_SPEED * 1.15)
+		global_position += velocity * delta
+		if visual != null:
+			visual.visible = true
+			visual.scale = Vector2(float(facing_dir), 1.0)
+			visual.is_dying = true
+			visual.death_elapsed = _death_elapsed
+			visual.is_grounded = false
+			visual.velocity_y = velocity.y
+			visual.hurt_flash_timer = hurt_flash_timer
+			visual.queue_redraw()
+		return
+
 	if _controls_locked:
 		return
 
@@ -461,8 +479,49 @@ func collect_powerup(kind: GameRouter.PowerupKind = GameRouter.PowerupKind.GROW)
 	_sync_visual_form()
 
 
+func _begin_death_sequence(from_pit: bool, source_x: float) -> void:
+	_controls_locked = true
+	is_dying = true
+	_death_elapsed = 0.0
+	is_pouncing = false
+	is_air_hopping = false
+	is_digging_in = false
+	coyote_timer = 0.0
+	jump_buffer_timer = 0.0
+	pounce_buffer_timer = 0.0
+	attack_buffer_timer = 0.0
+	air_hop_puff_timer = 0.0
+	sonic_flash_timer = 0.0
+	collision_layer = 0
+	collision_mask = 0
+	if collider != null:
+		collider.set_deferred("disabled", true)
+	z_index = 25
+	if from_pit:
+		hurt_flash_timer = 0.14
+		velocity = Vector2(0.0, 220.0)
+	else:
+		hurt_flash_timer = 0.24
+		var knock_dir: float = -1.0 if global_position.x < source_x else 1.0
+		velocity = Vector2(knock_dir * 72.0, -310.0)
+	if visual != null:
+		visual.visible = true
+		visual.scale = Vector2(float(facing_dir), 1.0)
+		visual.is_dying = true
+		visual.death_elapsed = 0.0
+		visual.is_grounded = false
+		visual.air_hop_puff_timer = 0.0
+		visual.sonic_flash_timer = 0.0
+		visual.hurt_flash_timer = hurt_flash_timer
+		visual.queue_redraw()
+
+
+func _is_play_mode_locked() -> bool:
+	return GameRouter.play_mode == GameRouter.PlayMode.LEVEL_COMPLETE or GameRouter.play_mode == GameRouter.PlayMode.GAME_OVER or GameRouter.play_mode == GameRouter.PlayMode.PAUSED
+
+
 func hit_hazard(source_x: float) -> void:
-	if _controls_locked or invuln_timer > 0.0:
+	if _controls_locked or invuln_timer > 0.0 or _is_play_mode_locked():
 		return
 	var outcome: String = GameRouter.apply_hazard_hit()
 	_refresh_air_hops_for_form()
@@ -487,29 +546,27 @@ func hit_hazard(source_x: float) -> void:
 		AudioManager.play_sfx(AudioManager.Cue.HURT, -3.5)
 		hazard_downgraded.emit(GameRouter.wolf_form)
 	elif outcome == "life_lost":
-		_controls_locked = true
-		visual.visible = true
+		_begin_death_sequence(false, source_x)
 		AudioManager.play_sfx(AudioManager.Cue.LIFE_LOST, -3.0)
-		life_lost_requested.emit()
+		life_lost_requested.emit("hazard")
 	elif outcome == "game_over":
-		_controls_locked = true
-		visual.visible = true
+		_begin_death_sequence(false, source_x)
 		game_over_requested.emit()
 
 
-func fall_in_pit() -> void:
-	if _controls_locked:
+func fall_in_pit(cause: String = "pit") -> void:
+	if _controls_locked or _is_play_mode_locked():
 		return
-	_controls_locked = true
-	visual.visible = true
 	var outcome: String = GameRouter.apply_pit_fall()
 	_refresh_air_hops_for_form()
 	_sync_visual_form()
 	if outcome == "game_over":
+		_begin_death_sequence(true, global_position.x)
 		game_over_requested.emit()
 	else:
+		_begin_death_sequence(true, global_position.x)
 		AudioManager.play_sfx(AudioManager.Cue.LIFE_LOST, -3.0)
-		life_lost_requested.emit()
+		life_lost_requested.emit(cause)
 
 
 func get_collider_rect_local() -> Rect2:

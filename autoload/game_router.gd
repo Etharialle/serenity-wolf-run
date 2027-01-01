@@ -346,7 +346,7 @@ func _lose_life() -> String:
 	run_stats_changed.emit(wolf_form, lives)
 	if lives <= 0:
 		active_checkpoint.clear()
-		if app_state == AppState.PLAYING:
+		if app_state == AppState.PLAYING and play_mode == PlayMode.ACTIVE:
 			_set_play_mode(PlayMode.GAME_OVER)
 			_set_tree_paused(true)
 		return "game_over"

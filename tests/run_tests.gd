@@ -306,14 +306,15 @@ func _test_audio_manager_synthesis_and_mute() -> void:
 	_cleanup_user_file(mute_save_path)
 	SaveManager.load_save(orig_path)
 
-	# Static + swept-BFS layout validation across ALL 41 handcrafted stages in Reaches 1-9
+	# Static + swept-BFS layout validation across ALL 42 handcrafted stages in Reaches 1-9 (including all 8 gauntlet+boss stages!)
 	var layout_checks: Array = [
 		["r1_02_eagle_river", LevelChunksR9.get_r1_02_eagle_river(), 4],
+		["w1_04_frostclaw_boss", LevelChunksR9.get_w1_04_frostclaw_boss(), 4],
 		["r2_01_finger_lake", LevelChunksR2.get_r2_01_finger_lake(), 4],
 		["r2_02_rainy_pass", LevelChunksR2.get_r2_02_rainy_pass(), 3],
 		["r2_03_rohn", LevelChunksR2.get_r2_03_rohn(), 3],
 		["r2_04_nikolai", LevelChunksR2.get_r2_04_nikolai(), 4],
-		["r2_05_mcgrath", LevelChunksR2.get_r2_05_mcgrath_boss(), 0],
+		["r2_05_mcgrath", LevelChunksR2.get_r2_05_mcgrath_boss(), 3],
 		["r3_01_takotna", LevelChunksR3.get_r3_01_takotna(), 4],
 		["r3_02_dishna", LevelChunksR3.get_r3_02_dishna(), 4],
 		["r3_03_ophir", LevelChunksR3.get_r3_03_ophir(), 4],
@@ -323,32 +324,32 @@ func _test_audio_manager_synthesis_and_mute() -> void:
 		["r4_02_sulatna", LevelChunksR4.get_r4_02_sulatna(), 4],
 		["r4_03_poorman", LevelChunksR4.get_r4_03_poorman(), 3],
 		["r4_04_ruby", LevelChunksR4.get_r4_04_ruby(), 3],
-		["r4_05_bluff_boss", LevelChunksR4.get_r4_05_bluff_boss(), 0],
+		["r4_05_bluff_boss", LevelChunksR4.get_r4_05_bluff_boss(), 3],
 		["r5_01_galena", LevelChunksR5.get_r5_01_galena(), 3],
 		["r5_02_bishop", LevelChunksR5.get_r5_02_bishop(), 3],
 		["r5_03_nulato", LevelChunksR5.get_r5_03_nulato(), 3],
 		["r5_04_koyukuk", LevelChunksR5.get_r5_04_koyukuk(), 4],
-		["r5_05_north_kaltag", LevelChunksR5.get_r5_05_north_kaltag_boss(), 0],
+		["r5_05_north_kaltag", LevelChunksR5.get_r5_05_north_kaltag_boss(), 3],
 		["r6_01_iditarod", LevelChunksR6.get_r6_01_iditarod(), 4],
 		["r6_02_flat", LevelChunksR6.get_r6_02_flat(), 4],
 		["r6_03_donlin", LevelChunksR6.get_r6_03_donlin(), 3],
 		["r6_04_shageluk", LevelChunksR6.get_r6_04_shageluk(), 4],
-		["r6_05_innoko_boss", LevelChunksR6.get_r6_05_innoko_boss(), 0],
+		["r6_05_innoko_boss", LevelChunksR6.get_r6_05_innoko_boss(), 4],
 		["r7_01_anvik", LevelChunksR7.get_r7_01_anvik(), 4],
 		["r7_02_bonasila", LevelChunksR7.get_r7_02_bonasila(), 4],
 		["r7_03_grayling", LevelChunksR7.get_r7_03_grayling(), 4],
 		["r7_04_eagle_island", LevelChunksR7.get_r7_04_eagle_island(), 3],
-		["r7_05_south_kaltag", LevelChunksR7.get_r7_05_south_kaltag_boss(), 0],
+		["r7_05_south_kaltag", LevelChunksR7.get_r7_05_south_kaltag_boss(), 4],
 		["r8_01_kaltag", LevelChunksR8.get_r8_01_kaltag(), 4],
 		["r8_02_portage", LevelChunksR8.get_r8_02_portage(), 3],
 		["r8_03_unalakleet", LevelChunksR8.get_r8_03_unalakleet(), 3],
 		["r8_04_shaktoolik", LevelChunksR8.get_r8_04_shaktoolik(), 3],
-		["r8_05_koyuk", LevelChunksR8.get_r8_05_koyuk_boss(), 0],
+		["r8_05_koyuk", LevelChunksR8.get_r8_05_koyuk_boss(), 3],
 		["r9_01_elim", LevelChunksR9.get_r9_01_elim(), 3],
 		["r9_02_golovin", LevelChunksR9.get_r9_02_golovin(), 3],
 		["r9_03_white_mountain", LevelChunksR9.get_r9_03_white_mountain(), 3],
 		["r9_04_safety", LevelChunksR9.get_r9_04_safety(), 3],
-		["r9_05_nome_depot", LevelChunksR9.get_r9_05_nome_boss(), 0],
+		["r9_05_nome_depot", LevelChunksR9.get_r9_05_nome_boss(), 3],
 	]
 	for entry_v: Variant in layout_checks:
 		var entry: Array = entry_v as Array
@@ -926,8 +927,13 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	var r2_boss_lvl: Node = host_r2_boss.level_mount.get_child(0) if host_r2_boss != null and host_r2_boss.level_mount.get_child_count() > 0 else null
 	var ironhorn: BossPolarBear = r2_boss_lvl.get_node_or_null("BossPolarBear_1") as BossPolarBear if r2_boss_lvl != null else null
 	_assert(started_r2_boss and ironhorn != null and ironhorn.boss_name == "IRONHORN OF MCGRATH" and ironhorn.max_hp == 6, "Reach 2 Boss (McGrath Iceway) mounts Ironhorn Musk Ox (6 HP)")
-	_assert(ironhorn != null and ironhorn.charge_speed * ironhorn.charge_max_duration >= 840.0, "Ironhorn charge reach spans full 28-tile McGrath Iceway arena")
-	_assert(host_r2_boss != null and not host_r2_boss.wolf.wind_enabled and AudioManager.current_track == AudioManager.Track.BOSS, "McGrath Boss Arena disables Alpine headwind and activates BOSS BGM track")
+	_assert(ironhorn != null and ironhorn.charge_speed * ironhorn.charge_max_duration >= 840.0, "Ironhorn charge reach spans full locked Boss Chamber")
+	_assert(host_r2_boss != null and host_r2_boss._boss_state == LevelHost.BossChamberState.DORMANT and host_r2_boss.wolf.wind_enabled and AudioManager.current_track == AudioManager.Track.TRAIL, "McGrath Boss stage starts in DORMANT gauntlet with Alpine wind and TRAIL BGM")
+	if host_r2_boss != null and host_r2_boss._entry_gate != null:
+		host_r2_boss.wolf.global_position = Vector2(host_r2_boss._entry_gate.global_position.x + 40.0, host_r2_boss._entry_gate.global_position.y)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		_assert(host_r2_boss._boss_state == LevelHost.BossChamberState.LOCKED and not host_r2_boss.wolf.wind_enabled and AudioManager.current_track == AudioManager.Track.BOSS, "Crossing McGrath Entry Gate locks chamber, disables Alpine headwind, and starts BOSS BGM")
 
 	# Reach 3 (Ophir Crossroads Fork): all 5 bespoke stages
 	for r3_id: String in ["r3_01_takotna", "r3_02_dishna", "r3_03_ophir", "r3_04_north_spur", "r3_05_south_spur"]:
@@ -953,7 +959,7 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	await get_tree().process_frame
 	var h4_boss: LevelHost = active_container.get_child(0) as LevelHost
 	var rimeantler: BossPolarBear = h4_boss.level_mount.get_child(0).get_node_or_null("BossPolarBear_1") as BossPolarBear if h4_boss != null else null
-	_assert(ok_r4_boss and rimeantler != null and rimeantler.boss_name == "RIMEANTLER OF YUKON BLUFF" and rimeantler.max_hp == 7 and rimeantler.charge_speed * rimeantler.charge_max_duration >= 844.0 and not h4_boss.wolf.wind_enabled, "Reach 4 Boss mounts Rimeantler Bull Moose (7 HP, wall-to-wall charge, wind disabled)")
+	_assert(ok_r4_boss and rimeantler != null and rimeantler.boss_name == "RIMEANTLER OF YUKON BLUFF" and rimeantler.max_hp == 7 and rimeantler.charge_speed * rimeantler.charge_max_duration >= 844.0 and h4_boss._boss_state == LevelHost.BossChamberState.DORMANT, "Reach 4 Boss mounts Rimeantler Bull Moose gauntlet stage (7 HP, DORMANT chamber)")
 
 	# Reach 6 (South Route: Ghost Town Trail): all 5 bespoke stages + Ghost Timber + Shadowpaw (7 HP)
 	for r6_id: String in ["r6_01_iditarod", "r6_02_flat", "r6_03_donlin", "r6_04_shageluk"]:
@@ -1007,7 +1013,7 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	await get_tree().process_frame
 	var h8_b: LevelHost = active_container.get_child(0) as LevelHost
 	var tuskbreaker: BossPolarBear = h8_b.level_mount.get_child(0).get_node_or_null("BossPolarBear_1") as BossPolarBear if h8_b != null else null
-	_assert(ok_r8_b and tuskbreaker != null and tuskbreaker.boss_name == "TUSKBREAKER OF KOYUK" and tuskbreaker.max_hp == 8 and tuskbreaker.charge_speed * tuskbreaker.charge_max_duration >= 844.0 and not h8_b.wolf.wind_enabled, "Reach 8 Boss mounts Tuskbreaker Walrus (8 HP, wall-to-wall charge, wind disabled)")
+	_assert(ok_r8_b and tuskbreaker != null and tuskbreaker.boss_name == "TUSKBREAKER OF KOYUK" and tuskbreaker.max_hp == 8 and tuskbreaker.charge_speed * tuskbreaker.charge_max_duration >= 844.0 and h8_b._boss_state == LevelHost.BossChamberState.DORMANT, "Reach 8 Boss mounts Tuskbreaker Walrus gauntlet stage (8 HP, DORMANT chamber)")
 
 	for r9_id: String in ["r9_01_elim", "r9_02_golovin", "r9_03_white_mountain", "r9_04_safety"]:
 		var ok_r9: bool = GameRouter.start_level("r9_bering_sprint", r9_id)
@@ -1017,14 +1023,14 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	await get_tree().process_frame
 	var h_nome: LevelHost = active_container.get_child(0) as LevelHost
 	var whitefang: BossPolarBear = h_nome.level_mount.get_child(0).get_node_or_null("BossPolarBear_1") as BossPolarBear if h_nome != null else null
-	_assert(ok_nome and whitefang != null and whitefang.boss_name == "WHITEFANG TITAN OF THE BERING" and whitefang.max_hp == 9 and whitefang.charge_speed * whitefang.charge_max_duration >= 844.0 and not h_nome.wolf.wind_enabled, "Reach 9 Finale mounts Whitefang Titan (9 HP, wall-to-wall charge, wind disabled)")
+	_assert(ok_nome and whitefang != null and whitefang.boss_name == "WHITEFANG TITAN OF THE BERING" and whitefang.max_hp == 9 and whitefang.charge_speed * whitefang.charge_max_duration >= 844.0 and h_nome._boss_state == LevelHost.BossChamberState.DORMANT, "Reach 9 Finale mounts Whitefang Titan gauntlet stage (9 HP, DORMANT chamber)")
 	GameRouter.complete_level(95000, 205)
 	var outcome_heading: Label = h_nome.outcome_overlay.get_node("Center/Panel/VBox/HeadingLabel") as Label
 	_assert(outcome_heading != null and outcome_heading.text == "SERUM DELIVERED TO NOME!", "Clearing Nome Serum Depot displays campaign finale victory banner")
 	GameRouter.go_to_overworld()
 	await get_tree().process_frame
 
-	# Boss Arena (Frostclaw's Den) verification: locked candle -> stomp safely -> defeat Frostclaw -> +2500 pts & candle unlocks!
+	# Boss Gauntlet + Locked Chamber + Barrier + Checkpoint (Frostclaw's Den) full lifecycle verification!
 	GameRouter.reset_run_stats()
 	var started_boss: bool = GameRouter.start_level("r1_susitna", "r1_05_frostclaw_den")
 	await get_tree().process_frame
@@ -1032,12 +1038,57 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	var boss_lvl: Node = host_boss.level_mount.get_child(0) if host_boss != null and host_boss.level_mount.get_child_count() > 0 else null
 	var bear: BossPolarBear = boss_lvl.get_node_or_null("BossPolarBear_1") as BossPolarBear if boss_lvl != null else null
 	var boss_candle: GoalCairn = boss_lvl.get_node_or_null("GoalCairn") as GoalCairn if boss_lvl != null else null
-	_assert(started_boss and bear != null and host_boss.boss_bar_panel.visible, "Boss stage mounts Frostclaw Polar Bear and displays Boss HP bar")
-	_assert(boss_lvl.get_node_or_null("FrostOwl_1") == null, "Boss Arena keeps airspace clear of FrostOwls")
-	_assert(boss_candle != null and not boss_candle.visible, "Boss stage locks Waystation Candle until Frostclaw is defeated")
+	var entry_gate: BossBarrier = boss_lvl.get_node_or_null("BossEntryGate") as BossBarrier if boss_lvl != null else null
+	var exit_barrier: BossBarrier = boss_lvl.get_node_or_null("BossExitBarrier") as BossBarrier if boss_lvl != null else null
+	_assert(started_boss and bear != null and entry_gate != null and exit_barrier != null, "Boss stage mounts 160x16 Frostclaw gauntlet with EntryGate and ExitBarrier")
+	_assert(host_boss._main_bounds.size.x >= 156.0 * 32.0, "Boss stage spans >= 156 tiles (full approach trail + Boss Chamber + Candle Alcove)")
+	_assert(host_boss._boss_state == LevelHost.BossChamberState.DORMANT and not bear.activated and not host_boss.boss_bar_panel.visible, "Boss starts DORMANT with hidden HP bar until Serenity enters Boss Chamber")
+	_assert(not entry_gate.is_sealed and exit_barrier.is_sealed, "EntryGate starts OPEN and ExitBarrier starts SEALED in front of Candle")
+	_assert(boss_candle != null and boss_candle.visible and boss_candle.is_locked(), "Waystation Candle stays VISIBLE behind BossBarrier while locked")
+
+	# Dormant boss ignores FrostWave & contact before EntryGate is crossed
+	bear.hit_by_frost_wave(1)
+	_assert(bear.hp == 5 and bear.deflect_flash_timer <= 0.0, "Dormant boss ignores FrostWave before chamber entry")
+
+	# Simulate scoring along the gauntlet & low remaining time (12s), then cross EntryGate to lock chamber & capture checkpoint
+	GameRouter.award_score_at(GameRouter.POINTS_POWERUP, Vector2.ZERO, "powerup")
+	host_boss._elapsed_sec = 288.0
+	host_boss.elapsed_ms = 288000
+	host_boss.remaining_time_sec = 12.0
+	host_boss.wolf.global_position = Vector2(entry_gate.global_position.x + 40.0, entry_gate.global_position.y)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_assert(host_boss._boss_state == LevelHost.BossChamberState.LOCKED and bear.activated and host_boss.boss_bar_panel.visible and entry_gate.is_sealed, "Crossing EntryGate seals rear gate, activates Frostclaw, and reveals Boss HP bar")
+	_assert(GameRouter.has_checkpoint_for("r1_susitna", "r1_05_frostclaw_den"), "Entering Boss Chamber captures ephemeral boss-gate checkpoint")
+	var cp_expected_ms: int = int(GameRouter.active_checkpoint.get("elapsed_ms", 0))
+
+	# Test checkpoint respawn on life-loss: rolls back mid-boss hit score, spawns at vestibule with anti-backtrack wall, preserves elapsed_ms & 90s fight clock floor!
+	GameRouter.award_score_at(150, Vector2.ZERO, "hit")
+	_assert(GameRouter.total_score == 650, "Mid-boss hit raises total score to 650 before life loss")
+	host_boss.wolf.hit_hazard(bear.global_position.x)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	host_boss = active_container.get_child(0) as LevelHost
+	boss_lvl = host_boss.level_mount.get_child(0)
+	bear = boss_lvl.get_node_or_null("BossPolarBear_1") as BossPolarBear
+	boss_candle = boss_lvl.get_node_or_null("GoalCairn") as GoalCairn
+	entry_gate = boss_lvl.get_node_or_null("BossEntryGate") as BossBarrier
+	exit_barrier = boss_lvl.get_node_or_null("BossExitBarrier") as BossBarrier
+	_assert(GameRouter.lives == 2 and GameRouter.total_score == 500 and host_boss.elapsed_ms >= cp_expected_ms and host_boss.elapsed_ms <= cp_expected_ms + 150, "Boss checkpoint respawn rolls back mid-boss hit score and preserves gauntlet elapsed_ms")
+	_assert(host_boss.remaining_time_sec >= 89.0, "Boss checkpoint enforces persistent 90s fight clock floor across physics ticks (no time-up death loop)")
+	_assert(host_boss.wolf.global_position.x < entry_gate.global_position.x and host_boss.wolf.global_position.x >= entry_gate.global_position.x - 64.0, "Boss checkpoint spawns Serenity calmly in the staging vestibule outside open EntryGate")
+	_assert(host_boss.level_mount.get_node_or_null("CheckpointVestibuleWall") != null, "Boss checkpoint spawns anti-backtrack CheckpointVestibuleWall")
+
+	# Re-enter Boss Chamber cleanly after checkpoint respawn and fight Frostclaw to defeat!
+	host_boss.wolf.global_position = Vector2(entry_gate.global_position.x + 40.0, entry_gate.global_position.y)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_assert(host_boss._boss_state == LevelHost.BossChamberState.LOCKED and bear.activated, "Re-entering Boss Chamber after checkpoint respawn locks chamber and activates Frostclaw")
 
 	# Frostclaw wall-to-wall charge reach + glacial armor deflects Frost Waves until STUNNED (single clean punish per stun, no unfair stunned contact)
-	_assert(BossPolarBear.CHARGE_SPEED * BossPolarBear.CHARGE_MAX_DURATION >= 780.0, "Frostclaw charge reach (%.0fpx) spans full 780px wall-to-wall arena" % (BossPolarBear.CHARGE_SPEED * BossPolarBear.CHARGE_MAX_DURATION))
+	_assert(BossPolarBear.CHARGE_SPEED * BossPolarBear.CHARGE_MAX_DURATION >= 812.0, "Frostclaw charge reach (%.0fpx) spans full 812px locked chamber" % (BossPolarBear.CHARGE_SPEED * BossPolarBear.CHARGE_MAX_DURATION))
 	bear.state = BossPolarBear.State.PATROL
 	bear.hit_by_frost_wave(1)
 	_assert(bear.hp == 5 and bear.deflect_flash_timer > 0.0, "Frostclaw deflects Frost Waves during PATROL")
@@ -1050,7 +1101,7 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	host_boss.wolf.global_position = bear.global_position + Vector2(-24.0, 0.0)
 	host_boss.wolf.velocity = Vector2.ZERO
 	bear.handle_wolf_contact(host_boss.wolf)
-	_assert(GameRouter.lives == 3 and not host_boss.wolf.is_controls_locked(), "Side contact with STUNNED Frostclaw never unfairly damages wolf")
+	_assert(GameRouter.lives == 2 and not host_boss.wolf.is_controls_locked(), "Side contact with STUNNED Frostclaw never unfairly damages wolf")
 	bear.hit_by_frost_wave(1)
 	_assert(bear.hp == 4 and bear.state == BossPolarBear.State.PATROL, "Frostclaw takes 1 HP from Frost Wave while STUNNED and recovers cleanly to PATROL")
 
@@ -1061,13 +1112,19 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	bear.handle_wolf_contact(host_boss.wolf)
 	for _f: int in range(8):
 		await get_tree().physics_frame
-	_assert(bear.hp == 3 and GameRouter.lives == 3 and not host_boss.wolf.is_controls_locked(), "Stomping Frostclaw deals 1 HP and bounces PUP safely with zero self-damage")
+	_assert(bear.hp == 3 and GameRouter.lives == 2 and not host_boss.wolf.is_controls_locked(), "Stomping Frostclaw deals 1 HP and bounces PUP safely with zero self-damage")
 
 	for _hit: int in range(3):
 		bear.hurt_invuln_timer = 0.0
 		bear.take_damage(1)
-	_assert(bear.is_defeated() and boss_candle.visible and not host_boss.boss_bar_panel.visible, "Defeating Frostclaw hides Boss bar and unlocks Waystation Candle")
+	_assert(bear.is_defeated() and not exit_barrier.is_sealed and not entry_gate.is_sealed and not boss_candle.is_locked() and not host_boss.boss_bar_panel.visible, "Defeating Frostclaw shatters BossExitBarrier, opens EntryGate, hides Boss bar, and unlocks Candle")
 	_assert(GameRouter.total_score >= score_before_boss + GameRouter.POINTS_BOSS, "Defeating Frostclaw awards boss score bonus")
+
+	# Pause-menu full restart clears ephemeral checkpoint
+	GameRouter.set_boss_checkpoint(Vector2(100.0, 448.0), 10000, 200.0)
+	GameRouter.restart_level(false)
+	await get_tree().process_frame
+	_assert(GameRouter.active_checkpoint.is_empty(), "Full Pause Restart clears ephemeral boss checkpoint")
 
 	# Instant downgrade flash + instant life-loss restart (zero frozen-statue lag)
 	GameRouter.reset_run_stats()

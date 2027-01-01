@@ -45,6 +45,12 @@ func set_camera_x(cam_x: float) -> void:
 	_camera_x = cam_x
 
 
+func set_wind_force_x(wind_x: float) -> void:
+	if not is_equal_approx(wind_force_x, wind_x):
+		wind_force_x = wind_x
+		queue_redraw()
+
+
 func set_cavern_mode(enabled: bool) -> void:
 	if cavern_mode != enabled:
 		cavern_mode = enabled

@@ -21,8 +21,14 @@ static func is_standable_cell(ch: String) -> bool:
 	return is_solid_cell(ch) or ch == "-"
 
 
-static func _has_clear_arc(rows: Array[String], cur: Vector2i, nxt: Vector2i, w: int, h: int) -> bool:
-	# Ensure wolf does not teleport horizontally through solid walls or spikes at intermediate columns.
+static func _has_clear_arc(rows: Array[String], cur: Vector2i, nxt: Vector2i, w: int, h: int, blocked_col: int = -1) -> bool:
+	# Ensure wolf does not teleport horizontally through solid walls, spikes, or a sealed BossBarrier column.
+	if blocked_col >= 0:
+		if cur.x == blocked_col or nxt.x == blocked_col:
+			return false
+		if (cur.x < blocked_col and nxt.x > blocked_col) or (cur.x > blocked_col and nxt.x < blocked_col):
+			return false
+
 	var step_dir: int = 1 if nxt.x > cur.x else (-1 if nxt.x < cur.x else 0)
 	if step_dir == 0:
 		var y_lo: int = mini(cur.y, nxt.y)
@@ -64,7 +70,7 @@ static func validate_stage(stage_name: String, rows: Array[String], max_pit_widt
 			errs.append("%s: row %d width mismatch (%d != %d)" % [stage_name, r, rows[r].length(), w])
 			return errs
 
-	var grounded_chars: String = "MR^PFKWG@1234"
+	var grounded_chars: String = "MR^PFKWG@1234[]"
 	var pit_run: int = 0
 	var main_end_x: int = w
 	for x: int in range(w):
@@ -97,9 +103,16 @@ static func validate_stage(stage_name: String, rows: Array[String], max_pit_widt
 				if open_pit > max_pit_width:
 					errs.append("%s: pit ending at col %d exceeds %d tiles (%d)" % [stage_name, x, max_pit_width, open_pit])
 
-	# 2. Grounded support (including BreakableBlock 'X'!), counts, <=2-tile X cap, FrostOwl clearance
+	# 2. Grounded support (including BreakableBlock 'X'!), counts, <=2-tile X cap, FrostOwl clearance, Boss gates
 	var count_w: int = 0
 	var count_g: int = 0
+	var count_boss: int = 0
+	var count_entry: int = 0
+	var count_exit: int = 0
+	var w_pos: Vector2i = Vector2i(-1, -1)
+	var boss_pos: Vector2i = Vector2i(-1, -1)
+	var entry_pos: Vector2i = Vector2i(-1, -1)
+	var exit_pos: Vector2i = Vector2i(-1, -1)
 	var p_counts: Dictionary = {"1": 0, "2": 0, "3": 0, "4": 0}
 	for x: int in range(w):
 		var x_stack: int = 0
@@ -107,8 +120,18 @@ static func validate_stage(stage_name: String, rows: Array[String], max_pit_widt
 			var ch: String = rows[y].substr(x, 1)
 			if ch == "W":
 				count_w += 1
+				w_pos = Vector2i(x, y)
 			elif ch == "G":
 				count_g += 1
+			elif ch == "@":
+				count_boss += 1
+				boss_pos = Vector2i(x, y)
+			elif ch == "[":
+				count_entry += 1
+				entry_pos = Vector2i(x, y)
+			elif ch == "]":
+				count_exit += 1
+				exit_pos = Vector2i(x, y)
 			elif p_counts.has(ch):
 				p_counts[ch] = int(p_counts[ch]) + 1
 
@@ -146,6 +169,31 @@ static func validate_stage(stage_name: String, rows: Array[String], max_pit_widt
 			if int(p_counts[pk]) != 1:
 				errs.append("%s: expected exactly 1 portal '%s', found %d" % [stage_name, pk, int(p_counts[pk])])
 
+	# 2b. Boss chamber gate structural invariants (whenever any of '@', '[', ']' appears)
+	var has_boss_gates: bool = (count_boss > 0 or count_entry > 0 or count_exit > 0)
+	if has_boss_gates:
+		if count_boss != 1 or count_entry != 1 or count_exit != 1 or count_g != 1:
+			errs.append("%s: boss stage must have exactly 1 '@', 1 '[', 1 ']', and 1 'G' (found @=%d [=%d ]=%d G=%d)" % [stage_name, count_boss, count_entry, count_exit, count_g])
+		else:
+			if not (w_pos.x < entry_pos.x and entry_pos.x < boss_pos.x and boss_pos.x < exit_pos.x):
+				errs.append("%s: boss chamber ordering must satisfy W < [ < @ < ] (W=%d [=%d @=%d ]=%d)" % [stage_name, w_pos.x, entry_pos.x, boss_pos.x, exit_pos.x])
+			if entry_pos.y + 1 >= h or not is_solid_cell(rows[entry_pos.y + 1].substr(entry_pos.x, 1)):
+				errs.append("%s: BossEntryGate '[' must stand on solid terrain (not one-way ledge)" % stage_name)
+			if exit_pos.y + 1 >= h or not is_solid_cell(rows[exit_pos.y + 1].substr(exit_pos.x, 1)):
+				errs.append("%s: BossExitBarrier ']' must stand on solid terrain (not one-way ledge)" % stage_name)
+			if entry_pos.x >= main_end_x or exit_pos.x >= main_end_x:
+				errs.append("%s: boss gates must lie inside main stage bounds" % stage_name)
+			var clear_w: int = exit_pos.x - entry_pos.x - 1
+			if clear_w < 22 or clear_w > 28:
+				errs.append("%s: boss chamber inner clear width %d outside [22..28]" % [stage_name, clear_w])
+			for cx: int in range(entry_pos.x, main_end_x):
+				if rows[h - 1].substr(cx, 1) == ".":
+					errs.append("%s: open pit at col %d inside boss chamber / candle alcove" % [stage_name, cx])
+			for cx: int in range(entry_pos.x, mini(main_end_x, exit_pos.x + 1)):
+				for cy: int in range(h):
+					if rows[cy].substr(cx, 1) == "O":
+						errs.append("%s: FrostOwl 'O' at (%d,%d) is not allowed inside boss chamber" % [stage_name, cx, cy])
+
 	# 3. Stepped BFS reachability (PUP/WOLF without SKYSTEP, treating X as solid, avoiding spikes)
 	var starts: Array[Vector2i] = []
 	var targets: Array[Vector2i] = []
@@ -163,21 +211,47 @@ static func validate_stage(stage_name: String, rows: Array[String], max_pit_widt
 			elif ch == "G":
 				goal_pos = Vector2i(x, y)
 
-	var visited: Dictionary = _run_bfs(rows, starts, main_end_x, w, h)
-	for t: Vector2i in targets:
-		if not visited.has(t):
-			var tch: String = rows[t.y].substr(t.x, 1)
-			errs.append("%s: '%s' at (%d,%d) is unreachable without SKYSTEP/breaking X" % [stage_name, tch, t.x, t.y])
+	if has_boss_gates and count_boss == 1 and count_entry == 1 and count_exit == 1:
+		if not (exit_pos.x < goal_pos.x):
+			errs.append("%s: GoalCairn 'G' (col %d) must sit strictly behind Exit Boss Barrier ']' (col %d)" % [stage_name, goal_pos.x, exit_pos.x])
+		# Phase 1 (Locked): exit barrier column is completely impassable!
+		var locked_visited: Dictionary = _run_bfs(rows, starts, main_end_x, w, h, exit_pos.x)
+		if not locked_visited.has(entry_pos):
+			errs.append("%s: Boss Entry Gate '[' at (%d,%d) is unreachable" % [stage_name, entry_pos.x, entry_pos.y])
+		if not locked_visited.has(boss_pos):
+			errs.append("%s: Boss '@' at (%d,%d) is unreachable" % [stage_name, boss_pos.x, boss_pos.y])
+		for t: Vector2i in targets:
+			if t.x < exit_pos.x and not locked_visited.has(t):
+				var tch: String = rows[t.y].substr(t.x, 1)
+				errs.append("%s: pre-barrier '%s' at (%d,%d) is unreachable without SKYSTEP/breaking X" % [stage_name, tch, t.x, t.y])
+		if goal_pos.x >= 0 and locked_visited.has(goal_pos):
+			errs.append("%s: GoalCairn 'G' is reachable even while Boss Barrier ']' is sealed!" % stage_name)
+
+		# Phase 2 (Post-defeat): barrier shattered -> 'G' must be reachable from 'W' and from inside boss chamber
+		var unlocked_visited: Dictionary = _run_bfs(rows, starts, main_end_x, w, h, -1)
+		if goal_pos.x >= 0 and not unlocked_visited.has(goal_pos):
+			errs.append("%s: GoalCairn 'G' at (%d,%d) is unreachable even after Boss Barrier shatters" % [stage_name, goal_pos.x, goal_pos.y])
+		var chamber_visited: Dictionary = _run_bfs(rows, [boss_pos], main_end_x, w, h, -1)
+		if goal_pos.x >= 0 and not chamber_visited.has(goal_pos):
+			errs.append("%s: GoalCairn 'G' is unreachable from boss chamber after defeat" % stage_name)
+	else:
+		var visited: Dictionary = _run_bfs(rows, starts, main_end_x, w, h, -1)
+		for t: Vector2i in targets:
+			if not visited.has(t):
+				var tch: String = rows[t.y].substr(t.x, 1)
+				errs.append("%s: '%s' at (%d,%d) is unreachable without SKYSTEP/breaking X" % [stage_name, tch, t.x, t.y])
 
 	if portal4_pos.x >= 0 and goal_pos.x >= 0:
-		var v4: Dictionary = _run_bfs(rows, [portal4_pos], main_end_x, w, h)
+		if has_boss_gates and count_exit == 1 and portal4_pos.x >= exit_pos.x:
+			errs.append("%s: Cave exit portal '4' at col %d cannot bypass BossExitBarrier ']' (col %d)" % [stage_name, portal4_pos.x, exit_pos.x])
+		var v4: Dictionary = _run_bfs(rows, [portal4_pos], main_end_x, w, h, -1)
 		if not v4.has(goal_pos):
 			errs.append("%s: GoalCairn 'G' is unreachable from cave exit portal '4'" % stage_name)
 
 	return errs
 
 
-static func _run_bfs(rows: Array[String], starts: Array[Vector2i], main_end_x: int, w: int, h: int) -> Dictionary:
+static func _run_bfs(rows: Array[String], starts: Array[Vector2i], main_end_x: int, w: int, h: int, blocked_col: int = -1) -> Dictionary:
 	var visited: Dictionary = {}
 	var queue: Array[Vector2i] = []
 	for s: Vector2i in starts:
@@ -190,7 +264,7 @@ static func _run_bfs(rows: Array[String], starts: Array[Vector2i], main_end_x: i
 		qi += 1
 		for dx: int in range(-4, 5):
 			var nx: int = cur.x + dx
-			if nx < 0 or nx >= w:
+			if nx < 0 or nx >= w or nx == blocked_col:
 				continue
 			if (cur.x < main_end_x) != (nx < main_end_x):
 				continue
@@ -204,7 +278,7 @@ static func _run_bfs(rows: Array[String], starts: Array[Vector2i], main_end_x: i
 				var nxt: Vector2i = Vector2i(nx, ny)
 				if visited.has(nxt):
 					continue
-				if not _has_clear_arc(rows, cur, nxt, w, h):
+				if not _has_clear_arc(rows, cur, nxt, w, h, blocked_col):
 					continue
 				visited[nxt] = true
 				queue.append(nxt)

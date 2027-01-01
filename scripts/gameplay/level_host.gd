@@ -1,6 +1,13 @@
 class_name LevelHost
 extends Node2D
 
+enum BossChamberState {
+	NONE = 0,
+	DORMANT = 1,
+	LOCKED = 2,
+	DEFEATED = 3,
+}
+
 const WOLF_SCENE: PackedScene = preload("res://scenes/gameplay/wolf.tscn")
 const FROST_WAVE_SCENE: PackedScene = preload("res://scenes/gameplay/frost_wave.tscn")
 const TILE_SIZE: float = 32.0
@@ -29,6 +36,7 @@ var _elapsed_sec: float = 0.0
 var elapsed_ms: int = 0
 var time_limit_sec: float = float(GameRouter.LEVEL_TIME_LIMIT_SEC)
 var remaining_time_sec: float = float(GameRouter.LEVEL_TIME_LIMIT_SEC)
+var _checkpoint_max_bonus_sec: float = -1.0
 var kill_y: float = 480.0
 var _restarting_life: bool = false
 var _warping: bool = false
@@ -39,7 +47,11 @@ var _cave_bounds: Rect2 = Rect2()
 var _has_cave_bounds: bool = false
 var _goal_cairns: Array[GoalCairn] = []
 var _portals_by_id: Dictionary = {}
-var _has_active_boss: bool = false
+var _boss_state: BossChamberState = BossChamberState.NONE
+var _boss_ref: BossPolarBear = null
+var _entry_gate: BossBarrier = null
+var _exit_barrier: BossBarrier = null
+var _boss_camera_bounds: Rect2 = Rect2()
 var _boss_display_name: String = "Frostclaw"
 
 
@@ -128,27 +140,69 @@ func _mount_from_request() -> void:
 
 	time_limit_sec = float(maxi(30, int(req.get("time_limit_sec", GameRouter.LEVEL_TIME_LIMIT_SEC))))
 	remaining_time_sec = time_limit_sec
+	_checkpoint_max_bonus_sec = -1.0
 
-	# Wire level actors: GoalCairn(s), CavePortals, biome-skinned BreakableBlocks, Bosses, and enemy kill_y
+	# Wire level actors: GoalCairn(s), CavePortals, biome-skinned BreakableBlocks, Bosses, BossBarriers, and enemy kill_y
 	_goal_cairns.clear()
 	_portals_by_id.clear()
-	_has_active_boss = false
+	_boss_state = BossChamberState.NONE
+	_boss_ref = null
+	_entry_gate = null
+	_exit_barrier = null
 	_boss_display_name = "Frostclaw"
 	_in_cavern = false
 	_wire_level_actors(level_instance)
-	if _has_active_boss:
+
+	if _boss_ref != null:
 		for g: GoalCairn in _goal_cairns:
 			g.set_locked(true)
-		# Disable headwind inside boss arenas so stomp & charge timing stays crisp and fair
-		wolf.wind_enabled = false
-		sky_backdrop.configure(active_biome.id, active_biome.clear_color, 0.0)
-		if active_biome.particle_preset == "blizzard":
-			ambient_particles.amount = 36
-			ambient_particles.gravity = Vector2(-14.0, 38.0)
+		var accent_col: Color = _boss_ref.archetype.accent_color if _boss_ref.archetype != null else Color(0.48, 0.92, 1.0, 1.0)
+		if _entry_gate != null:
+			_entry_gate.apply_accent(accent_col)
+		if _exit_barrier != null:
+			_exit_barrier.apply_accent(accent_col)
+
+		if _entry_gate != null and _exit_barrier != null:
+			# Full gauntlet-to-boss chamber: start DORMANT until Serenity crosses the Entry Gate!
+			_boss_state = BossChamberState.DORMANT
+			_boss_ref.set_activated(false)
+			_entry_gate.set_sealed(false, false)
+			_exit_barrier.set_sealed(true, false)
+			var arena_left: float = _entry_gate.global_position.x + 10.0
+			var arena_right: float = _exit_barrier.global_position.x - 10.0
+			_boss_ref.arena_bounds = Rect2(arena_left, _main_bounds.position.y, maxf(320.0, arena_right - arena_left), _main_bounds.size.y)
+			_boss_camera_bounds = Rect2(_entry_gate.global_position.x - 16.0, _main_bounds.position.y, maxf(640.0, _main_bounds.end.x - (_entry_gate.global_position.x - 16.0)), _main_bounds.size.y)
+			boss_bar_panel.visible = false
+			wolf.wind_enabled = true
+			AudioManager.play_music(AudioManager.Track.TRAIL)
+
+			# Ephemeral boss-gate checkpoint respawn (spawns Serenity calmly outside the open gate, prevents trail backtracking!)
+			if bool(req.get("from_checkpoint", false)) and GameRouter.has_checkpoint_for(str(req.get("world_id", "")), str(req.get("node_id", ""))):
+				var cp: Dictionary = GameRouter.active_checkpoint
+				var cp_pos: Vector2 = Vector2(float(cp.get("spawn_x", _entry_gate.global_position.x - 48.0)), float(cp.get("spawn_y", _entry_gate.global_position.y)))
+				wolf.global_position = cp_pos
+				wolf.velocity = Vector2.ZERO
+				wolf.reset_physics_interpolation()
+				elapsed_ms = int(cp.get("elapsed_ms", 0))
+				_elapsed_sec = float(elapsed_ms) / 1000.0
+				var saved_rem: float = float(cp.get("remaining_time_sec", time_limit_sec))
+				_checkpoint_max_bonus_sec = saved_rem
+				remaining_time_sec = maxf(90.0, saved_rem)
+				time_limit_sec = _elapsed_sec + remaining_time_sec
+				var vest_left: float = maxf(_main_bounds.position.x, _entry_gate.global_position.x - 96.0)
+				_main_bounds = Rect2(vest_left, _main_bounds.position.y, _main_bounds.end.x - vest_left, _main_bounds.size.y)
+				_spawn_vestibule_wall(vest_left)
+		else:
+			# Legacy standalone boss arena fallback
+			_boss_state = BossChamberState.LOCKED
+			_boss_ref.set_activated(true)
+			_boss_ref.arena_bounds = _main_bounds
+			boss_bar_panel.visible = true
+			_apply_chamber_calm(true)
+			AudioManager.play_music(AudioManager.Track.BOSS)
 	else:
 		wolf.wind_enabled = true
-
-	AudioManager.play_music(AudioManager.Track.BOSS if _has_active_boss else AudioManager.Track.TRAIL)
+		AudioManager.play_music(AudioManager.Track.TRAIL)
 
 	camera_rig.setup(wolf, _main_bounds)
 	debug_overlay.wolf = wolf
@@ -257,6 +311,11 @@ func _physics_process(delta: float) -> void:
 		wolf.fall_in_pit()
 		return
 
+	# Boss chamber entry trigger: once Serenity crosses the open Entry Gate, lock the chamber!
+	if _boss_state == BossChamberState.DORMANT and is_instance_valid(_entry_gate) and is_instance_valid(_boss_ref):
+		if wolf.global_position.x >= _entry_gate.global_position.x + 36.0:
+			_enter_boss_chamber()
+
 	# Hazard tile overlap check (aligned to bottom 20px rendered spikes)
 	_check_hazard_tiles()
 
@@ -347,19 +406,74 @@ func _wire_level_actors(node: Node) -> void:
 			(child as SnowMite).kill_y = kill_y
 		elif child is RimeShell:
 			(child as RimeShell).kill_y = kill_y
+		elif child is BossBarrier:
+			var barrier: BossBarrier = child as BossBarrier
+			if barrier.role == BossBarrier.Role.ENTRY_GATE:
+				_entry_gate = barrier
+			else:
+				_exit_barrier = barrier
 		elif child is BossPolarBear:
 			var boss: BossPolarBear = child as BossPolarBear
-			_has_active_boss = true
+			_boss_ref = boss
 			_boss_display_name = boss.boss_name
 			boss.target_wolf = wolf
 			boss.arena_bounds = _main_bounds
 			boss_name_label.text = boss.boss_name
 			boss_hp_bar.max_value = float(boss.max_hp)
 			boss_hp_bar.value = float(boss.hp)
-			boss_bar_panel.visible = true
 			boss.boss_hp_changed.connect(_on_boss_hp_changed)
 			boss.boss_defeated.connect(_on_boss_defeated)
 		_wire_level_actors(child)
+
+
+func _spawn_vestibule_wall(left_x: float) -> void:
+	var wall_body: StaticBody2D = StaticBody2D.new()
+	wall_body.name = "CheckpointVestibuleWall"
+	wall_body.collision_layer = 1
+	wall_body.collision_mask = 0
+	var cs: CollisionShape2D = CollisionShape2D.new()
+	var rect: RectangleShape2D = RectangleShape2D.new()
+	rect.size = Vector2(16.0, _main_bounds.size.y + 512.0)
+	cs.shape = rect
+	cs.position = Vector2(left_x - 8.0, _main_bounds.position.y + _main_bounds.size.y * 0.5)
+	wall_body.add_child(cs)
+	level_mount.add_child(wall_body)
+
+
+func _apply_chamber_calm(calm: bool) -> void:
+	if is_instance_valid(wolf):
+		wolf.wind_enabled = (not _in_cavern) and (not calm)
+	if sky_backdrop != null:
+		sky_backdrop.set_wind_force_x(0.0 if calm else active_biome.wind_force_x)
+	if active_biome != null and active_biome.particle_preset == "blizzard":
+		if calm:
+			ambient_particles.amount = 36
+			ambient_particles.gravity = Vector2(-14.0, 38.0)
+		else:
+			ambient_particles.amount = 84
+			ambient_particles.gravity = Vector2(clampf(active_biome.wind_force_x * 2.8, -220.0, 220.0), 68.0)
+
+
+func _enter_boss_chamber() -> void:
+	if _boss_state != BossChamberState.DORMANT or not is_instance_valid(_boss_ref):
+		return
+	_boss_state = BossChamberState.LOCKED
+	if is_instance_valid(_entry_gate):
+		if is_instance_valid(wolf):
+			wolf.global_position.x = maxf(wolf.global_position.x, _entry_gate.global_position.x + 26.0)
+		_entry_gate.set_sealed(true, true)
+		var cp_pos: Vector2 = Vector2(_entry_gate.global_position.x - 48.0, _entry_gate.global_position.y)
+		GameRouter.set_boss_checkpoint(cp_pos, elapsed_ms, remaining_time_sec)
+	_apply_chamber_calm(true)
+	boss_name_label.text = _boss_ref.boss_name
+	boss_hp_bar.max_value = float(_boss_ref.max_hp)
+	boss_hp_bar.value = float(_boss_ref.hp)
+	boss_bar_panel.visible = true
+	_boss_ref.set_activated(true)
+	if camera_rig != null and _boss_camera_bounds.size.x > 0.0:
+		camera_rig.set_bounds(_boss_camera_bounds, false)
+	AudioManager.play_music(AudioManager.Track.BOSS)
+	GameRouter.toast_requested.emit("%s blocks the Waystation Candle!" % _boss_display_name)
 
 
 func _on_cave_warp_requested(source_portal: CavePortal, target_id: String) -> void:
@@ -389,13 +503,14 @@ func _execute_cave_warp(source_portal: CavePortal, target_portal: CavePortal) ->
 	wolf.reset_physics_interpolation()
 
 	_in_cavern = source_portal.enters_subterranean
-	wolf.wind_enabled = (not _in_cavern) and (not _has_active_boss)
+	var in_boss_calm: bool = (_boss_state == BossChamberState.LOCKED or _boss_state == BossChamberState.DEFEATED)
+	wolf.wind_enabled = (not _in_cavern) and (not in_boss_calm)
 	sky_backdrop.set_cavern_mode(_in_cavern)
 	if painted_terrain != null:
 		painted_terrain.set_cavern_mode(_in_cavern)
 	parallax_root.visible = not _in_cavern
 	ambient_particles.emitting = (not _in_cavern) and (active_biome.particle_preset != "none")
-	AudioManager.play_music(AudioManager.Track.CAVERN if _in_cavern else (AudioManager.Track.BOSS if _has_active_boss else AudioManager.Track.TRAIL))
+	AudioManager.play_music(AudioManager.Track.CAVERN if _in_cavern else (AudioManager.Track.BOSS if _boss_state == BossChamberState.LOCKED else AudioManager.Track.TRAIL))
 	var zone_bounds: Rect2 = _cave_bounds if (_in_cavern and _has_cave_bounds) else _main_bounds
 	camera_rig.setup(wolf, zone_bounds)
 
@@ -417,13 +532,19 @@ func _on_boss_hp_changed(cur_hp: int, m_hp: int, b_name: String) -> void:
 
 
 func _on_boss_defeated() -> void:
-	_has_active_boss = false
+	_boss_state = BossChamberState.DEFEATED
 	boss_bar_panel.visible = false
+	if is_instance_valid(_entry_gate):
+		_entry_gate.set_sealed(false, false)
+	if is_instance_valid(_exit_barrier):
+		_exit_barrier.set_sealed(false, true)
 	for g: GoalCairn in _goal_cairns:
 		if is_instance_valid(g):
 			g.set_locked(false)
+	if camera_rig != null:
+		camera_rig.set_bounds(_main_bounds, false)
 	AudioManager.play_music(AudioManager.Track.TRAIL)
-	GameRouter.toast_requested.emit("%s defeated! Light the Waystation Candle!" % _boss_display_name)
+	GameRouter.toast_requested.emit("%s defeated! The barrier shattered — light the Waystation Candle!" % _boss_display_name)
 
 
 func _on_score_popup_requested(points: int, world_pos: Vector2, category: String) -> void:
@@ -497,7 +618,8 @@ func _check_hazard_tiles() -> void:
 func _on_goal_reached() -> void:
 	if _restarting_life:
 		return
-	GameRouter.complete_level(elapsed_ms, int(ceilf(remaining_time_sec)))
+	var bonus_sec: float = remaining_time_sec if _checkpoint_max_bonus_sec < 0.0 else minf(remaining_time_sec, _checkpoint_max_bonus_sec)
+	GameRouter.complete_level(elapsed_ms, int(ceilf(bonus_sec)))
 
 
 func _on_wolf_life_lost() -> void:
@@ -509,4 +631,4 @@ func _on_wolf_life_lost() -> void:
 
 func _restart_after_life_lost() -> void:
 	if is_inside_tree() and GameRouter.app_state == GameRouter.AppState.PLAYING and GameRouter.play_mode == GameRouter.PlayMode.ACTIVE:
-		GameRouter.restart_level()
+		GameRouter.restart_level(true)

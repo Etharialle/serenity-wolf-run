@@ -34,8 +34,8 @@ enum AttackModule {
 @export var locomotion: int = Locomotion.GROUNDED
 @export var body_size: Vector2 = Vector2(52.0, 44.0)
 @export var stomp_y_offset: float = 24.0
-@export var hover_y: float = 192.0
-@export var stun_drop_y: float = 376.0
+@export var hover_height_above_floor: float = 192.0
+@export var stun_drop_above_floor: float = 18.0
 
 @export_group("Combat & Phase 2")
 @export var max_hp: int = 5

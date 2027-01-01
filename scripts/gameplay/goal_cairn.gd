@@ -26,9 +26,13 @@ func _ready() -> void:
 
 func set_locked(locked: bool) -> void:
 	_locked = locked
-	visible = not locked
+	visible = true
 	set_deferred("monitoring", not locked)
 	queue_redraw()
+
+
+func is_locked() -> bool:
+	return _locked
 
 
 func _process(delta: float) -> void:

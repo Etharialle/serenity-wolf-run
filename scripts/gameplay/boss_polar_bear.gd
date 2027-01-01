@@ -47,6 +47,7 @@ var state: State = State.PATROL
 var move_dir: int = -1
 var target_wolf: WolfController = null
 var arena_bounds: Rect2 = Rect2(0.0, 96.0, 896.0, 288.0)
+var activated: bool = true
 var hurt_invuln_timer: float = 0.0
 var deflect_flash_timer: float = 0.0
 var phase2_active: bool = false
@@ -141,8 +142,8 @@ func _apply_archetype() -> void:
 	_anchor_center_y = archetype.anchor_center_y
 	_attack_anchor_center_y = archetype.attack_anchor_center_y
 	_stomp_y_offset = archetype.stomp_y_offset
-	_hover_y = archetype.hover_y
-	_stun_drop_y = archetype.stun_drop_y
+	_hover_y = _spawn_floor_y - archetype.hover_height_above_floor
+	_stun_drop_y = _spawn_floor_y - archetype.stun_drop_above_floor
 	_sprite_path = archetype.sprite_path
 	_attack_sprite_path = archetype.attack_sprite_path
 
@@ -166,6 +167,18 @@ func is_defeated() -> bool:
 	return _defeated
 
 
+func set_activated(active: bool) -> void:
+	if activated == active:
+		return
+	activated = active
+	if activated:
+		state = State.PATROL
+		_state_timer = patrol_cycle
+		_next_action_is_signature = false
+		_active_sig_module = BossArchetype.AttackModule.NONE
+	queue_redraw()
+
+
 func get_active_hazard_count() -> int:
 	var n: int = 0
 	for h: BossHazard in _active_hazards:
@@ -176,6 +189,19 @@ func get_active_hazard_count() -> int:
 
 func _physics_process(delta: float) -> void:
 	if _defeated:
+		return
+
+	if not activated:
+		move_dir = -1
+		if _locomotion == BossArchetype.Locomotion.AERIAL:
+			global_position.y = move_toward(global_position.y, _hover_y + sin(_anim_phase * 0.6) * 6.0, 180.0 * delta)
+		else:
+			velocity.x = 0.0
+			if not is_on_floor():
+				velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
+			move_and_slide()
+		_anim_phase += delta * 2.5
+		queue_redraw()
 		return
 
 	hurt_invuln_timer = maxf(0.0, hurt_invuln_timer - delta)
@@ -501,7 +527,7 @@ func _on_contact_body_entered(body: Node2D) -> void:
 
 
 func handle_wolf_contact(wolf: WolfController) -> void:
-	if _defeated or not is_instance_valid(wolf) or wolf.is_controls_locked():
+	if _defeated or not activated or not is_instance_valid(wolf) or wolf.is_controls_locked():
 		return
 	var is_stomp: bool = wolf.velocity.y > 0.0 and wolf.global_position.y <= global_position.y - _stomp_y_offset
 	if is_stomp:
@@ -513,7 +539,7 @@ func handle_wolf_contact(wolf: WolfController) -> void:
 
 
 func hit_by_frost_wave(dir: int) -> void:
-	if _defeated:
+	if _defeated or not activated:
 		return
 	if state == State.STUNNED:
 		take_damage(1)
@@ -529,7 +555,7 @@ func hit_by_frost_wave(dir: int) -> void:
 
 
 func take_damage(amount: int) -> bool:
-	if _defeated or hurt_invuln_timer > 0.0 or amount <= 0:
+	if _defeated or not activated or hurt_invuln_timer > 0.0 or amount <= 0:
 		return false
 	hp = maxi(0, hp - amount)
 	hurt_invuln_timer = HURT_INVULN_DURATION

@@ -692,8 +692,8 @@ func _generate_boss_archetypes() -> void:
 	b4.locomotion = BossArchetype.Locomotion.AERIAL
 	b4.body_size = Vector2(52.0, 38.0)
 	b4.stomp_y_offset = 10.0
-	b4.hover_y = 192.0
-	b4.stun_drop_y = 366.0
+	b4.hover_height_above_floor = 192.0
+	b4.stun_drop_above_floor = 18.0
 	b4.max_hp = 7
 	b4.patrol_speed = 118.0
 	b4.charge_speed = 325.0
@@ -1250,26 +1250,10 @@ func _generate_level_scenes() -> void:
 	_save_level_scene("res://scenes/levels/w1_03_timber.tscn", "W1_03_Timber", pine_ts, _concat_chunks([s3_c1, s3_c2, s3_c3, s3_c4, s3_c5, s3_c6]))
 
 	# =========================================================================
-	# STAGE 4 (BOSS): Frostclaw's Den (26 x 14 — Polar Bear Boss Arena!)
-	# All ledges <= 2 tiles (64px) so PUP/WOLF can climb P -> center -> F cleanly!
+	# STAGE 4 (BOSS): Frostclaw's Den (160 x 16 — Tundra Gauntlet + Locked Boss Chamber!)
 	# =========================================================================
-	var boss_rows: Array[String] = [
-		"..........................",
-		"..........................",
-		"..........................",
-		"..........................",
-		"..........................",
-		"..........................",
-		"..........................",
-		"..........................",
-		"..........------..........",
-		"....P................F....",
-		"...---..............---...",
-		"..W............@.......G..",
-		"####IIIIIIIIIIIIIIIIII####",
-		"BBBBBBBBBBBBBBBBBBBBBBBBBB",
-	]
-	_save_level_scene("res://scenes/levels/w1_04_boss_den.tscn", "W1_04_Boss_Den", tundra_ts, boss_rows, {"archetype": ResourceLoader.load("res://data/bosses/frostclaw.tres")})
+	var r9_boss_helper: Script = ResourceLoader.load("res://tools/level_chunks_r9.gd") as Script
+	_save_level_scene("res://scenes/levels/w1_04_boss_den.tscn", "W1_04_Boss_Den", tundra_ts, r9_boss_helper.call("get_w1_04_frostclaw_boss") as Array[String], {"archetype": ResourceLoader.load("res://data/bosses/frostclaw.tres")})
 
 	# =========================================================================
 	# REACH 2 (ALASKA RANGE & RAINY PASS): 5 Bespoke Stages + Ironjaw Boss
@@ -1370,6 +1354,7 @@ func _save_level_scene(out_path: String, root_name: String, ts: TileSet, rows: A
 	var shell_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/rime_shell.tscn") as PackedScene
 	var owl_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/frost_owl.tscn") as PackedScene
 	var boss_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/boss_polar_bear.tscn") as PackedScene
+	var barrier_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/boss_barrier.tscn") as PackedScene
 	var portal_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/cave_portal.tscn") as PackedScene
 	var pu_count: int = 0
 	var block_count: int = 0
@@ -1459,6 +1444,13 @@ func _save_level_scene(out_path: String, root_name: String, ts: TileSet, rows: A
 						boss.set(str(prop_k), boss_overrides[prop_k])
 					root.add_child(boss)
 					boss.owner = root
+				"[", "]":
+					var barrier: Node2D = barrier_packed.instantiate() as Node2D
+					barrier.name = "BossEntryGate" if ch == "[" else "BossExitBarrier"
+					barrier.position = cell_bottom_center
+					barrier.set("role", 0 if ch == "[" else 1)
+					root.add_child(barrier)
+					barrier.owner = root
 				"1", "2", "3", "4":
 					portal_count += 1
 					var portal: Node2D = portal_packed.instantiate() as Node2D

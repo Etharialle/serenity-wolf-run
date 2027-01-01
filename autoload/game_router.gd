@@ -65,6 +65,7 @@ var last_time_bonus: int = 0
 var last_stage_total_score: int = 0
 var last_was_new_high_score: bool = false
 var active_request: Dictionary = {}
+var active_checkpoint: Dictionary = {}
 
 var _scene_container: Node = null
 var _active_scene: Node = null
@@ -79,9 +80,39 @@ func reset_run_stats() -> void:
 	wolf_form = WolfForm.PUP
 	total_score = 0
 	_stage_start_score = 0
+	active_checkpoint.clear()
 	reset_stage_tally()
 	run_stats_changed.emit(wolf_form, lives)
 	score_changed.emit(total_score, stage_score)
+
+
+func clear_checkpoint() -> void:
+	active_checkpoint.clear()
+
+
+func set_boss_checkpoint(spawn_pos: Vector2, elapsed_ms_val: int, remaining_sec_val: float) -> void:
+	if active_request.is_empty():
+		return
+	active_checkpoint = {
+		"world_id": str(active_request.get("world_id", "")),
+		"node_id": str(active_request.get("node_id", "")),
+		"spawn_x": spawn_pos.x,
+		"spawn_y": spawn_pos.y,
+		"total_score": total_score,
+		"stage_score": stage_score,
+		"stage_enemies_defeated": stage_enemies_defeated,
+		"stage_powerups_gained": stage_powerups_gained,
+		"elapsed_ms": maxi(0, elapsed_ms_val),
+		"remaining_time_sec": maxf(0.0, remaining_sec_val),
+	}
+
+
+func has_checkpoint_for(world_id: String, node_id: String) -> bool:
+	return (
+		not active_checkpoint.is_empty()
+		and str(active_checkpoint.get("world_id", "")) == world_id
+		and str(active_checkpoint.get("node_id", "")) == node_id
+	)
 
 
 func reset_stage_tally() -> void:
@@ -128,6 +159,7 @@ func get_wolf_form_name(form: WolfForm = wolf_form) -> String:
 
 
 func go_to_title() -> void:
+	active_checkpoint.clear()
 	_set_tree_paused(false)
 	_set_play_mode(PlayMode.NONE)
 	_set_app_state(AppState.TITLE)
@@ -135,6 +167,7 @@ func go_to_title() -> void:
 
 
 func go_to_overworld() -> void:
+	active_checkpoint.clear()
 	if app_state == AppState.PLAYING and play_mode != PlayMode.LEVEL_COMPLETE:
 		total_score = _stage_start_score
 		reset_stage_tally()
@@ -144,7 +177,7 @@ func go_to_overworld() -> void:
 	_swap_scene(OVERWORLD_SCENE_PATH)
 
 
-func start_level(world_id: String, node_id: String, is_retry: bool = false) -> bool:
+func start_level(world_id: String, node_id: String, is_retry: bool = false, use_checkpoint: bool = false) -> bool:
 	_set_tree_paused(false)
 	var node_def: Dictionary = GameCatalog.get_node_def(world_id, node_id)
 	if node_def.is_empty():
@@ -166,8 +199,15 @@ func start_level(world_id: String, node_id: String, is_retry: bool = false) -> b
 		_fail_level_load("Missing biome config: %s" % biome_path)
 		return false
 
+	var restore_cp: bool = is_retry and use_checkpoint and has_checkpoint_for(world_id, node_id)
+	if not restore_cp:
+		active_checkpoint.clear()
+
 	if is_retry:
-		total_score = _stage_start_score
+		if restore_cp:
+			total_score = int(active_checkpoint.get("total_score", _stage_start_score))
+		else:
+			total_score = _stage_start_score
 	else:
 		_stage_start_score = total_score
 
@@ -179,9 +219,14 @@ func start_level(world_id: String, node_id: String, is_retry: bool = false) -> b
 		"level_scene": level_scene_path,
 		"biome_path": biome_path,
 		"time_limit_sec": int(node_def.get("time_limit_sec", LEVEL_TIME_LIMIT_SEC)),
+		"from_checkpoint": restore_cp,
 	}
 	SaveManager.set_last_location(world_id, node_id)
 	reset_stage_tally()
+	if restore_cp:
+		stage_score = int(active_checkpoint.get("stage_score", 0))
+		stage_enemies_defeated = int(active_checkpoint.get("stage_enemies_defeated", 0))
+		stage_powerups_gained = int(active_checkpoint.get("stage_powerups_gained", 0))
 
 	_set_app_state(AppState.LEVEL_LOADING)
 	if not _swap_scene(LEVEL_HOST_SCENE_PATH):
@@ -195,11 +240,11 @@ func start_level(world_id: String, node_id: String, is_retry: bool = false) -> b
 	return true
 
 
-func restart_level() -> bool:
+func restart_level(use_checkpoint: bool = false) -> bool:
 	if active_request.is_empty():
 		go_to_overworld()
 		return false
-	return start_level(str(active_request["world_id"]), str(active_request["node_id"]), true)
+	return start_level(str(active_request["world_id"]), str(active_request["node_id"]), true, use_checkpoint)
 
 
 func toggle_pause() -> void:
@@ -225,6 +270,7 @@ func set_paused(paused: bool) -> void:
 func complete_level(elapsed_ms: int, remaining_sec: int = -1) -> void:
 	if app_state != AppState.PLAYING or play_mode != PlayMode.ACTIVE:
 		return
+	active_checkpoint.clear()
 	last_clear_time_ms = maxi(0, elapsed_ms)
 	var limit_sec: int = int(active_request.get("time_limit_sec", LEVEL_TIME_LIMIT_SEC))
 	if remaining_sec < 0:
@@ -299,6 +345,7 @@ func _lose_life() -> String:
 	wolf_form = WolfForm.PUP
 	run_stats_changed.emit(wolf_form, lives)
 	if lives <= 0:
+		active_checkpoint.clear()
 		if app_state == AppState.PLAYING:
 			_set_play_mode(PlayMode.GAME_OVER)
 			_set_tree_paused(true)

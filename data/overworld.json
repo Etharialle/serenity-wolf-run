@@ -12,16 +12,16 @@
       "map_texture": "res://assets/maps/iditarod_alaska_tolkien.png",
       "unlock_requires": [],
       "nodes": [
-        { "id": "r1_01_anchorage",     "label": "Anchorage Start", "kind": "level", "pos": [520, 295], "level_scene": "res://scenes/levels/w1_01_drift.tscn",    "biome_override": null, "time_limit_sec": 300 },
-        { "id": "r1_02_eagle_river",   "label": "Eagle River",     "kind": "level", "pos": [455, 272], "level_scene": null, "wip": true, "biome_override": null },
-        { "id": "r1_03_knik",          "label": "Knik Glacier",    "kind": "level", "pos": [385, 245], "level_scene": "res://scenes/levels/w1_02_glacier.tscn",  "biome_override": null, "time_limit_sec": 300 },
-        { "id": "r1_04_skwentna",      "label": "Skwentna Pines",  "kind": "level", "pos": [305, 212], "level_scene": "res://scenes/levels/w1_03_timber.tscn",   "biome_override": "res://data/biomes/pine_forest_stub.tres", "time_limit_sec": 300 },
-        { "id": "r1_05_frostclaw_den", "label": "Frostclaw's Den", "kind": "boss",  "pos": [215, 178], "level_scene": "res://scenes/levels/w1_04_boss_den.tscn", "biome_override": null, "time_limit_sec": 300 },
+        { "id": "r1_01_anchorage",     "label": "Anchorage Start", "kind": "level", "pos": [520, 295], "level_scene": "res://scenes/levels/w1_01_drift.tscn",       "biome_override": null, "time_limit_sec": 300 },
+        { "id": "r1_02_eagle_river",   "label": "Eagle River",     "kind": "level", "pos": [455, 272], "level_scene": "res://scenes/levels/r1_02_eagle_river.tscn", "biome_override": null, "time_limit_sec": 300 },
+        { "id": "r1_03_knik",          "label": "Knik Glacier",    "kind": "level", "pos": [385, 245], "level_scene": "res://scenes/levels/w1_02_glacier.tscn",     "biome_override": null, "time_limit_sec": 300 },
+        { "id": "r1_04_skwentna",      "label": "Skwentna Pines",  "kind": "level", "pos": [305, 212], "level_scene": "res://scenes/levels/w1_03_timber.tscn",      "biome_override": "res://data/biomes/pine_forest_stub.tres", "time_limit_sec": 300 },
+        { "id": "r1_05_frostclaw_den", "label": "Frostclaw's Den", "kind": "boss",  "pos": [215, 178], "level_scene": "res://scenes/levels/w1_04_boss_den.tscn",    "biome_override": null, "time_limit_sec": 300 },
         { "id": "r1_gate_r2",          "label": "To Reach 2 ->",   "kind": "gate",  "pos": [130, 148], "target_reach": "r2_alaska_range", "target_node": "r2_01_finger_lake" }
       ],
       "edges": [
         { "from": "r1_01_anchorage",     "to": "r1_02_eagle_river",   "dir_from_to": "left", "dir_to_from": "right", "unlock_requires": ["r1_01_anchorage"] },
-        { "from": "r1_02_eagle_river",   "to": "r1_03_knik",          "dir_from_to": "left", "dir_to_from": "right", "unlock_requires": ["r1_01_anchorage"] },
+        { "from": "r1_02_eagle_river",   "to": "r1_03_knik",          "dir_from_to": "left", "dir_to_from": "right", "unlock_requires": ["r1_02_eagle_river"] },
         { "from": "r1_03_knik",          "to": "r1_04_skwentna",      "dir_from_to": "left", "dir_to_from": "right", "unlock_requires": ["r1_03_knik"] },
         { "from": "r1_04_skwentna",      "to": "r1_05_frostclaw_den", "dir_from_to": "left", "dir_to_from": "right", "unlock_requires": ["r1_04_skwentna"] },
         { "from": "r1_05_frostclaw_den", "to": "r1_gate_r2",          "dir_from_to": "left", "dir_to_from": "right", "unlock_requires": ["r1_05_frostclaw_den"] }
@@ -120,21 +120,21 @@
       "map_texture": "res://assets/maps/iditarod_alaska_tolkien.png",
       "unlock_requires": ["r4_05_bluff_boss"],
       "nodes": [
-        { "id": "r5_01_galena",      "label": "Galena Iceway",    "kind": "level", "pos": [485, 165], "level_scene": null, "wip": true },
-        { "id": "r5_02_bishop",      "label": "Bishop Mountain",  "kind": "level", "pos": [400, 150], "level_scene": null, "wip": true },
-        { "id": "r5_03_nulato",      "label": "Nulato Bend",      "kind": "level", "pos": [315, 152], "level_scene": null, "wip": true },
-        { "id": "r5_04_koyukuk",     "label": "Koyukuk Flats",    "kind": "level", "pos": [235, 168], "level_scene": null, "wip": true },
-        { "id": "r5_05_north_kaltag","label": "North Kaltag",     "kind": "boss",  "pos": [165, 185], "level_scene": null, "wip": true },
+        { "id": "r5_01_galena",      "label": "Galena Iceway",    "kind": "level", "pos": [485, 165], "level_scene": "res://scenes/levels/r5_01_galena.tscn",       "biome_override": null, "time_limit_sec": 300 },
+        { "id": "r5_02_bishop",      "label": "Bishop Mountain",  "kind": "level", "pos": [400, 150], "level_scene": "res://scenes/levels/r5_02_bishop.tscn",       "biome_override": "res://data/biomes/alpine_pass.tres", "time_limit_sec": 300 },
+        { "id": "r5_03_nulato",      "label": "Nulato Bend",      "kind": "level", "pos": [315, 152], "level_scene": "res://scenes/levels/r5_03_nulato.tscn",       "biome_override": null, "time_limit_sec": 300 },
+        { "id": "r5_04_koyukuk",     "label": "Koyukuk Flats",    "kind": "level", "pos": [235, 168], "level_scene": "res://scenes/levels/r5_04_koyukuk.tscn",      "biome_override": "res://data/biomes/tundra.tres", "time_limit_sec": 300 },
+        { "id": "r5_05_north_kaltag","label": "North Kaltag",     "kind": "boss",  "pos": [165, 185], "level_scene": "res://scenes/levels/r5_05_north_kaltag.tscn", "biome_override": null, "time_limit_sec": 300 },
         { "id": "r5_gate_r4",        "label": "<- Reach 4",       "kind": "gate",  "pos": [555, 175], "target_reach": "r4_north_highlands", "target_node": "r4_05_bluff_boss" },
         { "id": "r5_gate_kaltag",    "label": "To Kaltag ->",     "kind": "gate",  "pos": [95, 198],  "target_reach": "r8_norton_sound", "target_node": "r8_01_kaltag" }
       ],
       "edges": [
         { "from": "r5_01_galena",       "to": "r5_gate_r4",        "dir_from_to": "right", "dir_to_from": "left",  "unlock_requires": [] },
-        { "from": "r5_01_galena",       "to": "r5_02_bishop",      "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": [] },
-        { "from": "r5_02_bishop",       "to": "r5_03_nulato",      "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": [] },
-        { "from": "r5_03_nulato",       "to": "r5_04_koyukuk",     "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": [] },
-        { "from": "r5_04_koyukuk",      "to": "r5_05_north_kaltag","dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": [] },
-        { "from": "r5_05_north_kaltag", "to": "r5_gate_kaltag",    "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r4_05_bluff_boss"] }
+        { "from": "r5_01_galena",       "to": "r5_02_bishop",      "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r5_01_galena"] },
+        { "from": "r5_02_bishop",       "to": "r5_03_nulato",      "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r5_02_bishop"] },
+        { "from": "r5_03_nulato",       "to": "r5_04_koyukuk",     "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r5_03_nulato"] },
+        { "from": "r5_04_koyukuk",      "to": "r5_05_north_kaltag","dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r5_04_koyukuk"] },
+        { "from": "r5_05_north_kaltag", "to": "r5_gate_kaltag",    "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r5_05_north_kaltag"] }
       ]
     },
     {
@@ -174,21 +174,21 @@
       "map_texture": "res://assets/maps/iditarod_alaska_tolkien.png",
       "unlock_requires": ["r6_05_innoko_boss"],
       "nodes": [
-        { "id": "r7_01_anvik",       "label": "Anvik River",     "kind": "level", "pos": [185, 270], "level_scene": null, "wip": true },
-        { "id": "r7_02_bonasila",    "label": "Bonasila Slough", "kind": "level", "pos": [230, 226], "level_scene": null, "wip": true },
-        { "id": "r7_03_grayling",    "label": "Grayling Cliffs", "kind": "level", "pos": [285, 190], "level_scene": null, "wip": true },
-        { "id": "r7_04_eagle_island","label": "Eagle Island",    "kind": "level", "pos": [350, 154], "level_scene": null, "wip": true, "biome_override": "res://data/biomes/tundra.tres" },
-        { "id": "r7_05_south_kaltag","label": "South Kaltag",    "kind": "boss",  "pos": [420, 128], "level_scene": null, "wip": true },
+        { "id": "r7_01_anvik",       "label": "Anvik River",     "kind": "level", "pos": [185, 270], "level_scene": "res://scenes/levels/r7_01_anvik.tscn",        "biome_override": null, "time_limit_sec": 300 },
+        { "id": "r7_02_bonasila",    "label": "Bonasila Slough", "kind": "level", "pos": [230, 226], "level_scene": "res://scenes/levels/r7_02_bonasila.tscn",     "biome_override": "res://data/biomes/pine_forest_stub.tres", "time_limit_sec": 300 },
+        { "id": "r7_03_grayling",    "label": "Grayling Cliffs", "kind": "level", "pos": [285, 190], "level_scene": "res://scenes/levels/r7_03_grayling.tscn",     "biome_override": null, "time_limit_sec": 300 },
+        { "id": "r7_04_eagle_island","label": "Eagle Island",    "kind": "level", "pos": [350, 154], "level_scene": "res://scenes/levels/r7_04_eagle_island.tscn", "biome_override": "res://data/biomes/yukon_river.tres", "time_limit_sec": 300 },
+        { "id": "r7_05_south_kaltag","label": "South Kaltag",    "kind": "boss",  "pos": [420, 128], "level_scene": "res://scenes/levels/r7_05_south_kaltag.tscn", "biome_override": null, "time_limit_sec": 300 },
         { "id": "r7_gate_r6",        "label": "<- Reach 6",      "kind": "gate",  "pos": [115, 290], "target_reach": "r6_south_ghost", "target_node": "r6_05_innoko_boss" },
         { "id": "r7_gate_kaltag",    "label": "To Kaltag ->",    "kind": "gate",  "pos": [495, 112], "target_reach": "r8_norton_sound", "target_node": "r8_01_kaltag" }
       ],
       "edges": [
         { "from": "r7_01_anvik",        "to": "r7_gate_r6",        "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": [] },
-        { "from": "r7_01_anvik",        "to": "r7_02_bonasila",    "dir_from_to": "up",    "dir_to_from": "down",  "unlock_requires": [] },
-        { "from": "r7_02_bonasila",     "to": "r7_03_grayling",    "dir_from_to": "right", "dir_to_from": "left",  "unlock_requires": [] },
-        { "from": "r7_03_grayling",     "to": "r7_04_eagle_island","dir_from_to": "right", "dir_to_from": "left",  "unlock_requires": [] },
-        { "from": "r7_04_eagle_island", "to": "r7_05_south_kaltag","dir_from_to": "right", "dir_to_from": "left",  "unlock_requires": [] },
-        { "from": "r7_05_south_kaltag", "to": "r7_gate_kaltag",    "dir_from_to": "right", "dir_to_from": "left",  "unlock_requires": ["r6_05_innoko_boss"] }
+        { "from": "r7_01_anvik",        "to": "r7_02_bonasila",    "dir_from_to": "up",    "dir_to_from": "down",  "unlock_requires": ["r7_01_anvik"] },
+        { "from": "r7_02_bonasila",     "to": "r7_03_grayling",    "dir_from_to": "right", "dir_to_from": "left",  "unlock_requires": ["r7_02_bonasila"] },
+        { "from": "r7_03_grayling",     "to": "r7_04_eagle_island","dir_from_to": "right", "dir_to_from": "left",  "unlock_requires": ["r7_03_grayling"] },
+        { "from": "r7_04_eagle_island", "to": "r7_05_south_kaltag","dir_from_to": "right", "dir_to_from": "left",  "unlock_requires": ["r7_04_eagle_island"] },
+        { "from": "r7_05_south_kaltag", "to": "r7_gate_kaltag",    "dir_from_to": "right", "dir_to_from": "left",  "unlock_requires": ["r7_05_south_kaltag"] }
       ]
     },
     {
@@ -197,27 +197,27 @@
       "name": "Norton Sound Coast",
       "route": "coast",
       "overview_pos": [228, 128],
-      "biome_path": "res://data/biomes/tundra.tres",
+      "biome_path": "res://data/biomes/bering_coast.tres",
       "map_texture": "res://assets/maps/iditarod_alaska_tolkien.png",
-      "unlock_any_of": ["r4_05_bluff_boss", "r6_05_innoko_boss"],
+      "unlock_any_of": ["r5_05_north_kaltag", "r7_05_south_kaltag"],
       "nodes": [
-        { "id": "r8_01_kaltag",      "label": "Kaltag Junction", "kind": "level", "pos": [485, 210], "level_scene": null, "wip": true },
-        { "id": "r8_02_portage",     "label": "Kaltag Portage",  "kind": "level", "pos": [410, 214], "level_scene": null, "wip": true },
-        { "id": "r8_03_unalakleet",  "label": "Unalakleet",      "kind": "level", "pos": [335, 222], "level_scene": null, "wip": true },
-        { "id": "r8_04_shaktoolik",  "label": "Shaktoolik Spit", "kind": "level", "pos": [285, 165], "level_scene": null, "wip": true },
-        { "id": "r8_05_koyuk",       "label": "Koyuk Sea Ice",   "kind": "boss",  "pos": [225, 122], "level_scene": null, "wip": true },
+        { "id": "r8_01_kaltag",      "label": "Kaltag Junction", "kind": "level", "pos": [485, 210], "level_scene": "res://scenes/levels/r8_01_kaltag.tscn",     "biome_override": "res://data/biomes/tundra.tres", "time_limit_sec": 300 },
+        { "id": "r8_02_portage",     "label": "Kaltag Portage",  "kind": "level", "pos": [410, 214], "level_scene": "res://scenes/levels/r8_02_portage.tscn",    "biome_override": "res://data/biomes/alpine_pass.tres", "time_limit_sec": 300 },
+        { "id": "r8_03_unalakleet",  "label": "Unalakleet",      "kind": "level", "pos": [335, 222], "level_scene": "res://scenes/levels/r8_03_unalakleet.tscn", "biome_override": null, "time_limit_sec": 300 },
+        { "id": "r8_04_shaktoolik",  "label": "Shaktoolik Spit", "kind": "level", "pos": [285, 165], "level_scene": "res://scenes/levels/r8_04_shaktoolik.tscn", "biome_override": null, "time_limit_sec": 300 },
+        { "id": "r8_05_koyuk",       "label": "Koyuk Sea Ice",   "kind": "boss",  "pos": [225, 122], "level_scene": "res://scenes/levels/r8_05_koyuk.tscn",      "biome_override": null, "time_limit_sec": 300 },
         { "id": "r8_gate_north",     "label": "<- North Route",  "kind": "gate",  "pos": [555, 172], "target_reach": "r5_north_yukon", "target_node": "r5_05_north_kaltag" },
         { "id": "r8_gate_south",     "label": "<- South Route",  "kind": "gate",  "pos": [555, 248], "target_reach": "r7_south_yukon", "target_node": "r7_05_south_kaltag" },
         { "id": "r8_gate_r9",        "label": "To Bering ->",    "kind": "gate",  "pos": [135, 118], "target_reach": "r9_bering_sprint", "target_node": "r9_01_elim" }
       ],
       "edges": [
-        { "from": "r8_01_kaltag",     "to": "r8_gate_north",    "dir_from_to": "up",    "dir_to_from": "down",  "unlock_requires": ["r4_05_bluff_boss"] },
-        { "from": "r8_01_kaltag",     "to": "r8_gate_south",    "dir_from_to": "down",  "dir_to_from": "up",    "unlock_requires": ["r6_05_innoko_boss"] },
-        { "from": "r8_01_kaltag",     "to": "r8_02_portage",    "dir_from_to": "left",  "dir_to_from": "right", "unlock_any_of": ["r4_05_bluff_boss", "r6_05_innoko_boss"] },
-        { "from": "r8_02_portage",    "to": "r8_03_unalakleet", "dir_from_to": "left",  "dir_to_from": "right", "unlock_any_of": ["r4_05_bluff_boss", "r6_05_innoko_boss"] },
-        { "from": "r8_03_unalakleet", "to": "r8_04_shaktoolik", "dir_from_to": "up",    "dir_to_from": "down",  "unlock_any_of": ["r4_05_bluff_boss", "r6_05_innoko_boss"] },
-        { "from": "r8_04_shaktoolik", "to": "r8_05_koyuk",      "dir_from_to": "left",  "dir_to_from": "right", "unlock_any_of": ["r4_05_bluff_boss", "r6_05_innoko_boss"] },
-        { "from": "r8_05_koyuk",      "to": "r8_gate_r9",       "dir_from_to": "left",  "dir_to_from": "right", "unlock_any_of": ["r4_05_bluff_boss", "r6_05_innoko_boss"] }
+        { "from": "r8_01_kaltag",     "to": "r8_gate_north",    "dir_from_to": "up",    "dir_to_from": "down",  "unlock_requires": ["r5_05_north_kaltag"] },
+        { "from": "r8_01_kaltag",     "to": "r8_gate_south",    "dir_from_to": "down",  "dir_to_from": "up",    "unlock_requires": ["r7_05_south_kaltag"] },
+        { "from": "r8_01_kaltag",     "to": "r8_02_portage",    "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r8_01_kaltag"] },
+        { "from": "r8_02_portage",    "to": "r8_03_unalakleet", "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r8_02_portage"] },
+        { "from": "r8_03_unalakleet", "to": "r8_04_shaktoolik", "dir_from_to": "up",    "dir_to_from": "down",  "unlock_requires": ["r8_03_unalakleet"] },
+        { "from": "r8_04_shaktoolik", "to": "r8_05_koyuk",      "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r8_04_shaktoolik"] },
+        { "from": "r8_05_koyuk",      "to": "r8_gate_r9",       "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r8_05_koyuk"] }
       ]
     },
     {
@@ -226,23 +226,23 @@
       "name": "Bering Sprint — Nome",
       "route": "coast",
       "overview_pos": [152, 118],
-      "biome_path": "res://data/biomes/tundra.tres",
+      "biome_path": "res://data/biomes/bering_coast.tres",
       "map_texture": "res://assets/maps/iditarod_alaska_tolkien.png",
-      "unlock_any_of": ["r4_05_bluff_boss", "r6_05_innoko_boss"],
+      "unlock_requires": ["r8_05_koyuk"],
       "nodes": [
-        { "id": "r9_01_elim",          "label": "Elim Bluff",      "kind": "level", "pos": [485, 162], "level_scene": null, "wip": true },
-        { "id": "r9_02_golovin",       "label": "Golovin Bay",     "kind": "level", "pos": [405, 178], "level_scene": null, "wip": true },
-        { "id": "r9_03_white_mountain","label": "White Mountain",  "kind": "level", "pos": [325, 160], "level_scene": null, "wip": true },
-        { "id": "r9_04_safety",        "label": "Safety Sound",    "kind": "level", "pos": [240, 148], "level_scene": null, "wip": true },
-        { "id": "r9_05_nome_depot",    "label": "Nome Serum Depot","kind": "boss",  "pos": [145, 138], "level_scene": null, "wip": true },
+        { "id": "r9_01_elim",          "label": "Elim Bluff",      "kind": "level", "pos": [485, 162], "level_scene": "res://scenes/levels/r9_01_elim.tscn",           "biome_override": null, "time_limit_sec": 300 },
+        { "id": "r9_02_golovin",       "label": "Golovin Bay",     "kind": "level", "pos": [405, 178], "level_scene": "res://scenes/levels/r9_02_golovin.tscn",        "biome_override": "res://data/biomes/yukon_river.tres", "time_limit_sec": 300 },
+        { "id": "r9_03_white_mountain","label": "White Mountain",  "kind": "level", "pos": [325, 160], "level_scene": "res://scenes/levels/r9_03_white_mountain.tscn", "biome_override": "res://data/biomes/alpine_pass.tres", "time_limit_sec": 300 },
+        { "id": "r9_04_safety",        "label": "Safety Sound",    "kind": "level", "pos": [240, 148], "level_scene": "res://scenes/levels/r9_04_safety.tscn",         "biome_override": null, "time_limit_sec": 300 },
+        { "id": "r9_05_nome_depot",    "label": "Nome Serum Depot","kind": "boss",  "pos": [145, 138], "level_scene": "res://scenes/levels/r9_05_nome_depot.tscn",     "biome_override": null, "time_limit_sec": 300 },
         { "id": "r9_gate_r8",          "label": "<- Reach 8",      "kind": "gate",  "pos": [555, 162], "target_reach": "r8_norton_sound", "target_node": "r8_05_koyuk" }
       ],
       "edges": [
         { "from": "r9_01_elim",           "to": "r9_gate_r8",           "dir_from_to": "right", "dir_to_from": "left",  "unlock_requires": [] },
-        { "from": "r9_01_elim",           "to": "r9_02_golovin",        "dir_from_to": "left",  "dir_to_from": "right", "unlock_any_of": ["r4_05_bluff_boss", "r6_05_innoko_boss"] },
-        { "from": "r9_02_golovin",        "to": "r9_03_white_mountain", "dir_from_to": "left",  "dir_to_from": "right", "unlock_any_of": ["r4_05_bluff_boss", "r6_05_innoko_boss"] },
-        { "from": "r9_03_white_mountain", "to": "r9_04_safety",         "dir_from_to": "left",  "dir_to_from": "right", "unlock_any_of": ["r4_05_bluff_boss", "r6_05_innoko_boss"] },
-        { "from": "r9_04_safety",         "to": "r9_05_nome_depot",     "dir_from_to": "left",  "dir_to_from": "right", "unlock_any_of": ["r4_05_bluff_boss", "r6_05_innoko_boss"] }
+        { "from": "r9_01_elim",           "to": "r9_02_golovin",        "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r9_01_elim"] },
+        { "from": "r9_02_golovin",        "to": "r9_03_white_mountain", "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r9_02_golovin"] },
+        { "from": "r9_03_white_mountain", "to": "r9_04_safety",         "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r9_03_white_mountain"] },
+        { "from": "r9_04_safety",         "to": "r9_05_nome_depot",     "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r9_04_safety"] }
       ]
     }
   ]

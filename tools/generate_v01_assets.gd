@@ -586,6 +586,27 @@ func _generate_tilesets_and_biomes() -> void:
 	]
 	ResourceSaver.save(ghost_biome, "res://data/biomes/ghost_timber.tres")
 
+	var bering_biome: BiomeConfig = BiomeConfig.new()
+	bering_biome.id = "bering_coast"
+	bering_biome.display_name = "Bering Sea Ice"
+	bering_biome.tile_set = ResourceLoader.load("res://data/biomes/tundra_tileset.tres") as TileSet
+	bering_biome.clear_color = Color(0.18, 0.24, 0.42, 1.0)
+	bering_biome.particle_preset = "blizzard"
+	bering_biome.ground_accel_mul = 0.84
+	bering_biome.ground_friction_mul = 0.44
+	bering_biome.air_drag_mul = 0.84
+	bering_biome.dig_in_decel_mul = 3.9
+	bering_biome.pounce_impulse_mul = 1.04
+	bering_biome.wind_force_x = -62.0
+	bering_biome.slip_ice_friction_mul = 0.22
+	bering_biome.deep_snow_speed_mul = 0.56
+	bering_biome.hazard_knockback = 275.0
+	bering_biome.parallax_layers = [
+		_make_parallax_cfg("res://assets/sprites/tundra_peaks.png", Vector2(0.18, 0.04), Color(0.62, 0.68, 0.90, 1.0)),
+		_make_parallax_cfg("res://assets/sprites/tundra_drifts.png", Vector2(0.42, 0.08), Color(0.74, 0.80, 0.96, 1.0)),
+	]
+	ResourceSaver.save(bering_biome, "res://data/biomes/bering_coast.tres")
+
 
 func _make_parallax_cfg(tex_path: String, scroll: Vector2, tint: Color) -> ParallaxLayerConfig:
 	var cfg: ParallaxLayerConfig = ParallaxLayerConfig.new()
@@ -1086,6 +1107,47 @@ func _generate_level_scenes() -> void:
 	_save_level_scene("res://scenes/levels/r6_03_donlin.tscn", "R6_03_Donlin", tundra_ts, r6_script.call("get_r6_03_donlin") as Array[String])
 	_save_level_scene("res://scenes/levels/r6_04_shageluk.tscn", "R6_04_Shageluk", pine_ts, r6_script.call("get_r6_04_shageluk") as Array[String])
 	_save_level_scene("res://scenes/levels/r6_05_innoko_boss.tscn", "R6_05_Innoko_Boss", pine_ts, r6_script.call("get_r6_05_innoko_boss") as Array[String], r6_script.call("get_r6_boss_overrides") as Dictionary)
+
+	# =========================================================================
+	# REACH 5 (NORTH ROUTE: MIDDLE YUKON): 5 Bespoke Stages + Glacierfang Boss
+	# =========================================================================
+	var r5_script: Script = ResourceLoader.load("res://tools/level_chunks_r5.gd") as Script
+	_save_level_scene("res://scenes/levels/r5_01_galena.tscn", "R5_01_Galena", tundra_ts, r5_script.call("get_r5_01_galena") as Array[String])
+	_save_level_scene("res://scenes/levels/r5_02_bishop.tscn", "R5_02_Bishop", tundra_ts, r5_script.call("get_r5_02_bishop") as Array[String])
+	_save_level_scene("res://scenes/levels/r5_03_nulato.tscn", "R5_03_Nulato", tundra_ts, r5_script.call("get_r5_03_nulato") as Array[String])
+	_save_level_scene("res://scenes/levels/r5_04_koyukuk.tscn", "R5_04_Koyukuk", tundra_ts, r5_script.call("get_r5_04_koyukuk") as Array[String])
+	_save_level_scene("res://scenes/levels/r5_05_north_kaltag.tscn", "R5_05_North_Kaltag", tundra_ts, r5_script.call("get_r5_05_north_kaltag_boss") as Array[String], r5_script.call("get_r5_boss_overrides") as Dictionary)
+
+	# =========================================================================
+	# REACH 7 (SOUTH ROUTE: LOWER YUKON BLUFFS): 5 Bespoke Stages + Timbermaw Boss
+	# =========================================================================
+	var r7_script: Script = ResourceLoader.load("res://tools/level_chunks_r7.gd") as Script
+	_save_level_scene("res://scenes/levels/r7_01_anvik.tscn", "R7_01_Anvik", pine_ts, r7_script.call("get_r7_01_anvik") as Array[String])
+	_save_level_scene("res://scenes/levels/r7_02_bonasila.tscn", "R7_02_Bonasila", pine_ts, r7_script.call("get_r7_02_bonasila") as Array[String])
+	_save_level_scene("res://scenes/levels/r7_03_grayling.tscn", "R7_03_Grayling", pine_ts, r7_script.call("get_r7_03_grayling") as Array[String])
+	_save_level_scene("res://scenes/levels/r7_04_eagle_island.tscn", "R7_04_Eagle_Island", tundra_ts, r7_script.call("get_r7_04_eagle_island") as Array[String])
+	_save_level_scene("res://scenes/levels/r7_05_south_kaltag.tscn", "R7_05_South_Kaltag", pine_ts, r7_script.call("get_r7_05_south_kaltag_boss") as Array[String], r7_script.call("get_r7_boss_overrides") as Dictionary)
+
+	# =========================================================================
+	# REACH 8 (NORTON SOUND COAST): 5 Bespoke Stages + Stormclaw Boss
+	# =========================================================================
+	var r8_script: Script = ResourceLoader.load("res://tools/level_chunks_r8.gd") as Script
+	_save_level_scene("res://scenes/levels/r8_01_kaltag.tscn", "R8_01_Kaltag", tundra_ts, r8_script.call("get_r8_01_kaltag") as Array[String])
+	_save_level_scene("res://scenes/levels/r8_02_portage.tscn", "R8_02_Portage", tundra_ts, r8_script.call("get_r8_02_portage") as Array[String])
+	_save_level_scene("res://scenes/levels/r8_03_unalakleet.tscn", "R8_03_Unalakleet", tundra_ts, r8_script.call("get_r8_03_unalakleet") as Array[String])
+	_save_level_scene("res://scenes/levels/r8_04_shaktoolik.tscn", "R8_04_Shaktoolik", tundra_ts, r8_script.call("get_r8_04_shaktoolik") as Array[String])
+	_save_level_scene("res://scenes/levels/r8_05_koyuk.tscn", "R8_05_Koyuk", tundra_ts, r8_script.call("get_r8_05_koyuk_boss") as Array[String], r8_script.call("get_r8_boss_overrides") as Dictionary)
+
+	# =========================================================================
+	# REACH 9 (BERING SPRINT — NOME FINALE) + REACH 1 EAGLE RIVER COMPLETION
+	# =========================================================================
+	var r9_script: Script = ResourceLoader.load("res://tools/level_chunks_r9.gd") as Script
+	_save_level_scene("res://scenes/levels/r1_02_eagle_river.tscn", "R1_02_Eagle_River", tundra_ts, r9_script.call("get_r1_02_eagle_river") as Array[String])
+	_save_level_scene("res://scenes/levels/r9_01_elim.tscn", "R9_01_Elim", tundra_ts, r9_script.call("get_r9_01_elim") as Array[String])
+	_save_level_scene("res://scenes/levels/r9_02_golovin.tscn", "R9_02_Golovin", tundra_ts, r9_script.call("get_r9_02_golovin") as Array[String])
+	_save_level_scene("res://scenes/levels/r9_03_white_mountain.tscn", "R9_03_White_Mountain", tundra_ts, r9_script.call("get_r9_03_white_mountain") as Array[String])
+	_save_level_scene("res://scenes/levels/r9_04_safety.tscn", "R9_04_Safety", tundra_ts, r9_script.call("get_r9_04_safety") as Array[String])
+	_save_level_scene("res://scenes/levels/r9_05_nome_depot.tscn", "R9_05_Nome_Depot", tundra_ts, r9_script.call("get_r9_05_nome_boss") as Array[String], r9_script.call("get_r9_boss_overrides") as Dictionary)
 
 
 func _save_level_scene(out_path: String, root_name: String, ts: TileSet, rows: Array[String], boss_overrides: Dictionary = {}) -> void:

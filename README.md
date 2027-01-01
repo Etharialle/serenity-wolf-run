@@ -12,10 +12,10 @@ A *Balto*-inspired 2D side-scrolling platformer built in **Godot 4** (GDScript) 
   - `SKYSTEP` (2 bounded decaying air-hops with aerial stomp refills)
 - **Enemies & Boss Counterplay:**
   - **SnowMite**, **RimeShell** (retractable/kickable crystal shell bowling combos), and high-altitude **FrostOwl** sky patrols.
-  - **4 Escalating Glacial & Dusk Bosses:** **Frostclaw** (Reach 1, 5 HP), **Ironjaw of McGrath** (Reach 2, 6 HP), **Rimefang of Yukon Bluff** (Reach 4 North Route, 7 HP), and **Shadowpaw of Innoko** (Reach 6 South Route, 7 HP)—glacial armor deflects Frost Waves until you bait their arena charge into a wall to stun them, or land a risky stomp from above.
-- **Biomes & Playable Reaches (24 Playable Stages across 5 Full Reaches):**
-  - **5 Data-Driven Biomes:** **Snowy Tundra**, **Pine Forest**, **Alpine Pass** (blizzard headwind gusts), **Frozen Yukon** (eastward tailwind iceway), and **Ghost Timber** (autumn-dusk twilight canopy with rising embers).
-  - Playable end-to-end from **Anchorage** through **Reach 2 (Alaska Range)**, **Reach 3 (Ophir Crossroads Fork)**, and BOTH branches: **Reach 4 (North Route: Ruby Highlands)** and **Reach 6 (South Route: Ghost Town Trail)** converging toward Kaltag.
+  - **8 Escalating Bosses across the Trail:** **Frostclaw** (Reach 1, 5 HP), **Ironjaw of McGrath** (Reach 2, 6 HP), **Rimefang of Yukon Bluff** (Reach 4, 7 HP), **Glacierfang of North Kaltag** (Reach 5, 7 HP), **Shadowpaw of Innoko** (Reach 6, 7 HP), **Timbermaw of South Kaltag** (Reach 7, 7 HP), **Stormclaw of Koyuk** (Reach 8, 8 HP), and the final boss **Whitefang Titan of the Bering** (Reach 9 Nome Serum Depot, 9 HP).
+- **Complete 9-Reach Campaign (45/45 Playable Checkpoints, Zero WIP Stubs):**
+  - **6 Data-Driven Biomes:** **Snowy Tundra**, **Pine Forest**, **Alpine Pass** (blizzard headwind), **Frozen Yukon** (eastward tailwind iceway), **Ghost Timber** (autumn-dusk twilight with rising embers), and **Bering Sea Ice** (midnight violet polar aurora & coastal gale).
+  - Playable end-to-end from **Anchorage Start** through the **Ophir Fork** (choose Northern Route, Southern Route, or both), converging at **Kaltag**, and sprinting across the Bering coast to deliver the serum to **Nome Serum Depot**!
 - **Procedural Audio & SFX Engine:** Built-in zero-dependency PCM synthesizer (`AudioManager`) with 18 SFX cues, 4 seamless looping ambient/music tracks (Overworld, Trail, Cavern, Boss) with pause ducking, and `F4` / Pause-menu mute persistence.
 - **Hand-Painted 4× HD Visuals:** Multi-pose animated wolf sprites, seamless painted terrain strips over a deterministic `32×32` `TileMapLayer` grid, pit-aligned glacial canyons and timber ravines, subterranean Cave/Den warps, Waystation Candles, 5-minute stage timers, and scoring with local save persistence.
 
@@ -36,7 +36,7 @@ A *Balto*-inspired 2D side-scrolling platformer built in **Godot 4** (GDScript) 
 ## Download & Play (Windows — No Godot Required)
 
 Grab the latest standalone Windows x64 build from [**GitHub Releases**](https://github.com/Etharialle/serenity-wolf-run/releases/latest):
-- Download **`SerenityWolfRun-v0.6.0-win64.exe`** (single self-contained executable—just double-click to play) or **`SerenityWolfRun-v0.6.0-win64.zip`** (includes `CONTROLS.txt`).
+- Download **`SerenityWolfRun-v1.0.0-win64.exe`** (single self-contained executable—just double-click to play) or **`SerenityWolfRun-v1.0.0-win64.zip`** (includes `CONTROLS.txt`).
 - *Note:* Because the binary is an unsigned indie build, Windows SmartScreen may prompt **"More info → Run anyway"** on first launch.
 
 ## Running From Source
@@ -49,7 +49,7 @@ Grab the latest standalone Windows x64 build from [**GitHub Releases**](https://
 - **From Godot Editor:** Open `project.godot` and press `F5`.
 
 ### Run the Headless Test Suite
-The project includes a 224-assertion automated headless test suite covering controls, overworld graph & Ophir Fork convergence validation, atomic save/backup recovery, procedural audio synthesis & mute persistence, power-up state transitions, combat balance, cave warps, Alpine/Yukon wind fairness, swept-BFS stage reachability across all 20 Reach 2–6 stages, boss states, and scene routing:
+The project includes a 271-assertion automated headless test suite covering controls, full 9-Reach overworld graph & Ophir Fork / Kaltag convergence validation, atomic save/backup recovery, procedural audio synthesis & mute persistence, power-up state transitions, combat balance, cave warps, all 6 biomes & wind fairness, swept-BFS stage reachability across all 41 generated Reach 1–9 stages, all 8 bosses, the Nome finale banner, and scene routing:
 
 ```powershell
 godot --headless --path . res://tests/test_runner.tscn

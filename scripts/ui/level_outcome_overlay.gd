@@ -46,20 +46,35 @@ func _on_play_mode_changed(mode: GameRouter.PlayMode) -> void:
 		action_button.disabled = true
 		var secs: float = float(GameRouter.last_clear_time_ms) / 1000.0
 		var hi_tag: String = "  [NEW HIGH SCORE!]" if GameRouter.last_was_new_high_score else ""
-		heading_label.text = "WAYSTATION REACHED!"
-		detail_label.text = (
-			"Time: %.1fs (Left: %ds -> +%d pts)\nEnemies: %d  |  Power-Ups: %d  |  Stage: %d\nTotal Score: %d%s" % [
-				secs,
-				GameRouter.last_remaining_sec,
-				GameRouter.last_time_bonus,
-				GameRouter.stage_enemies_defeated,
-				GameRouter.stage_powerups_gained,
-				GameRouter.last_stage_total_score,
-				GameRouter.total_score,
-				hi_tag,
-			]
-		)
-		action_button.text = "Continue Along Trail (Enter / Space)"
+		var is_nome_finale: bool = str(GameRouter.active_request.get("node_id", "")) == "r9_05_nome_depot"
+		if is_nome_finale:
+			heading_label.text = "SERUM DELIVERED TO NOME!"
+			detail_label.text = (
+				"Home is saved! Serenity conquered all 9 Reaches of the Iditarod Trail!\nTime: %.1fs (Left: %ds -> +%d pts)  |  Stage: %d\nFinal Run Score: %d%s" % [
+					secs,
+					GameRouter.last_remaining_sec,
+					GameRouter.last_time_bonus,
+					GameRouter.last_stage_total_score,
+					GameRouter.total_score,
+					hi_tag,
+				]
+			)
+			action_button.text = "Return to Trail Map as Hero (Enter / Space)"
+		else:
+			heading_label.text = "WAYSTATION REACHED!"
+			detail_label.text = (
+				"Time: %.1fs (Left: %ds -> +%d pts)\nEnemies: %d  |  Power-Ups: %d  |  Stage: %d\nTotal Score: %d%s" % [
+					secs,
+					GameRouter.last_remaining_sec,
+					GameRouter.last_time_bonus,
+					GameRouter.stage_enemies_defeated,
+					GameRouter.stage_powerups_gained,
+					GameRouter.last_stage_total_score,
+					GameRouter.total_score,
+					hi_tag,
+				]
+			)
+			action_button.text = "Continue Along Trail (Enter / Space)"
 	elif mode == GameRouter.PlayMode.GAME_OVER:
 		visible = true
 		_accept_lockout = 0.35

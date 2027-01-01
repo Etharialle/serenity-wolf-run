@@ -104,7 +104,14 @@ func _draw() -> void:
 	if _tundra_tex != null:
 		var is_alpine: bool = (biome_id == "alpine_pass")
 		var is_yukon: bool = (biome_id == "yukon_river")
-		var sky_tint: Color = Color(0.74, 0.80, 0.96, 1.0) if is_alpine else (Color(0.84, 0.98, 0.96, 1.0) if is_yukon else Color.WHITE)
+		var is_bering: bool = (biome_id == "bering_coast")
+		var sky_tint: Color = Color.WHITE
+		if is_alpine:
+			sky_tint = Color(0.74, 0.80, 0.96, 1.0)
+		elif is_yukon:
+			sky_tint = Color(0.84, 0.98, 0.96, 1.0)
+		elif is_bering:
+			sky_tint = Color(0.60, 0.64, 0.86, 1.0)
 		_draw_scrolling_panorama(_tundra_tex, w, h, 0.22, sky_tint)
 		# Animated Aurora Borealis shimmer veil gliding gently with camera parallax
 		var ribbon_a: PackedVector2Array = PackedVector2Array()
@@ -124,7 +131,13 @@ func _draw() -> void:
 				ribbon_b[i],
 			])
 			var pulse: float = 0.045 + 0.035 * sin(_time * 1.2 + float(i) * 0.42)
-			var aurora_col: Color = Color(0.56, 0.78, 1.0, pulse * 1.1) if is_alpine else (Color(0.28, 1.0, 0.74, pulse * 1.35) if is_yukon else Color(0.38, 0.98, 0.80, pulse))
+			var aurora_col: Color = Color(0.38, 0.98, 0.80, pulse)
+			if is_alpine:
+				aurora_col = Color(0.56, 0.78, 1.0, pulse * 1.1)
+			elif is_yukon:
+				aurora_col = Color(0.28, 1.0, 0.74, pulse * 1.35)
+			elif is_bering:
+				aurora_col = Color(0.84, 0.56, 1.0, pulse * 1.45)
 			draw_colored_polygon(quad, aurora_col)
 		# Soft twinkling stars scrolling slowly
 		for s: int in range(16):

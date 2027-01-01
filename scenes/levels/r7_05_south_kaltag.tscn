@@ -1,0 +1,58 @@
+[gd_scene format=4]
+
+[ext_resource type="TileSet" path="res://data/biomes/pine_tileset.tres" id="1_datxc"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/powerup_pickup.tscn" id="2_3atwn"]
+[ext_resource type="Script" path="res://scripts/gameplay/powerup_pickup.gd" id="3_28m4l"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/boss_polar_bear.tscn" id="4_os6bv"]
+[ext_resource type="Script" path="res://scripts/gameplay/boss_polar_bear.gd" id="5_24tbi"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/goal_cairn.tscn" id="6_ejh16"]
+[ext_resource type="Script" path="res://scripts/gameplay/goal_cairn.gd" id="7_2lrop"]
+
+[node name="R7_05_South_Kaltag" type="Node2D" unique_id=1129808480]
+
+[node name="Terrain" type="TileMapLayer" parent="." unique_id=1476818372]
+tile_map_data = PackedByteArray("AAAKAAgAAAAEAAAAAAALAAgAAAAEAAAAAAAMAAgAAAAEAAAAAAANAAgAAAAEAAAAAAAOAAgAAAAEAAAAAAAPAAgAAAAEAAAAAAAQAAgAAAAEAAAAAAARAAgAAAAEAAAAAAAEAAoAAAAEAAAAAAAFAAoAAAAEAAAAAAAGAAoAAAAEAAAAAAAHAAoAAAAEAAAAAAAUAAoAAAAEAAAAAAAVAAoAAAAEAAAAAAAWAAoAAAAEAAAAAAAXAAoAAAAEAAAAAAAAAAwAAAAAAAAAAAABAAwAAAAAAAAAAAACAAwAAAAAAAAAAAADAAwAAAAAAAAAAAAEAAwAAAAAAAAAAAAFAAwAAAADAAAAAAAGAAwAAAADAAAAAAAHAAwAAAADAAAAAAAIAAwAAAADAAAAAAAJAAwAAAAAAAAAAAAKAAwAAAAAAAAAAAALAAwAAAAAAAAAAAAMAAwAAAAAAAAAAAANAAwAAAAAAAAAAAAOAAwAAAAAAAAAAAAPAAwAAAADAAAAAAAQAAwAAAADAAAAAAARAAwAAAADAAAAAAASAAwAAAADAAAAAAATAAwAAAAAAAAAAAAUAAwAAAAAAAAAAAAVAAwAAAAAAAAAAAAWAAwAAAAAAAAAAAAXAAwAAAAAAAAAAAAYAAwAAAAAAAAAAAAZAAwAAAAAAAAAAAAaAAwAAAAAAAAAAAAbAAwAAAAAAAAAAAAAAA0AAAABAAAAAAABAA0AAAABAAAAAAACAA0AAAABAAAAAAADAA0AAAABAAAAAAAEAA0AAAABAAAAAAAFAA0AAAABAAAAAAAGAA0AAAABAAAAAAAHAA0AAAABAAAAAAAIAA0AAAABAAAAAAAJAA0AAAABAAAAAAAKAA0AAAABAAAAAAALAA0AAAABAAAAAAAMAA0AAAABAAAAAAANAA0AAAABAAAAAAAOAA0AAAABAAAAAAAPAA0AAAABAAAAAAAQAA0AAAABAAAAAAARAA0AAAABAAAAAAASAA0AAAABAAAAAAATAA0AAAABAAAAAAAUAA0AAAABAAAAAAAVAA0AAAABAAAAAAAWAA0AAAABAAAAAAAXAA0AAAABAAAAAAAYAA0AAAABAAAAAAAZAA0AAAABAAAAAAAaAA0AAAABAAAAAAAbAA0AAAABAAAAAAA=")
+tile_set = ExtResource("1_datxc")
+
+[node name="PowerupPickup_1" type="Area2D" parent="." unique_id=1484627306 instance=ExtResource("2_3atwn")]
+position = Vector2(432, 256)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_28m4l")
+kind = 2
+
+[node name="PowerupPickup_2" type="Area2D" parent="." unique_id=343199571 instance=ExtResource("2_3atwn")]
+position = Vector2(176, 320)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_28m4l")
+
+[node name="PowerupPickup_3" type="Area2D" parent="." unique_id=1933018365 instance=ExtResource("2_3atwn")]
+position = Vector2(720, 320)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_28m4l")
+kind = 1
+
+[node name="WolfSpawn" type="Marker2D" parent="." unique_id=107128470]
+position = Vector2(80, 384)
+
+[node name="BossPolarBear_1" type="CharacterBody2D" parent="." unique_id=2140350951 instance=ExtResource("4_os6bv")]
+position = Vector2(528, 384)
+collision_layer = 8
+script = ExtResource("5_24tbi")
+boss_name = "TIMBERMAW OF SOUTH KALTAG"
+max_hp = 7
+patrol_speed = 94.0
+charge_speed = 325.0
+patrol_cycle = 1.52
+telegraph_duration = 0.45
+charge_max_duration = 2.9
+stunned_duration = 1.28
+body_tint = Color(0.96, 0.8, 0.76, 1)
+
+[node name="GoalCairn" type="Area2D" parent="." unique_id=1637484944 instance=ExtResource("6_ejh16")]
+position = Vector2(816, 384)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("7_2lrop")

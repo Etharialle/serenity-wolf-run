@@ -10,7 +10,7 @@ func _ready() -> void:
 
 
 func _run_all() -> void:
-	print("=== serenity-wolf-run V0.6 Headless Test Suite ===")
+	print("=== serenity-wolf-run V1.0 Full 9-Reach Headless Test Suite ===")
 	_test_input_map_keycodes()
 	_test_catalog_validation()
 	_test_save_manager_and_unlocks()
@@ -106,19 +106,25 @@ func _test_save_manager_and_unlocks() -> void:
 	var r2: Dictionary = GameCatalog.get_reach("r2_alaska_range")
 	var r3: Dictionary = GameCatalog.get_reach("r3_ophir_fork")
 	var r4: Dictionary = GameCatalog.get_reach("r4_north_highlands")
+	var r5: Dictionary = GameCatalog.get_reach("r5_north_yukon")
 	var r6: Dictionary = GameCatalog.get_reach("r6_south_ghost")
+	var r7: Dictionary = GameCatalog.get_reach("r7_south_yukon")
 	var r8: Dictionary = GameCatalog.get_reach("r8_norton_sound")
+	var r9: Dictionary = GameCatalog.get_reach("r9_bering_sprint")
 
 	var empty_cleared: Array[String] = []
 	var u0: Dictionary = SaveManager.compute_unlocked_nodes(r1, empty_cleared)
-	_assert(u0.has("r1_01_anchorage") and not u0.has("r1_03_knik") and not u0.has("r1_05_frostclaw_den"), "Derived unlocks: only Anchorage Start unlocked initially")
+	_assert(u0.has("r1_01_anchorage") and not u0.has("r1_02_eagle_river") and not u0.has("r1_05_frostclaw_den"), "Derived unlocks: only Anchorage Start unlocked initially")
 	_assert(not SaveManager.is_reach_unlocked(r2, empty_cleared) and not SaveManager.is_reach_unlocked(r8, empty_cleared), "Reaches 2-9 locked until Reach 1 Boss is cleared")
 
 	var c1: Array[String] = ["r1_01_anchorage"]
 	var u1: Dictionary = SaveManager.compute_unlocked_nodes(r1, c1)
-	_assert(u1.has("r1_03_knik") and not u1.has("r1_04_skwentna"), "Derived unlocks: clearing Anchorage unlocks Knik Glacier only")
+	_assert(u1.has("r1_02_eagle_river") and not u1.has("r1_03_knik"), "Derived unlocks: clearing Anchorage unlocks Eagle River only")
+	var c1_2: Array[String] = ["r1_01_anchorage", "r1_02_eagle_river"]
+	var u1_2: Dictionary = SaveManager.compute_unlocked_nodes(r1, c1_2)
+	_assert(u1_2.has("r1_03_knik") and not u1_2.has("r1_04_skwentna"), "Derived unlocks: clearing Eagle River unlocks Knik Glacier only")
 
-	var c_boss: Array[String] = ["r1_01_anchorage", "r1_03_knik", "r1_04_skwentna", "r1_05_frostclaw_den"]
+	var c_boss: Array[String] = ["r1_01_anchorage", "r1_02_eagle_river", "r1_03_knik", "r1_04_skwentna", "r1_05_frostclaw_den"]
 	_assert(SaveManager.is_reach_unlocked(r2, c_boss), "Defeating Frostclaw unlocks Reach 2 (Alaska Range & Rainy Pass)")
 	_assert(not SaveManager.is_reach_unlocked(r3, c_boss) and not SaveManager.is_reach_unlocked(r4, c_boss) and not SaveManager.is_reach_unlocked(r6, c_boss), "Reaches 3, 4, and 6 stay locked until Reach 2 and Ophir Fork spurs clear")
 	var u_r2_init: Dictionary = SaveManager.compute_unlocked_nodes(r2, c_boss)
@@ -129,19 +135,30 @@ func _test_save_manager_and_unlocks() -> void:
 	var c_r2_boss: Array[String] = ["r1_05_frostclaw_den", "r2_01_finger_lake", "r2_02_rainy_pass", "r2_03_rohn", "r2_04_nikolai", "r2_05_mcgrath"]
 	_assert(SaveManager.is_reach_unlocked(r3, c_r2_boss), "Defeating Ironjaw at McGrath Iceway unlocks Reach 3 (Ophir Crossroads)")
 
-	# Ophir Fork branching: r3_03_ophir opens BOTH North Spur & South Spur, which unlock Reach 4 & Reach 6 respectively
+	# Ophir Fork branching -> Reaches 4/5 (North) & Reaches 6/7 (South) -> Kaltag OR-Convergence (Reach 8 -> Reach 9)
 	var c_ophir: Array[String] = ["r2_05_mcgrath", "r3_01_takotna", "r3_02_dishna", "r3_03_ophir"]
 	var u_r3_fork: Dictionary = SaveManager.compute_unlocked_nodes(r3, c_ophir)
 	_assert(u_r3_fork.has("r3_04_north_spur") and u_r3_fork.has("r3_05_south_spur") and not u_r3_fork.has("r3_gate_north") and not u_r3_fork.has("r3_gate_south"), "Clearing Ophir Fork unlocks BOTH North and South Trailheads")
 	_assert(SaveManager.is_reach_unlocked(r4, ["r3_04_north_spur"]) and not SaveManager.is_reach_unlocked(r6, ["r3_04_north_spur"]), "Clearing North Trailhead unlocks Reach 4 (North Route) only")
 	_assert(SaveManager.is_reach_unlocked(r6, ["r3_05_south_spur"]) and not SaveManager.is_reach_unlocked(r4, ["r3_05_south_spur"]), "Clearing South Trailhead unlocks Reach 6 (South Route) only")
-	_assert(not SaveManager.is_reach_unlocked(r8, c_r2_boss), "Reach 8 (Kaltag Convergence) stays locked until North OR South route boss clears")
+	_assert(SaveManager.is_reach_unlocked(r5, ["r4_05_bluff_boss"]) and SaveManager.is_reach_unlocked(r7, ["r6_05_innoko_boss"]), "Rimefang unlocks Reach 5 (Middle Yukon) and Shadowpaw unlocks Reach 7 (Lower Yukon)")
+	_assert(not SaveManager.is_reach_unlocked(r8, ["r4_05_bluff_boss"]) and not SaveManager.is_reach_unlocked(r8, ["r6_05_innoko_boss"]), "Reach 8 (Kaltag) stays locked until North Kaltag OR South Kaltag boss clears")
 
-	# OR-unlock convergence at Kaltag: EITHER Rimefang (r4_05_bluff_boss) OR Shadowpaw (r6_05_innoko_boss) unlocks Reach 8!
-	var c_north: Array[String] = ["r4_05_bluff_boss"]
-	var c_south: Array[String] = ["r6_05_innoko_boss"]
-	_assert(SaveManager.is_reach_unlocked(r8, c_north), "Kaltag OR-unlock: Northern Route Boss (Rimefang) unlocks Reach 8 (Norton Sound)")
-	_assert(SaveManager.is_reach_unlocked(r8, c_south), "Kaltag OR-unlock: Southern Route Boss (Shadowpaw) unlocks Reach 8 (Norton Sound)")
+	# OR-unlock convergence at Kaltag: EITHER Glacierfang (r5_05_north_kaltag) OR Timbermaw (r7_05_south_kaltag) unlocks Reach 8!
+	_assert(SaveManager.is_reach_unlocked(r8, ["r5_05_north_kaltag"]), "Kaltag OR-unlock: Northern Route Finish (Glacierfang) unlocks Reach 8 (Norton Sound)")
+	_assert(SaveManager.is_reach_unlocked(r8, ["r7_05_south_kaltag"]), "Kaltag OR-unlock: Southern Route Finish (Timbermaw) unlocks Reach 8 (Norton Sound)")
+	_assert(not SaveManager.is_reach_unlocked(r9, ["r5_05_north_kaltag"]) and SaveManager.is_reach_unlocked(r9, ["r8_05_koyuk"]), "Reach 9 (Bering Sprint — Nome) unlocks after defeating Stormclaw at Koyuk Sea Ice")
+
+	# Confirm ALL 45 checkpoints across all 9 Reaches are playable (zero WIP stubs remaining!)
+	var playable_stage_count: int = 0
+	for rid: String in GameCatalog.world_order:
+		var rd: Dictionary = GameCatalog.get_reach(rid)
+		for nv: Variant in (rd.get("nodes", []) as Array):
+			var nd: Dictionary = nv as Dictionary
+			var nk: String = str(nd.get("kind", ""))
+			if (nk == "level" or nk == "boss") and not bool(nd.get("wip", false)):
+				playable_stage_count += 1
+	_assert(playable_stage_count == 45, "All 45 checkpoints across all 9 Iditarod Reaches are 100% playable (found %d)" % playable_stage_count)
 
 	var test_path: String = "user://test_v02_save.json"
 	_cleanup_user_file(test_path)
@@ -288,8 +305,9 @@ func _test_audio_manager_synthesis_and_mute() -> void:
 	_cleanup_user_file(mute_save_path)
 	SaveManager.load_save(orig_path)
 
-	# Static + BFS layout validation across ALL 20 handcrafted stages in Reaches 2, 3, 4, and 6
+	# Static + swept-BFS layout validation across ALL 41 handcrafted stages in Reaches 1-9
 	var layout_checks: Array = [
+		["r1_02_eagle_river", LevelChunksR9.get_r1_02_eagle_river(), 4],
 		["r2_01_finger_lake", LevelChunksR2.get_r2_01_finger_lake(), 4],
 		["r2_02_rainy_pass", LevelChunksR2.get_r2_02_rainy_pass(), 3],
 		["r2_03_rohn", LevelChunksR2.get_r2_03_rohn(), 3],
@@ -305,11 +323,31 @@ func _test_audio_manager_synthesis_and_mute() -> void:
 		["r4_03_poorman", LevelChunksR4.get_r4_03_poorman(), 3],
 		["r4_04_ruby", LevelChunksR4.get_r4_04_ruby(), 3],
 		["r4_05_bluff_boss", LevelChunksR4.get_r4_05_bluff_boss(), 0],
+		["r5_01_galena", LevelChunksR5.get_r5_01_galena(), 3],
+		["r5_02_bishop", LevelChunksR5.get_r5_02_bishop(), 3],
+		["r5_03_nulato", LevelChunksR5.get_r5_03_nulato(), 3],
+		["r5_04_koyukuk", LevelChunksR5.get_r5_04_koyukuk(), 4],
+		["r5_05_north_kaltag", LevelChunksR5.get_r5_05_north_kaltag_boss(), 0],
 		["r6_01_iditarod", LevelChunksR6.get_r6_01_iditarod(), 4],
 		["r6_02_flat", LevelChunksR6.get_r6_02_flat(), 4],
 		["r6_03_donlin", LevelChunksR6.get_r6_03_donlin(), 3],
 		["r6_04_shageluk", LevelChunksR6.get_r6_04_shageluk(), 4],
 		["r6_05_innoko_boss", LevelChunksR6.get_r6_05_innoko_boss(), 0],
+		["r7_01_anvik", LevelChunksR7.get_r7_01_anvik(), 4],
+		["r7_02_bonasila", LevelChunksR7.get_r7_02_bonasila(), 4],
+		["r7_03_grayling", LevelChunksR7.get_r7_03_grayling(), 4],
+		["r7_04_eagle_island", LevelChunksR7.get_r7_04_eagle_island(), 3],
+		["r7_05_south_kaltag", LevelChunksR7.get_r7_05_south_kaltag_boss(), 0],
+		["r8_01_kaltag", LevelChunksR8.get_r8_01_kaltag(), 4],
+		["r8_02_portage", LevelChunksR8.get_r8_02_portage(), 3],
+		["r8_03_unalakleet", LevelChunksR8.get_r8_03_unalakleet(), 3],
+		["r8_04_shaktoolik", LevelChunksR8.get_r8_04_shaktoolik(), 3],
+		["r8_05_koyuk", LevelChunksR8.get_r8_05_koyuk_boss(), 0],
+		["r9_01_elim", LevelChunksR9.get_r9_01_elim(), 3],
+		["r9_02_golovin", LevelChunksR9.get_r9_02_golovin(), 3],
+		["r9_03_white_mountain", LevelChunksR9.get_r9_03_white_mountain(), 3],
+		["r9_04_safety", LevelChunksR9.get_r9_04_safety(), 3],
+		["r9_05_nome_depot", LevelChunksR9.get_r9_05_nome_boss(), 0],
 	]
 	for entry_v: Variant in layout_checks:
 		var entry: Array = entry_v as Array
@@ -327,15 +365,18 @@ func _test_biome_swap_data() -> void:
 	var alpine: BiomeConfig = ResourceLoader.load("res://data/biomes/alpine_pass.tres") as BiomeConfig
 	var yukon: BiomeConfig = ResourceLoader.load("res://data/biomes/yukon_river.tres") as BiomeConfig
 	var ghost: BiomeConfig = ResourceLoader.load("res://data/biomes/ghost_timber.tres") as BiomeConfig
-	_assert(tundra != null and pine != null and alpine != null and yukon != null and ghost != null, "All 5 BiomeConfig resources (tundra, pine, alpine_pass, yukon_river, ghost_timber) load cleanly")
+	var bering: BiomeConfig = ResourceLoader.load("res://data/biomes/bering_coast.tres") as BiomeConfig
+	_assert(tundra != null and pine != null and alpine != null and yukon != null and ghost != null and bering != null, "All 6 BiomeConfig resources (tundra, pine, alpine_pass, yukon_river, ghost_timber, bering_coast) load cleanly")
 	_assert(tundra.tile_set != null and pine.tile_set != null and tundra.tile_set != pine.tile_set, "Biomes own distinct TileSets")
-	_assert(tundra.clear_color != pine.clear_color and alpine.clear_color != tundra.clear_color and yukon.clear_color != alpine.clear_color and ghost.clear_color != pine.clear_color, "All 5 biomes have distinct sky/ambient clear colors")
+	_assert(tundra.clear_color != pine.clear_color and alpine.clear_color != tundra.clear_color and yukon.clear_color != alpine.clear_color and ghost.clear_color != pine.clear_color and bering.clear_color != alpine.clear_color, "All 6 biomes have distinct sky/ambient clear colors")
 	_assert(tundra.ground_friction_mul < 0.5 and pine.ground_friction_mul > 1.0, "Biomes define distinct ground traction physics")
-	_assert(tundra.particle_preset == "snow" and pine.particle_preset == "pine_needles" and alpine.particle_preset == "blizzard" and yukon.particle_preset == "blizzard" and ghost.particle_preset == "embers", "Biomes configure distinct ambient particle presets")
+	_assert(tundra.particle_preset == "snow" and pine.particle_preset == "pine_needles" and alpine.particle_preset == "blizzard" and yukon.particle_preset == "blizzard" and bering.particle_preset == "blizzard" and ghost.particle_preset == "embers", "Biomes configure distinct ambient particle presets")
 	var ice_friction_cap: float = 0.5 * WolfController.BASE_FRICTION * alpine.slip_ice_friction_mul
 	_assert(alpine.wind_force_x < 0.0 and absf(alpine.wind_force_x) < ice_friction_cap, "Alpine Pass headwind (%.1f) stays strictly below half slip-ice friction (%.1f) for fairness" % [alpine.wind_force_x, ice_friction_cap])
 	var yukon_ice_cap: float = 0.5 * WolfController.BASE_FRICTION * yukon.slip_ice_friction_mul
 	_assert(yukon.wind_force_x > 0.0 and yukon.wind_force_x < yukon_ice_cap, "Yukon River tailwind (%.1f) stays strictly below half slip-ice friction (%.1f) for control" % [yukon.wind_force_x, yukon_ice_cap])
+	var bering_ice_cap: float = 0.5 * WolfController.BASE_FRICTION * bering.slip_ice_friction_mul
+	_assert(bering.wind_force_x < 0.0 and absf(bering.wind_force_x) < bering_ice_cap, "Bering Sea Ice gale (%.1f) stays strictly below half slip-ice friction (%.1f) for fairness" % [bering.wind_force_x, bering_ice_cap])
 
 	var src: TileSetAtlasSource = tundra.tile_set.get_source(0) as TileSetAtlasSource
 	_assert(src != null, "Tundra TileSet has atlas source 0")
@@ -819,6 +860,60 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	var shadowpaw: BossPolarBear = h6_boss.level_mount.get_child(0).get_node_or_null("BossPolarBear_1") as BossPolarBear if h6_boss != null else null
 	_assert(ok_r6_boss and shadowpaw != null and shadowpaw.boss_name == "SHADOWPAW OF INNOKO" and shadowpaw.max_hp == 7 and shadowpaw.charge_speed * shadowpaw.charge_max_duration >= 844.0, "Reach 6 Boss mounts Shadowpaw (7 HP, wall-to-wall charge)")
 
+	# Reach 1 Eagle River + Reaches 5, 7, 8, and 9 (All remaining 21 stages + 4 bosses + Nome Finale!)
+	var ok_eagle: bool = GameRouter.start_level("r1_susitna", "r1_02_eagle_river")
+	await get_tree().process_frame
+	_assert(ok_eagle and active_container.get_child_count() == 1, "Reach 1 Stage 2 (Eagle River) mounts cleanly")
+
+	for r5_id: String in ["r5_01_galena", "r5_02_bishop", "r5_03_nulato", "r5_04_koyukuk"]:
+		var ok_r5: bool = GameRouter.start_level("r5_north_yukon", r5_id)
+		await get_tree().process_frame
+		_assert(ok_r5 and active_container.get_child_count() == 1, "Reach 5 stage mounts cleanly: %s" % r5_id)
+	var ok_r5_b: bool = GameRouter.start_level("r5_north_yukon", "r5_05_north_kaltag")
+	await get_tree().process_frame
+	var h5_b: LevelHost = active_container.get_child(0) as LevelHost
+	var glacierfang: BossPolarBear = h5_b.level_mount.get_child(0).get_node_or_null("BossPolarBear_1") as BossPolarBear if h5_b != null else null
+	_assert(ok_r5_b and glacierfang != null and glacierfang.boss_name == "GLACIERFANG OF NORTH KALTAG" and glacierfang.max_hp == 7 and glacierfang.charge_speed * glacierfang.charge_max_duration >= 844.0, "Reach 5 Boss mounts Glacierfang (7 HP, wall-to-wall charge)")
+
+	for r7_id: String in ["r7_01_anvik", "r7_02_bonasila", "r7_03_grayling", "r7_04_eagle_island"]:
+		var ok_r7: bool = GameRouter.start_level("r7_south_yukon", r7_id)
+		await get_tree().process_frame
+		_assert(ok_r7 and active_container.get_child_count() == 1, "Reach 7 stage mounts cleanly: %s" % r7_id)
+	var ok_r7_b: bool = GameRouter.start_level("r7_south_yukon", "r7_05_south_kaltag")
+	await get_tree().process_frame
+	var h7_b: LevelHost = active_container.get_child(0) as LevelHost
+	var timbermaw: BossPolarBear = h7_b.level_mount.get_child(0).get_node_or_null("BossPolarBear_1") as BossPolarBear if h7_b != null else null
+	_assert(ok_r7_b and timbermaw != null and timbermaw.boss_name == "TIMBERMAW OF SOUTH KALTAG" and timbermaw.max_hp == 7 and timbermaw.charge_speed * timbermaw.charge_max_duration >= 844.0, "Reach 7 Boss mounts Timbermaw (7 HP, wall-to-wall charge)")
+
+	for r8_id: String in ["r8_01_kaltag", "r8_02_portage", "r8_03_unalakleet", "r8_04_shaktoolik"]:
+		var ok_r8: bool = GameRouter.start_level("r8_norton_sound", r8_id)
+		await get_tree().process_frame
+		var h8: LevelHost = active_container.get_child(0) as LevelHost
+		if r8_id == "r8_03_unalakleet":
+			_assert(ok_r8 and h8 != null and h8.active_biome.id == "bering_coast" and h8.wolf.wind_enabled, "Unalakleet mounts bering_coast biome with coastal gale active")
+		else:
+			_assert(ok_r8 and h8 != null, "Reach 8 stage mounts cleanly: %s" % r8_id)
+	var ok_r8_b: bool = GameRouter.start_level("r8_norton_sound", "r8_05_koyuk")
+	await get_tree().process_frame
+	var h8_b: LevelHost = active_container.get_child(0) as LevelHost
+	var stormclaw: BossPolarBear = h8_b.level_mount.get_child(0).get_node_or_null("BossPolarBear_1") as BossPolarBear if h8_b != null else null
+	_assert(ok_r8_b and stormclaw != null and stormclaw.boss_name == "STORMCLAW OF KOYUK" and stormclaw.max_hp == 8 and stormclaw.charge_speed * stormclaw.charge_max_duration >= 844.0 and not h8_b.wolf.wind_enabled, "Reach 8 Boss mounts Stormclaw (8 HP, wall-to-wall charge, wind disabled)")
+
+	for r9_id: String in ["r9_01_elim", "r9_02_golovin", "r9_03_white_mountain", "r9_04_safety"]:
+		var ok_r9: bool = GameRouter.start_level("r9_bering_sprint", r9_id)
+		await get_tree().process_frame
+		_assert(ok_r9 and active_container.get_child_count() == 1, "Reach 9 stage mounts cleanly: %s" % r9_id)
+	var ok_nome: bool = GameRouter.start_level("r9_bering_sprint", "r9_05_nome_depot")
+	await get_tree().process_frame
+	var h_nome: LevelHost = active_container.get_child(0) as LevelHost
+	var whitefang: BossPolarBear = h_nome.level_mount.get_child(0).get_node_or_null("BossPolarBear_1") as BossPolarBear if h_nome != null else null
+	_assert(ok_nome and whitefang != null and whitefang.boss_name == "WHITEFANG TITAN OF THE BERING" and whitefang.max_hp == 9 and whitefang.charge_speed * whitefang.charge_max_duration >= 844.0 and not h_nome.wolf.wind_enabled, "Reach 9 Finale mounts Whitefang Titan (9 HP, wall-to-wall charge, wind disabled)")
+	GameRouter.complete_level(95000, 205)
+	var outcome_heading: Label = h_nome.outcome_overlay.get_node("Center/Panel/VBox/HeadingLabel") as Label
+	_assert(outcome_heading != null and outcome_heading.text == "SERUM DELIVERED TO NOME!", "Clearing Nome Serum Depot displays campaign finale victory banner")
+	GameRouter.go_to_overworld()
+	await get_tree().process_frame
+
 	# Boss Arena (Frostclaw's Den) verification: locked candle -> stomp safely -> defeat Frostclaw -> +2500 pts & candle unlocks!
 	GameRouter.reset_run_stats()
 	var started_boss: bool = GameRouter.start_level("r1_susitna", "r1_05_frostclaw_den")
@@ -902,13 +997,11 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	_assert(GameRouter.last_time_bonus == 2200 and GameRouter.last_stage_total_score == 2800, "Stage clear tallies powerups (500) + enemy (100) + 220s time bonus (2200) = 2800")
 	_assert(get_tree().paused and SaveManager.is_node_cleared("r1_01_anchorage"), "Completing Anchorage commits clear to SaveManager")
 	_assert(SaveManager.get_best_score("r1_01_anchorage") == 2800, "Completing Anchorage persists stage best_score")
-	_assert(SaveManager.is_node_unlocked("r1_susitna", "r1_03_knik"), "Completing Anchorage unlocks Knik Glacier")
+	_assert(SaveManager.is_node_unlocked("r1_susitna", "r1_02_eagle_river"), "Completing Anchorage unlocks Eagle River")
 
 	GameRouter.go_to_overworld()
 	await get_tree().process_frame
 	_assert(not get_tree().paused and active_container.get_child_count() == 1, "Returning to Overworld unpauses cleanly")
-	var wip_start: bool = GameRouter.start_level("r1_susitna", "r1_02_eagle_river")
-	_assert(not wip_start and GameRouter.app_state == GameRouter.AppState.OVERWORLD, "Surveyed WIP checkpoint shows notice and stays safely on Overworld")
 	var bad_start: bool = GameRouter.start_level("r1_susitna", "does_not_exist")
 	await get_tree().process_frame
 	_assert(not bad_start and GameRouter.app_state == GameRouter.AppState.OVERWORLD, "Invalid level falls back gracefully to Overworld")

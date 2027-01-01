@@ -139,6 +139,8 @@ func _draw() -> void:
 		base_tint = Color(0.86, 0.90, 0.98, 1.0)
 	elif _biome_id == "yukon_river":
 		base_tint = Color(0.88, 0.98, 1.0, 1.0)
+	elif _biome_id == "bering_coast":
+		base_tint = Color(0.80, 0.86, 0.98, 1.0)
 	elif _biome_id == "ghost_timber":
 		base_tint = Color(0.95, 0.84, 0.78, 1.0)
 	var is_pine: bool = (_biome_id == "pine_forest_stub" or _biome_id == "ghost_timber")

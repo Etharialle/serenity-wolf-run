@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="BiomeConfig" format=3]
+
+[ext_resource type="Script" path="res://data/biomes/parallax_layer_config.gd" id="1_lrd8y"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tundra_peaks.png" id="2_qt8fc"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tundra_drifts.png" id="3_tr863"]
+[ext_resource type="Script" path="res://data/biomes/biome_config.gd" id="4_qbe7y"]
+[ext_resource type="TileSet" path="res://data/biomes/tundra_tileset.tres" id="5_mbgad"]
+
+[sub_resource type="Resource" id="Resource_mxuyw"]
+script = ExtResource("1_lrd8y")
+texture = ExtResource("2_qt8fc")
+scroll_scale = Vector2(0.18, 0.04)
+tint = Color(0.62, 0.68, 0.9, 1)
+
+[sub_resource type="Resource" id="Resource_h684c"]
+script = ExtResource("1_lrd8y")
+texture = ExtResource("3_tr863")
+scroll_scale = Vector2(0.42, 0.08)
+tint = Color(0.74, 0.8, 0.96, 1)
+
+[resource]
+script = ExtResource("4_qbe7y")
+id = "bering_coast"
+display_name = "Bering Sea Ice"
+tile_set = ExtResource("5_mbgad")
+clear_color = Color(0.18, 0.24, 0.42, 1)
+parallax_layers = Array[ExtResource("1_lrd8y")]([SubResource("Resource_mxuyw"), SubResource("Resource_h684c")])
+particle_preset = "blizzard"
+ground_accel_mul = 0.84
+ground_friction_mul = 0.44
+air_drag_mul = 0.84
+dig_in_decel_mul = 3.9
+pounce_impulse_mul = 1.04
+wind_force_x = -62.0
+slip_ice_friction_mul = 0.22
+deep_snow_speed_mul = 0.56
+hazard_knockback = 275.0

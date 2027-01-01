@@ -24,6 +24,7 @@ var run_phase: float = 0.0
 var speed_ratio: float = 0.0
 var sonic_flash_timer: float = 0.0
 var air_hop_puff_timer: float = 0.0
+var hurt_flash_timer: float = 0.0
 
 var _tex_idle: Texture2D = null
 var _tex_run: Array[Texture2D] = []
@@ -168,7 +169,11 @@ func _draw_hd_anime_wolf(active_tex: Texture2D) -> void:
 	var draw_w: float = tex_size.x * WORLD_UNITS_PER_PX * scale_adj
 	var draw_h: float = tex_size.y * WORLD_UNITS_PER_PX * scale_adj
 	var dest_rect: Rect2 = Rect2(Vector2(-draw_w * 0.48, -draw_h + 1.2), Vector2(draw_w, draw_h))
-	draw_texture_rect(active_tex, dest_rect, false, tint)
+	var draw_tint: Color = tint
+	if hurt_flash_timer > 0.0:
+		var hf: float = clampf(hurt_flash_timer / 0.16, 0.0, 1.0)
+		draw_tint = tint.lerp(Color(1.45, 0.48, 0.42, 1.0), hf)
+	draw_texture_rect(active_tex, dest_rect, false, draw_tint)
 
 	# Frostwave crystalline shimmer accent
 	if wolf_form == GameRouter.WolfForm.FROSTWAVE:
@@ -176,6 +181,13 @@ func _draw_hd_anime_wolf(active_tex: Texture2D) -> void:
 		draw_circle(Vector2(draw_w * 0.28, -draw_h * 0.68), 2.4, Color(0.65, 0.98, 1.0, 0.52))
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# Instant frame-0 impact starburst ring on damage downgrade
+	if hurt_flash_timer > 0.0:
+		var hf2: float = clampf(hurt_flash_timer / 0.16, 0.0, 1.0)
+		var ring_r: float = 12.0 + (1.0 - hf2) * 18.0
+		draw_arc(Vector2(0.0, -14.0), ring_r, 0.0, TAU, 20, Color(1.0, 0.92, 0.85, 0.92 * hf2), 3.0, true)
+		draw_arc(Vector2(0.0, -14.0), ring_r * 0.72, 0.0, TAU, 16, Color(1.0, 0.32, 0.24, 0.88 * hf2), 2.2, true)
 
 	# Dig-In powdery snow kick spray in front of braced front paws
 	if is_digging_in and is_grounded:

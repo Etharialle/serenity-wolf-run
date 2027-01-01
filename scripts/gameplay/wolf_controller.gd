@@ -58,6 +58,7 @@ var landing_bound_timer: float = 0.0
 var pounce_cooldown_timer: float = 0.0
 var dig_in_prime_timer: float = 0.0
 var invuln_timer: float = 0.0
+var hurt_flash_timer: float = 0.0
 
 var air_hops_left: int = 0
 var air_hop_used_count: int = 0
@@ -356,6 +357,7 @@ func _tick_timers(delta: float) -> void:
 	pounce_cooldown_timer = maxf(0.0, pounce_cooldown_timer - delta)
 	dig_in_prime_timer = maxf(0.0, dig_in_prime_timer - delta)
 	invuln_timer = maxf(0.0, invuln_timer - delta)
+	hurt_flash_timer = maxf(0.0, hurt_flash_timer - delta)
 	air_hop_cooldown_timer = maxf(0.0, air_hop_cooldown_timer - delta)
 	air_hop_puff_timer = maxf(0.0, air_hop_puff_timer - delta)
 	attack_buffer_timer = maxf(0.0, attack_buffer_timer - delta)
@@ -423,9 +425,12 @@ func _update_visuals(delta: float) -> void:
 	visual.speed_ratio = speed_ratio
 	visual.sonic_flash_timer = sonic_flash_timer
 	visual.air_hop_puff_timer = air_hop_puff_timer
+	visual.hurt_flash_timer = hurt_flash_timer
 
-	# Invulnerability blink
-	if invuln_timer > 0.0:
+	# Keep sprite visible during the instant impact flash, then enter i-frame blink
+	if hurt_flash_timer > 0.0:
+		visual.visible = true
+	elif invuln_timer > 0.0:
 		visual.visible = (int(floorf(invuln_timer * 18.0)) % 2) == 0
 	else:
 		visual.visible = true
@@ -451,6 +456,7 @@ func hit_hazard(source_x: float) -> void:
 	_sync_visual_form()
 	if outcome == "downgraded":
 		invuln_timer = INVULN_DURATION
+		hurt_flash_timer = 0.16
 		var knock_dir: float = -1.0 if global_position.x < source_x else 1.0
 		var knock_mag: float = biome.hazard_knockback if biome != null else 260.0
 		velocity = Vector2(knock_dir * knock_mag * 0.85, -220.0)
@@ -460,6 +466,11 @@ func hit_hazard(source_x: float) -> void:
 		is_pouncing = false
 		is_air_hopping = false
 		_can_jump_cut = false
+		_squash = Vector2(0.80, 1.24)
+		if visual != null:
+			visual.visible = true
+			visual.hurt_flash_timer = hurt_flash_timer
+			visual.queue_redraw()
 		hazard_downgraded.emit(GameRouter.wolf_form)
 	elif outcome == "life_lost":
 		_controls_locked = true

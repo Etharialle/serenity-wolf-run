@@ -688,6 +688,20 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	_assert(bear.is_defeated() and boss_candle.visible and not host_boss.boss_bar_panel.visible, "Defeating Frostclaw hides Boss bar and unlocks Waystation Candle")
 	_assert(GameRouter.total_score >= score_before_boss + GameRouter.POINTS_BOSS, "Defeating Frostclaw awards boss score bonus")
 
+	# Instant downgrade flash + instant life-loss restart (zero frozen-statue lag)
+	GameRouter.reset_run_stats()
+	GameRouter.start_level("r1_susitna", "r1_01_anchorage")
+	await get_tree().process_frame
+	var hit_host: LevelHost = active_container.get_child(0) as LevelHost
+	hit_host.wolf.collect_powerup(GameRouter.PowerupKind.GROW)
+	hit_host.wolf.hit_hazard(hit_host.wolf.global_position.x + 20.0)
+	_assert(hit_host.wolf.hurt_flash_timer > 0.0 and hit_host.wolf.visual.visible, "Downgrade triggers instant frame-0 impact flash with visible sprite")
+	hit_host.wolf.invuln_timer = 0.0
+	var host_before_life_loss: Node = active_container.get_child(0)
+	hit_host.wolf.hit_hazard(hit_host.wolf.global_position.x + 20.0)
+	await get_tree().process_frame
+	_assert(GameRouter.lives == 2 and active_container.get_child(0) != host_before_life_loss, "Life-loss hit restarts level immediately on next frame without freeze lag")
+
 	# Anti-farming score rollback check on restart_level() & mid-stage abort to Overworld
 	GameRouter.reset_run_stats()
 	GameRouter.start_level("r1_susitna", "r1_01_anchorage")

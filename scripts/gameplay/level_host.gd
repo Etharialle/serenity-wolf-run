@@ -463,8 +463,9 @@ func _on_wolf_life_lost() -> void:
 	if _restarting_life:
 		return
 	_restarting_life = true
-	# process_always = false ensures pausing freezes this restart timer cleanly (no soft-lock!)
-	var timer: SceneTreeTimer = get_tree().create_timer(0.35, false)
-	await timer.timeout
+	_restart_after_life_lost.call_deferred()
+
+
+func _restart_after_life_lost() -> void:
 	if is_inside_tree() and GameRouter.app_state == GameRouter.AppState.PLAYING and GameRouter.play_mode == GameRouter.PlayMode.ACTIVE:
 		GameRouter.restart_level()

@@ -4,6 +4,7 @@ extends CharacterBody2D
 const PATROL_SPEED: float = 58.0
 const GRAVITY: float = 980.0
 const MAX_FALL_SPEED: float = 500.0
+const MITE_TEX_PATH: String = "res://assets/sprites/actors_hd/snow_mite_hd.png"
 
 @onready var contact_area: Area2D = $ContactArea
 
@@ -11,6 +12,8 @@ var move_dir: int = -1
 var kill_y: float = 1200.0
 var _defeated: bool = false
 var _anim_phase: float = 0.0
+var _mite_tex: Texture2D = null
+var _tex_checked: bool = false
 
 
 func _ready() -> void:
@@ -108,35 +111,25 @@ func _defeat(award_points: bool = false, bonus: int = 0) -> void:
 	queue_free()
 
 
+func _ensure_texture() -> void:
+	if _tex_checked:
+		return
+	_tex_checked = true
+	if ResourceLoader.exists(MITE_TEX_PATH):
+		_mite_tex = ResourceLoader.load(MITE_TEX_PATH) as Texture2D
+
+
 func _draw() -> void:
+	_ensure_texture()
 	var d: float = float(move_dir)
+	if _mite_tex != null:
+		draw_set_transform(Vector2(0.0, 0.0), 0.0, Vector2(1.15, 0.25))
+		draw_circle(Vector2.ZERO, 12.0, Color(0.05, 0.08, 0.14, 0.36))
+		var bob: float = -absf(sin(_anim_phase)) * 1.8
+		var tilt: float = sin(_anim_phase) * 0.07 * d
+		draw_set_transform(Vector2(0.0, bob), tilt, Vector2(d, 1.0))
+		draw_texture_rect(_mite_tex, Rect2(Vector2(-15.5, -26.0), Vector2(31.0, 27.0)), false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(d, 1.0))
-	var scuttle: float = sin(_anim_phase) * 2.5
-
-	# Scuttling legs
-	draw_line(Vector2(-7.0, -4.0), Vector2(-9.0 - scuttle, 0.0), Color(0.14, 0.16, 0.22, 1.0), 2.2)
-	draw_line(Vector2(0.0, -4.0), Vector2(0.0 + scuttle, 0.0), Color(0.14, 0.16, 0.22, 1.0), 2.2)
-	draw_line(Vector2(7.0, -4.0), Vector2(9.0 - scuttle, 0.0), Color(0.14, 0.16, 0.22, 1.0), 2.2)
-
-	# Dark slate beetle carapace (high contrast against snow and pine)
-	var body_pts: PackedVector2Array = PackedVector2Array([
-		Vector2(-12.0, -4.0),
-		Vector2(-10.0, -14.0),
-		Vector2(0.0, -17.0),
-		Vector2(10.0, -13.0),
-		Vector2(12.0, -4.0),
-	])
-	draw_colored_polygon(body_pts, Color(0.18, 0.21, 0.29, 1.0))
-
-	# Frost dorsal spines
-	for sx: float in [-5.0, 1.0, 6.0]:
-		var spine: PackedVector2Array = PackedVector2Array([
-			Vector2(sx - 2.0, -14.0),
-			Vector2(sx, -20.0),
-			Vector2(sx + 2.0, -14.0),
-		])
-		draw_colored_polygon(spine, Color(0.62, 0.88, 1.0, 1.0))
-
-	# Glowing hostile red-orange eye
-	draw_circle(Vector2(7.5, -9.5), 2.4, Color(1.0, 0.32, 0.14, 1.0))
-	draw_circle(Vector2(8.2, -10.0), 0.9, Color(1.0, 0.92, 0.65, 1.0))
+	draw_circle(Vector2(0.0, -10.0), 10.0, Color(0.18, 0.21, 0.29, 1.0))

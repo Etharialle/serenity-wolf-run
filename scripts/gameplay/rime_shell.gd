@@ -13,6 +13,8 @@ const GRAVITY: float = 980.0
 const MAX_FALL_SPEED: float = 520.0
 const STOMP_GRACE_DURATION: float = 0.16
 const KICK_GRACE_DURATION: float = 0.22
+const WALK_TEX_PATH: String = "res://assets/sprites/actors_hd/rime_shell_walk_hd.png"
+const SHELL_TEX_PATH: String = "res://assets/sprites/actors_hd/rime_shell_shell_hd.png"
 
 @onready var contact_area: Area2D = $ContactArea
 
@@ -22,6 +24,9 @@ var kick_grace_timer: float = 0.0
 var kill_y: float = 1200.0
 var _defeated: bool = false
 var _anim_phase: float = 0.0
+var _walk_tex: Texture2D = null
+var _shell_tex: Texture2D = null
+var _tex_checked: bool = false
 
 
 func _ready() -> void:
@@ -183,34 +188,35 @@ func _defeat(award_points: bool = false, bonus: int = 0) -> void:
 	queue_free()
 
 
+func _ensure_textures() -> void:
+	if _tex_checked:
+		return
+	_tex_checked = true
+	if ResourceLoader.exists(WALK_TEX_PATH):
+		_walk_tex = ResourceLoader.load(WALK_TEX_PATH) as Texture2D
+	if ResourceLoader.exists(SHELL_TEX_PATH):
+		_shell_tex = ResourceLoader.load(SHELL_TEX_PATH) as Texture2D
+
+
 func _draw() -> void:
+	_ensure_textures()
 	var d: float = float(move_dir)
+	var tex: Texture2D = _walk_tex if state == State.WALKING else _shell_tex
+	if tex != null:
+		draw_set_transform(Vector2(0.0, 0.0), 0.0, Vector2(1.25, 0.25))
+		draw_circle(Vector2.ZERO, 12.5, Color(0.05, 0.08, 0.14, 0.36))
+		var bob: float = -absf(sin(_anim_phase)) * 1.6 if state == State.WALKING else 0.0
+		var tilt: float = sin(_anim_phase) * 0.06 * d if state == State.WALKING else (sin(_anim_phase * 1.5) * 0.05 if state == State.SHELL_SLIDING else 0.0)
+		draw_set_transform(Vector2(0.0, bob), tilt, Vector2(d, 1.0))
+		if state == State.WALKING:
+			draw_texture_rect(tex, Rect2(Vector2(-16.0, -27.5), Vector2(32.0, 28.0)), false)
+		else:
+			var tint: Color = Color(1.08, 1.12, 1.15, 1.0) if state == State.SHELL_SLIDING else Color.WHITE
+			draw_texture_rect(tex, Rect2(Vector2(-15.0, -22.5), Vector2(30.0, 23.0)), false, tint)
+			if state == State.SHELL_SLIDING:
+				draw_line(Vector2(-24.0, -14.0), Vector2(-13.0, -14.0), Color(0.75, 0.96, 1.0, 0.72), 1.8, true)
+				draw_line(Vector2(-21.0, -7.0), Vector2(-12.0, -7.0), Color(0.85, 0.98, 1.0, 0.62), 1.4, true)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(d, 1.0))
-
-	if state == State.WALKING:
-		var leg_swing: float = sin(_anim_phase) * 2.5
-		# Feet
-		draw_rect(Rect2(Vector2(-8.0 - leg_swing, -4.0), Vector2(5.0, 4.0)), Color(0.22, 0.30, 0.42, 1.0))
-		draw_rect(Rect2(Vector2(3.0 + leg_swing, -4.0), Vector2(5.0, 4.0)), Color(0.22, 0.30, 0.42, 1.0))
-		# Extended tortoise head & glowing eye
-		draw_circle(Vector2(11.5, -8.5), 4.5, Color(0.26, 0.36, 0.50, 1.0))
-		draw_circle(Vector2(13.0, -9.5), 1.6, Color(1.0, 0.78, 0.20, 1.0))
-
-	# Domed octagonal ice-crystal shell
-	var shell_pts: PackedVector2Array = PackedVector2Array([
-		Vector2(-12.0, -3.0),
-		Vector2(-11.0, -13.0),
-		Vector2(-5.0, -19.0),
-		Vector2(5.0, -19.0),
-		Vector2(11.0, -13.0),
-		Vector2(12.0, -3.0),
-	])
-	var shell_main: Color = Color(0.24, 0.72, 0.94, 1.0) if state != State.SHELL_SLIDING else Color(0.45, 0.92, 1.0, 1.0)
-	draw_colored_polygon(shell_pts, shell_main)
-	draw_polyline(shell_pts, Color(0.12, 0.34, 0.56, 1.0), 1.8, true)
-
-	# Facet glint (animates horizontally while spinning in SHELL_SLIDING)
-	var facet_shift: float = fmod(_anim_phase * 2.0, 12.0) - 6.0 if state == State.SHELL_SLIDING else 0.0
-	draw_line(Vector2(-5.0 + facet_shift * 0.4, -17.0), Vector2(-2.0 + facet_shift * 0.4, -5.0), Color(0.86, 0.98, 1.0, 0.9), 2.0)
-	draw_line(Vector2(4.0 + facet_shift * 0.4, -17.0), Vector2(6.0 + facet_shift * 0.4, -5.0), Color(0.16, 0.48, 0.72, 0.85), 1.8)
-	draw_rect(Rect2(Vector2(-11.0, -5.0), Vector2(22.0, 3.0)), Color(0.88, 0.96, 1.0, 0.95))
+	draw_circle(Vector2(0.0, -10.0), 11.0, Color(0.24, 0.72, 0.94, 1.0))

@@ -3,9 +3,21 @@ extends Area2D
 
 signal goal_reached()
 
+const CANDLE_TEX_PATH: String = "res://assets/sprites/actors_hd/goal_candle_hd.png"
+
 var _pulse: float = 0.0
 var _triggered: bool = false
 var _locked: bool = false
+var _candle_tex: Texture2D = null
+var _tex_checked: bool = false
+
+
+func _ensure_texture() -> void:
+	if _tex_checked:
+		return
+	_tex_checked = true
+	if ResourceLoader.exists(CANDLE_TEX_PATH):
+		_candle_tex = ResourceLoader.load(CANDLE_TEX_PATH) as Texture2D
 
 
 func _ready() -> void:
@@ -25,45 +37,42 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	_ensure_texture()
 	var flicker: float = sin(_pulse) * 1.4 + sin(_pulse * 2.7) * 0.7
-	var glow_r: float = 22.0 + flicker * 2.0
+	var glow_r: float = 25.0 + flicker * 2.2
 
-	# Warm candle halo guiding the wolf through the snowstorm
-	draw_circle(Vector2(0.0, -37.0), glow_r, Color(1.0, 0.76, 0.28, 0.16))
-	draw_circle(Vector2(0.0, -37.0), glow_r * 0.58, Color(1.0, 0.88, 0.45, 0.26))
+	# Warm storm-guiding candle halo
+	draw_circle(Vector2(0.0, -40.0), glow_r, Color(1.0, 0.76, 0.28, 0.16))
+	draw_circle(Vector2(0.0, -40.0), glow_r * 0.56, Color(1.0, 0.88, 0.45, 0.28))
 
-	# Stone trail cairn pedestal
-	draw_rect(Rect2(Vector2(-13.0, -8.0), Vector2(26.0, 8.0)), Color(0.42, 0.47, 0.56, 1.0))
-	draw_rect(Rect2(Vector2(-10.0, -14.0), Vector2(20.0, 6.0)), Color(0.54, 0.60, 0.68, 1.0))
-	# Brass candle holder dish
-	draw_rect(Rect2(Vector2(-8.0, -16.0), Vector2(16.0, 3.0)), Color(0.76, 0.58, 0.24, 1.0))
+	if _candle_tex != null:
+		draw_set_transform(Vector2(0.0, 0.0), 0.0, Vector2(1.3, 0.22))
+		draw_circle(Vector2.ZERO, 14.0, Color(0.05, 0.08, 0.14, 0.40))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_texture_rect(_candle_tex, Rect2(Vector2(-19.0, -46.0), Vector2(38.0, 47.0)), false)
+	else:
+		draw_rect(Rect2(Vector2(-10.0, -14.0), Vector2(20.0, 14.0)), Color(0.42, 0.47, 0.56, 1.0))
+		draw_rect(Rect2(Vector2(-5.0, -32.0), Vector2(10.0, 18.0)), Color(0.97, 0.94, 0.86, 1.0))
 
-	# Tall ivory waystation candle + melted wax drip
-	draw_rect(Rect2(Vector2(-5.0, -32.0), Vector2(10.0, 16.0)), Color(0.97, 0.94, 0.86, 1.0))
-	draw_rect(Rect2(Vector2(-5.0, -32.0), Vector2(3.0, 16.0)), Color(0.88, 0.83, 0.72, 1.0))
-	draw_rect(Rect2(Vector2(2.0, -31.0), Vector2(2.0, 6.0)), Color(1.0, 0.98, 0.92, 1.0))
-	# Wick
-	draw_line(Vector2(0.0, -32.0), Vector2(0.0, -34.5), Color(0.18, 0.14, 0.12, 1.0), 1.5)
-
-	# Flickering outer amber flame & bright inner core
-	var flame_tip_x: float = flicker * 0.65
+	# Live flickering anime candle flame right above the braided wick
+	var flame_tip_x: float = flicker * 0.7
 	var outer_flame: PackedVector2Array = PackedVector2Array([
-		Vector2(flame_tip_x, -46.0 - flicker * 0.5),
-		Vector2(4.5, -38.5),
-		Vector2(3.2, -34.0),
-		Vector2(0.0, -33.0),
-		Vector2(-3.2, -34.0),
-		Vector2(-4.5, -38.5),
+		Vector2(flame_tip_x, -51.0 - flicker * 0.6),
+		Vector2(4.8, -42.5),
+		Vector2(3.4, -37.5),
+		Vector2(0.0, -36.5),
+		Vector2(-3.4, -37.5),
+		Vector2(-4.8, -42.5),
 	])
 	draw_colored_polygon(outer_flame, Color(1.0, 0.62, 0.14, 0.96))
 
 	var inner_flame: PackedVector2Array = PackedVector2Array([
-		Vector2(flame_tip_x * 0.6, -42.5 - flicker * 0.3),
-		Vector2(2.2, -37.5),
-		Vector2(0.0, -34.2),
-		Vector2(-2.2, -37.5),
+		Vector2(flame_tip_x * 0.6, -47.0 - flicker * 0.35),
+		Vector2(2.3, -41.5),
+		Vector2(0.0, -37.8),
+		Vector2(-2.3, -41.5),
 	])
-	draw_colored_polygon(inner_flame, Color(1.0, 0.96, 0.74, 1.0))
+	draw_colored_polygon(inner_flame, Color(1.0, 0.97, 0.76, 1.0))
 
 
 func _on_body_entered(body: Node2D) -> void:

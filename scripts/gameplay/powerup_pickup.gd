@@ -1,10 +1,29 @@
 class_name PowerupPickup
 extends Area2D
 
+const GROW_TEX: String = "res://assets/sprites/actors_hd/pickup_grow_hd.png"
+const FROST_TEX: String = "res://assets/sprites/actors_hd/pickup_frostwave_hd.png"
+const SKY_TEX: String = "res://assets/sprites/actors_hd/pickup_skystep_hd.png"
+
 @export var kind: GameRouter.PowerupKind = GameRouter.PowerupKind.GROW
 
 var _bob: float = 0.0
 var _collected: bool = false
+var _tex: Texture2D = null
+var _tex_kind: int = -1
+
+
+func _ensure_texture() -> void:
+	if _tex_kind == int(kind):
+		return
+	_tex_kind = int(kind)
+	var path: String = GROW_TEX
+	if kind == GameRouter.PowerupKind.FROSTWAVE:
+		path = FROST_TEX
+	elif kind == GameRouter.PowerupKind.SKYSTEP:
+		path = SKY_TEX
+	if ResourceLoader.exists(path):
+		_tex = ResourceLoader.load(path) as Texture2D
 
 
 func _ready() -> void:
@@ -17,68 +36,16 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	_ensure_texture()
 	var y_off: float = sin(_bob) * 3.0
-	var cy: float = -14.0 + y_off
+	var cy: float = -15.0 + y_off
+	var sc: float = 1.0 + sin(_bob * 1.5) * 0.045
 
-	if kind == GameRouter.PowerupKind.GROW:
-		# Warm amber/gold hearth diamond + inner shine
-		draw_circle(Vector2(0.0, cy), 12.5, Color(1.0, 0.78, 0.22, 0.24))
-		var outer: PackedVector2Array = PackedVector2Array([
-			Vector2(0.0, cy - 10.0),
-			Vector2(8.5, cy),
-			Vector2(0.0, cy + 9.0),
-			Vector2(-8.5, cy),
-		])
-		draw_colored_polygon(outer, Color(0.98, 0.72, 0.16, 1.0))
-		var inner: PackedVector2Array = PackedVector2Array([
-			Vector2(0.0, cy - 5.5),
-			Vector2(4.2, cy),
-			Vector2(0.0, cy + 4.8),
-			Vector2(-4.2, cy),
-		])
-		draw_colored_polygon(inner, Color(1.0, 0.94, 0.62, 1.0))
-		draw_circle(Vector2(-2.2, cy - 3.0), 1.8, Color(1.0, 1.0, 0.95, 0.95))
-	elif kind == GameRouter.PowerupKind.FROSTWAVE:
-		# Glacial cyan-teal crystal flanked by twin curved sonic arcs
-		draw_circle(Vector2(0.0, cy), 13.0, Color(0.24, 0.88, 1.0, 0.22))
-		var crystal: PackedVector2Array = PackedVector2Array([
-			Vector2(0.0, cy - 10.5),
-			Vector2(6.5, cy - 2.0),
-			Vector2(4.5, cy + 8.5),
-			Vector2(0.0, cy + 10.5),
-			Vector2(-4.5, cy + 8.5),
-			Vector2(-6.5, cy - 2.0),
-		])
-		draw_colored_polygon(crystal, Color(0.20, 0.86, 0.98, 1.0))
-		draw_circle(Vector2(-1.5, cy - 3.5), 2.0, Color(0.92, 1.0, 1.0, 0.95))
-		draw_arc(Vector2(0.0, cy), 11.5, -0.75, 0.75, 10, Color(0.65, 0.96, 1.0, 0.95), 2.0)
-		draw_arc(Vector2(0.0, cy), 11.5, PI - 0.75, PI + 0.75, 10, Color(0.65, 0.96, 1.0, 0.95), 2.0)
-	elif kind == GameRouter.PowerupKind.SKYSTEP:
-		# Sky-white & gold winged wind-crest
-		draw_circle(Vector2(0.0, cy), 13.0, Color(0.98, 0.94, 0.65, 0.24))
-		var left_wing: PackedVector2Array = PackedVector2Array([
-			Vector2(-2.0, cy + 1.0),
-			Vector2(-13.0, cy - 7.0),
-			Vector2(-10.5, cy + 1.0),
-			Vector2(-12.0, cy + 5.5),
-			Vector2(-3.0, cy + 5.0),
-		])
-		var right_wing: PackedVector2Array = PackedVector2Array([
-			Vector2(2.0, cy + 1.0),
-			Vector2(13.0, cy - 7.0),
-			Vector2(10.5, cy + 1.0),
-			Vector2(12.0, cy + 5.5),
-			Vector2(3.0, cy + 5.0),
-		])
-		draw_colored_polygon(left_wing, Color(0.96, 0.98, 1.0, 1.0))
-		draw_colored_polygon(right_wing, Color(0.96, 0.98, 1.0, 1.0))
-		var crest: PackedVector2Array = PackedVector2Array([
-			Vector2(0.0, cy - 9.0),
-			Vector2(4.5, cy),
-			Vector2(0.0, cy + 8.0),
-			Vector2(-4.5, cy),
-		])
-		draw_colored_polygon(crest, Color(0.98, 0.82, 0.26, 1.0))
+	if _tex != null:
+		var sz: float = 28.0 * sc
+		draw_texture_rect(_tex, Rect2(Vector2(-sz * 0.5, cy - sz * 0.5), Vector2(sz, sz)), false)
+		return
+	draw_circle(Vector2(0.0, cy), 10.0, Color(0.98, 0.72, 0.16, 1.0))
 
 
 func _on_body_entered(body: Node2D) -> void:

@@ -8,8 +8,24 @@ signal warp_requested(source_portal: CavePortal, target_id: String)
 @export var enters_subterranean: bool = true
 @export var biome_style: String = "tundra"
 
+const CAVE_TUNDRA_TEX: String = "res://assets/sprites/actors_hd/cave_den_tundra_hd.png"
+const CAVE_PINE_TEX: String = "res://assets/sprites/actors_hd/cave_den_pine_hd.png"
+
 var _wolf_inside: WolfController = null
 var _pulse: float = 0.0
+var _tundra_tex: Texture2D = null
+var _pine_tex: Texture2D = null
+var _tex_checked: bool = false
+
+
+func _ensure_textures() -> void:
+	if _tex_checked:
+		return
+	_tex_checked = true
+	if ResourceLoader.exists(CAVE_TUNDRA_TEX):
+		_tundra_tex = ResourceLoader.load(CAVE_TUNDRA_TEX) as Texture2D
+	if ResourceLoader.exists(CAVE_PINE_TEX):
+		_pine_tex = ResourceLoader.load(CAVE_PINE_TEX) as Texture2D
 
 
 func _ready() -> void:
@@ -53,55 +69,24 @@ func _on_body_exited(body: Node2D) -> void:
 
 
 func _draw() -> void:
-	var arch_col: Color = Color(0.36, 0.52, 0.68, 1.0)
-	var rim_col: Color = Color(0.84, 0.94, 1.0, 1.0)
-	var inner_glow: Color = Color(0.24, 0.78, 0.96, 0.25 + 0.10 * sin(_pulse))
-	if biome_style == "pine_forest_stub":
-		arch_col = Color(0.38, 0.26, 0.16, 1.0)
-		rim_col = Color(0.32, 0.62, 0.30, 1.0)
-		inner_glow = Color(0.96, 0.78, 0.32, 0.25 + 0.10 * sin(_pulse))
+	_ensure_textures()
+	var tex: Texture2D = _pine_tex if biome_style == "pine_forest_stub" else _tundra_tex
+	var inner_glow: Color = Color(0.96, 0.78, 0.32, 0.22 + 0.08 * sin(_pulse)) if biome_style == "pine_forest_stub" else Color(0.24, 0.78, 0.96, 0.22 + 0.08 * sin(_pulse))
 
-	# Outer rocky / mossy cave mound arch
-	var mound: PackedVector2Array = PackedVector2Array([
-		Vector2(-24.0, 0.0),
-		Vector2(-22.0, -24.0),
-		Vector2(-12.0, -38.0),
-		Vector2(12.0, -38.0),
-		Vector2(22.0, -24.0),
-		Vector2(24.0, 0.0),
-	])
-	draw_colored_polygon(mound, arch_col)
-	draw_polyline(mound, Color(0.12, 0.18, 0.28, 1.0), 2.0, true)
+	if tex != null:
+		# Soft base ground shadow anchoring the hillside cave mound flush into the earth
+		draw_set_transform(Vector2(0.0, 0.5), 0.0, Vector2(1.4, 0.20))
+		draw_circle(Vector2.ZERO, 22.0, Color(0.04, 0.07, 0.14, 0.42))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_texture_rect(tex, Rect2(Vector2(-30.0, -43.0), Vector2(60.0, 44.0)), false)
+		draw_circle(Vector2(0.0, -15.0), 10.0, inner_glow)
+	else:
+		draw_rect(Rect2(Vector2(-22.0, -36.0), Vector2(44.0, 36.0)), Color(0.32, 0.44, 0.58, 1.0))
 
-	# Snow / moss cap on arch top
-	var cap: PackedVector2Array = PackedVector2Array([
-		Vector2(-18.0, -28.0),
-		Vector2(-11.0, -38.0),
-		Vector2(11.0, -38.0),
-		Vector2(18.0, -28.0),
-		Vector2(10.0, -31.0),
-		Vector2(0.0, -29.0),
-		Vector2(-10.0, -31.0),
-	])
-	draw_colored_polygon(cap, rim_col)
-
-	# Dark cavern doorway opening + inner shimmer
-	var opening: PackedVector2Array = PackedVector2Array([
-		Vector2(-14.0, 0.0),
-		Vector2(-13.0, -20.0),
-		Vector2(-7.0, -28.0),
-		Vector2(7.0, -28.0),
-		Vector2(13.0, -20.0),
-		Vector2(14.0, 0.0),
-	])
-	draw_colored_polygon(opening, Color(0.06, 0.09, 0.16, 1.0))
-	draw_circle(Vector2(0.0, -14.0), 10.0, inner_glow)
-
-	# Floating prompt when wolf stands in front of entrance/exit
 	if _wolf_inside != null and not target_portal_id.is_empty():
 		var font: Font = ThemeDB.fallback_font
 		if font != null:
 			var prompt: String = "v CAVE" if enters_subterranean else "^ EXIT"
-			var y_bob: float = -46.0 + sin(_pulse * 1.6) * 2.0
+			var y_bob: float = -48.0 + sin(_pulse * 1.6) * 2.0
 			draw_rect(Rect2(Vector2(-24.0, y_bob - 11.0), Vector2(48.0, 14.0)), Color(0.08, 0.12, 0.20, 0.88))
 			draw_string(font, Vector2(-24.0, y_bob), prompt, HORIZONTAL_ALIGNMENT_CENTER, 48.0, 9, Color(1.0, 0.94, 0.56, 1.0))

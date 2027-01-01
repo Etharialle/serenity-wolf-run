@@ -106,7 +106,7 @@ func _mount_from_request() -> void:
 				float(used.position.x) * TILE_SIZE,
 				float(used.position.y) * TILE_SIZE - 160.0,
 				float(used.size.x) * TILE_SIZE,
-				float(used.size.y) * TILE_SIZE + 192.0
+				float(used.size.y) * TILE_SIZE + 144.0
 			)
 			_compute_zone_bounds(used, full_bounds)
 	kill_y = full_bounds.position.y + full_bounds.size.y + 80.0
@@ -202,6 +202,9 @@ func _apply_biome_visuals(biome_cfg: BiomeConfig) -> void:
 func _physics_process(delta: float) -> void:
 	if GameRouter.play_mode != GameRouter.PlayMode.ACTIVE or _restarting_life or not is_instance_valid(wolf):
 		return
+
+	if sky_backdrop != null and camera_rig != null:
+		sky_backdrop.set_camera_x(camera_rig.global_position.x)
 
 	_warp_cooldown = maxf(0.0, _warp_cooldown - delta)
 	_elapsed_sec += delta

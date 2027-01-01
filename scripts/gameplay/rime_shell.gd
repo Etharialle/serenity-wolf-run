@@ -211,12 +211,12 @@ func _draw() -> void:
 		var tex_sz: Vector2 = tex.get_size()
 		var asp: float = tex_sz.y / maxf(1.0, tex_sz.x)
 		if state == State.WALKING:
-			var dw: float = 40.0
+			var dw: float = 46.0
 			var dh: float = dw * asp
-			draw_texture_rect(tex, Rect2(Vector2(-dw * 0.5, -dh + 1.5), Vector2(dw, dh)), false)
+			draw_texture_rect(tex, Rect2(Vector2(-dw * 0.5, -dh + 1.0), Vector2(dw, dh)), false)
 		else:
 			var tint: Color = Color(1.08, 1.12, 1.15, 1.0) if state == State.SHELL_SLIDING else Color.WHITE
-			var sw: float = 32.0
+			var sw: float = 35.0
 			var sh: float = sw * asp
 			draw_texture_rect(tex, Rect2(Vector2(-sw * 0.5, -sh + 1.0), Vector2(sw, sh)), false, tint)
 			if state == State.SHELL_SLIDING:

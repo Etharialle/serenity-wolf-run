@@ -81,6 +81,8 @@ func _process(delta: float) -> void:
 		map_canvas.cursor_pos = _move_from.lerp(_move_to, smooth)
 		if _move_t >= 1.0:
 			_is_moving = false
+	map_canvas.cursor_is_moving = _is_moving
+	map_canvas.cursor_facing = 1 if (_move_to.x >= _move_from.x) else -1
 	map_canvas.queue_redraw()
 
 

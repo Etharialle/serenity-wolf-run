@@ -406,6 +406,7 @@ func _update_visuals(delta: float) -> void:
 	visual.is_pouncing = is_pouncing
 	visual.is_air_hopping = is_air_hopping
 	visual.is_grounded = is_on_floor()
+	visual.velocity_y = velocity.y
 	visual.run_phase = _run_phase
 	visual.speed_ratio = speed_ratio
 	visual.sonic_flash_timer = sonic_flash_timer

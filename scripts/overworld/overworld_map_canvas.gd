@@ -1,7 +1,26 @@
 class_name OverworldMapCanvas
 extends Node2D
 
-const WOLF_MARKER_TEX_PATH: String = "res://assets/sprites/serenity_wolf_hd.png"
+const WOLF_IDLE_TEX_PATH: String = "res://assets/sprites/wolf_anim/serenity_idle.png"
+const WOLF_RUN_TEX_PATHS: Array[String] = [
+	"res://assets/sprites/wolf_anim/serenity_run_1.png",
+	"res://assets/sprites/wolf_anim/serenity_run_2.png",
+	"res://assets/sprites/serenity_wolf_hd.png",
+	"res://assets/sprites/wolf_anim/serenity_run_4.png",
+]
+const ICON_DIR: String = "res://assets/sprites/overworld_icons/"
+const REACH_ICON_FILES: Array[String] = [
+	"",
+	"reach_01_susitna.png",
+	"reach_02_alaska_range.png",
+	"reach_03_ophir.png",
+	"reach_04_ruby.png",
+	"reach_05_yukon.png",
+	"reach_06_ghost_town.png",
+	"reach_07_bluffs.png",
+	"reach_08_norton_sound.png",
+	"reach_09_bering.png",
+]
 const ROMAN_NUMERALS: Array[String] = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]
 
 var overview_mode: bool = false
@@ -11,34 +30,77 @@ var cleared_nodes: Array[String] = []
 var selected_node_id: String = ""
 var selected_reach_id: String = ""
 var cursor_pos: Vector2 = Vector2.ZERO
+var cursor_is_moving: bool = false
+var cursor_facing: int = 1
 var pulse_time: float = 0.0
 
-var _wolf_tex: Texture2D = null
-var _tex_checked: bool = false
+var _wolf_idle_tex: Texture2D = null
+var _wolf_run_tex: Array[Texture2D] = []
+var _icons: Dictionary = {}
+var _assets_loaded: bool = false
 
 
-func _ensure_wolf_texture() -> void:
-	if _tex_checked:
+func _load_optional(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		return ResourceLoader.load(path) as Texture2D
+	return null
+
+
+func _ensure_assets() -> void:
+	if _assets_loaded:
 		return
-	_tex_checked = true
-	if ResourceLoader.exists(WOLF_MARKER_TEX_PATH):
-		_wolf_tex = ResourceLoader.load(WOLF_MARKER_TEX_PATH) as Texture2D
+	_assets_loaded = true
+	_wolf_idle_tex = _load_optional(WOLF_IDLE_TEX_PATH)
+	_wolf_run_tex.clear()
+	for rp: String in WOLF_RUN_TEX_PATHS:
+		var t: Texture2D = _load_optional(rp)
+		if t != null:
+			_wolf_run_tex.append(t)
+	if _wolf_idle_tex == null and not _wolf_run_tex.is_empty():
+		_wolf_idle_tex = _wolf_run_tex[0]
+
+	var all_icon_names: Array[String] = [
+		"landmark_anchorage.png",
+		"landmark_nome.png",
+		"node_lantern_unlit.png",
+		"node_lantern_lit.png",
+		"node_boss_den.png",
+		"node_survey_star.png",
+		"node_trail_gate.png",
+	]
+	for rf: String in REACH_ICON_FILES:
+		if not rf.is_empty():
+			all_icon_names.append(rf)
+	for fn: String in all_icon_names:
+		var tex: Texture2D = _load_optional(ICON_DIR + fn)
+		if tex != null:
+			_icons[fn] = tex
 
 
 func _draw() -> void:
-	_ensure_wolf_texture()
+	_ensure_assets()
 	if overview_mode:
 		_draw_alaska_overview()
 	else:
 		_draw_reach_detail()
 
 
+func _draw_icon(fn: String, pos: Vector2, draw_size: float, tint: Color = Color.WHITE, y_offset: float = 0.0) -> bool:
+	if not _icons.has(fn):
+		return false
+	var tex: Texture2D = _icons[fn] as Texture2D
+	if tex == null:
+		return false
+	var rect: Rect2 = Rect2(pos + Vector2(-draw_size * 0.5, -draw_size * 0.5 + y_offset), Vector2(draw_size, draw_size))
+	draw_texture_rect(tex, rect, false, tint)
+	return true
+
+
 func _draw_parchment_text(font: Font, center_pos: Vector2, text: String, font_size: int, ink_col: Color, width: float = 112.0, italic_flourish: bool = false) -> void:
 	if font == null or text.is_empty():
 		return
 	var base: Vector2 = Vector2(center_pos.x - width * 0.5, center_pos.y)
-	# Warm parchment vellum halo so iron-gall ink reads cleanly over mountain cross-hatching without boxy bars
-	var halo_col: Color = Color(0.96, 0.91, 0.79, 0.88)
+	var halo_col: Color = Color(0.96, 0.91, 0.79, 0.90)
 	for off: Vector2 in [
 		Vector2(-1.4, 0.0), Vector2(1.4, 0.0), Vector2(0.0, -1.4), Vector2(0.0, 1.4),
 		Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(-1.0, 1.0), Vector2(1.0, 1.0),
@@ -62,7 +124,6 @@ func _sample_organic_trail(a: Vector2, b: Vector2, bend: float, seed: float) -> 
 		var t: float = float(i) / float(steps)
 		var u: float = 1.0 - t
 		var pt: Vector2 = (u * u) * a + (2.0 * u * t) * ctrl + (t * t) * b
-		# Subtle hand-drawn cartographer quill wobble (zero at endpoints so it meets landmarks cleanly)
 		var env: float = sin(t * PI)
 		var wobble: float = sin(t * PI * 3.0 + seed) * 2.2 * env
 		pts.append(pt + perp * wobble)
@@ -74,7 +135,6 @@ func _draw_tolkien_trail(a: Vector2, b: Vector2, is_open: bool, ink_col: Color, 
 	if pts.size() < 2:
 		return
 
-	# Walk polyline at uniform arc-length intervals so dashes & dots feel genuinely hand-inked
 	var cum: PackedFloat32Array = PackedFloat32Array()
 	cum.append(0.0)
 	var total_len: float = 0.0
@@ -82,13 +142,11 @@ func _draw_tolkien_trail(a: Vector2, b: Vector2, is_open: bool, ink_col: Color, 
 		total_len += pts[i].distance_to(pts[i - 1])
 		cum.append(total_len)
 
-	# Keep a small clearance around landmark icons at both ends
-	var trim: float = minf(13.0, total_len * 0.22)
+	var trim: float = minf(15.0, total_len * 0.24)
 	if total_len <= trim * 2.0 + 4.0:
 		return
 
 	if is_open:
-		# Soft parchment wash behind trail so inked dashes pop naturally over rivers & hatching
 		var trimmed_pts: PackedVector2Array = PackedVector2Array()
 		var s_len: float = trim
 		while s_len <= total_len - trim:
@@ -98,7 +156,6 @@ func _draw_tolkien_trail(a: Vector2, b: Vector2, is_open: bool, ink_col: Color, 
 		if trimmed_pts.size() >= 2:
 			draw_polyline(trimmed_pts, Color(0.96, 0.91, 0.79, 0.58), 4.8, true)
 
-		# Classic Tolkien hand-inked dash-dot journey trail
 		var d: float = trim
 		var idx: int = 0
 		while d < total_len - trim - 2.0:
@@ -111,7 +168,6 @@ func _draw_tolkien_trail(a: Vector2, b: Vector2, is_open: bool, ink_col: Color, 
 			d = d_end + 4.2
 			idx += 1
 	else:
-		# Uncharted trail: delicate evenly-spaced sepia cartographer ink dots
 		var d: float = trim
 		while d <= total_len - trim:
 			var p: Vector2 = _point_at_dist(pts, cum, d)
@@ -129,8 +185,7 @@ func _point_at_dist(pts: PackedVector2Array, cum: PackedFloat32Array, target_d: 
 	return pts[pts.size() - 1]
 
 
-func _draw_compass_selection(pos: Vector2, radius: float = 17.0) -> void:
-	# Graceful Tolkien 4-point compass rose flourish breathing gently around selected landmark
+func _draw_compass_selection(pos: Vector2, radius: float = 18.5) -> void:
 	var r: float = radius + sin(pulse_time * 4.2) * 1.8
 	var ink_red: Color = Color(0.68, 0.16, 0.11, 0.90)
 	var gold_col: Color = Color(0.86, 0.62, 0.18, 0.85)
@@ -154,7 +209,7 @@ func _draw_reach_detail() -> void:
 	var reach_num: int = int(world_data.get("number", 1))
 
 	if reach_num == 1:
-		_draw_home_village(Vector2(590.0, 266.0), font)
+		_draw_home_village(Vector2(588.0, 264.0), font)
 	elif reach_num == 9:
 		_draw_medicine_horizon(Vector2(76.0, 128.0), font)
 
@@ -164,7 +219,6 @@ func _draw_reach_detail() -> void:
 		var p: Array = nd.get("pos", [0, 0]) as Array
 		pos_by_id[str(nd.get("id", ""))] = Vector2(float(p[0]), float(p[1]))
 
-	# Draw organic hand-inked curved trail paths between checkpoints
 	var edge_idx: int = 0
 	for edge_variant: Variant in (world_data.get("edges", []) as Array):
 		var edge: Dictionary = edge_variant as Dictionary
@@ -180,7 +234,6 @@ func _draw_reach_detail() -> void:
 		_draw_tolkien_trail(a, b, is_open, trail_ink, bend, float(edge_idx) * 1.7 + float(reach_num))
 		edge_idx += 1
 
-	# Draw custom Tolkien cartography landmarks for every checkpoint (zero generic circle dots!)
 	for node_variant: Variant in (world_data.get("nodes", []) as Array):
 		var nd: Dictionary = node_variant as Dictionary
 		var nid: String = str(nd.get("id", ""))
@@ -193,7 +246,7 @@ func _draw_reach_detail() -> void:
 		var is_selected: bool = (nid == selected_node_id)
 
 		if is_selected:
-			_draw_compass_selection(pos, 16.5)
+			_draw_compass_selection(pos, 18.0)
 
 		if kind == "gate":
 			_draw_icon_signpost_gate(pos, is_unlocked)
@@ -209,7 +262,7 @@ func _draw_reach_detail() -> void:
 			lbl_ink = Color(0.54, 0.12, 0.09, 0.98)
 		elif is_wip:
 			lbl_ink = Color(0.36, 0.27, 0.18, 0.90)
-		_draw_parchment_text(font, pos + Vector2(0.0, 23.0), label, 10, lbl_ink, 112.0, kind == "boss")
+		_draw_parchment_text(font, pos + Vector2(0.0, 24.0), label, 10, lbl_ink, 114.0, kind == "boss")
 
 	_draw_wolf_marker(cursor_pos)
 
@@ -222,7 +275,6 @@ func _draw_alaska_overview() -> void:
 		var p: Array = r.get("overview_pos", [320, 180]) as Array
 		reach_pos[rid] = Vector2(float(p[0]), float(p[1]))
 
-	# Full Iditarod Trail with custom organic geographic curve bends following real river valleys & passes
 	var trail_links: Array = [
 		["r1_susitna", "r2_alaska_range", "trunk", -10.0],
 		["r2_alaska_range", "r3_ophir_fork", "trunk", 9.0],
@@ -235,7 +287,6 @@ func _draw_alaska_overview() -> void:
 		["r8_norton_sound", "r9_bering_sprint", "coast", -10.0],
 	]
 
-	# Also draw subtle dotted connecting spurs from Anchorage -> Reach 1 and Reach 9 -> Nome
 	if reach_pos.has("r1_susitna"):
 		_draw_tolkien_trail(Vector2(478.0, 286.0), reach_pos["r1_susitna"] as Vector2, true, Color(0.68, 0.18, 0.12, 0.88), -6.0, 0.3)
 	if reach_pos.has("r9_bering_sprint"):
@@ -267,15 +318,12 @@ func _draw_alaska_overview() -> void:
 		_draw_tolkien_trail(a, b, target_open, ink_col, bend, float(l_idx) * 2.1)
 		l_idx += 1
 
-	# Landmarks: Anchorage (Cook Inlet) and Nome (Seward Peninsula)
 	_draw_home_village(Vector2(478.0, 286.0), font)
 	_draw_medicine_horizon(Vector2(98.0, 114.0), font)
 
-	# Hand-inked parchment route cartouches (zero dark boxes!)
 	_draw_parchment_text(font, Vector2(354.0, 74.0), "~ NORTHERN ROUTE ~", 10, Color(0.11, 0.34, 0.52, 0.96), 146.0, true)
 	_draw_parchment_text(font, Vector2(284.0, 266.0), "~ SOUTHERN ROUTE ~", 10, Color(0.14, 0.40, 0.22, 0.96), 146.0, true)
 
-	# Draw all 9 Reaches with unique hand-inked Tolkien geographic landmarks + Roman numerals
 	for rid: String in GameCatalog.world_order:
 		var r: Dictionary = GameCatalog.get_reach(rid)
 		var pos: Vector2 = reach_pos[rid] as Vector2
@@ -285,25 +333,25 @@ func _draw_alaska_overview() -> void:
 		var is_sel: bool = (rid == selected_reach_id)
 
 		if is_sel:
-			_draw_compass_selection(pos, 16.5)
+			_draw_compass_selection(pos, 18.0)
 
-		var wash_col: Color = Color(0.76, 0.66, 0.50, 0.45)
+		var wash_col: Color = Color(0.76, 0.66, 0.50, 0.25)
 		var accent_ink: Color = Color(0.32, 0.24, 0.16, 0.92)
 		if is_open:
 			if route == "north":
-				wash_col = Color(0.30, 0.66, 0.84, 0.34)
+				wash_col = Color(0.30, 0.66, 0.84, 0.24)
 				accent_ink = Color(0.12, 0.36, 0.54, 0.98)
 			elif route == "south":
-				wash_col = Color(0.32, 0.68, 0.38, 0.34)
+				wash_col = Color(0.32, 0.68, 0.38, 0.24)
 				accent_ink = Color(0.14, 0.42, 0.22, 0.98)
 			elif route == "coast":
-				wash_col = Color(0.88, 0.52, 0.22, 0.36)
+				wash_col = Color(0.88, 0.52, 0.22, 0.26)
 				accent_ink = Color(0.62, 0.24, 0.10, 0.98)
 			else:
-				wash_col = Color(0.86, 0.38, 0.24, 0.34)
+				wash_col = Color(0.86, 0.38, 0.24, 0.24)
 				accent_ink = Color(0.58, 0.16, 0.11, 0.98)
 
-		_draw_reach_landmark_icon(pos, num, is_open, wash_col, accent_ink)
+		_draw_reach_landmark_icon(pos, num, is_open, wash_col)
 
 		if font != null:
 			var roman: String = ROMAN_NUMERALS[num] if (num >= 1 and num < ROMAN_NUMERALS.size()) else str(num)
@@ -315,224 +363,101 @@ func _draw_alaska_overview() -> void:
 			short_name = short_name.replace(" & Rainy Pass", "").replace(" — Nome", "").replace(" (Fork)", "")
 			var full_lbl: String = "%s. %s" % [roman, short_name]
 			var lbl_col: Color = accent_ink if is_open else Color(0.32, 0.24, 0.16, 0.88)
-			_draw_parchment_text(font, pos + Vector2(0.0, 22.0), full_lbl, 9, lbl_col, 120.0, false)
+			_draw_parchment_text(font, pos + Vector2(0.0, 23.5), full_lbl, 9, lbl_col, 120.0, false)
 
 	if reach_pos.has(selected_reach_id):
 		_draw_wolf_marker(reach_pos[selected_reach_id] as Vector2)
 
 
-func _draw_reach_landmark_icon(pos: Vector2, num: int, is_open: bool, wash_col: Color, accent: Color) -> void:
-	var ink: Color = Color(0.18, 0.11, 0.06, 0.96) if is_open else Color(0.36, 0.27, 0.18, 0.86)
-	var fill_light: Color = Color(0.97, 0.93, 0.82, 0.94) if is_open else Color(0.88, 0.82, 0.70, 0.88)
+func _draw_reach_landmark_icon(pos: Vector2, num: int, is_open: bool, wash_col: Color) -> void:
+	# Soft translucent parchment halo so delicate Tolkien ink stands out cleanly over mountains
+	draw_circle(pos, 15.0, Color(0.96, 0.91, 0.80, 0.62))
+	draw_circle(pos, 12.5, wash_col)
 
-	# Soft hand-painted watercolor parchment halo beneath each inked miniature landmark
-	draw_circle(pos, 12.5, Color(0.96, 0.91, 0.80, 0.72))
-	draw_circle(pos, 10.2, wash_col)
+	var tint: Color = Color.WHITE if is_open else Color(0.76, 0.71, 0.64, 0.80)
+	var fn: String = REACH_ICON_FILES[num] if (num >= 1 and num < REACH_ICON_FILES.size()) else ""
+	if not fn.is_empty() and _draw_icon(fn, pos, 32.0, tint, -1.0):
+		return
 
-	match num:
-		1:
-			# Reach I (Susitna Foothills): Timber roadhouse cabin with glowing amber window
-			var roof: PackedVector2Array = PackedVector2Array([pos + Vector2(-9.5, -1.0), pos + Vector2(0.0, -9.5), pos + Vector2(9.5, -1.0)])
-			draw_rect(Rect2(pos + Vector2(-7.0, -1.0), Vector2(14.0, 8.0)), fill_light)
-			draw_rect(Rect2(pos + Vector2(-7.0, -1.0), Vector2(14.0, 8.0)), ink, false, 1.4)
-			draw_colored_polygon(roof, accent)
-			draw_polyline(roof, ink, 1.4, true)
-			draw_rect(Rect2(pos + Vector2(-2.2, 1.5), Vector2(4.4, 4.0)), Color(1.0, 0.82, 0.30, 1.0) if is_open else ink)
-		2:
-			# Reach II (Alaska Range): Twin snow-capped alpine pass peaks + red pass pennant
-			var pk_l: PackedVector2Array = PackedVector2Array([pos + Vector2(-10.5, 6.5), pos + Vector2(-3.5, -7.5), pos + Vector2(3.5, 6.5)])
-			var pk_r: PackedVector2Array = PackedVector2Array([pos + Vector2(-1.5, 6.5), pos + Vector2(5.0, -5.5), pos + Vector2(10.5, 6.5)])
-			draw_colored_polygon(pk_l, fill_light)
-			draw_colored_polygon(pk_r, Color(0.84, 0.78, 0.68, 0.95))
-			draw_polyline(pk_l, ink, 1.3, true)
-			draw_polyline(pk_r, ink, 1.3, true)
-			draw_line(pos + Vector2(0.5, -1.0), pos + Vector2(0.5, -9.5), ink, 1.3, true)
-			draw_colored_polygon(PackedVector2Array([pos + Vector2(0.5, -9.5), pos + Vector2(6.5, -7.2), pos + Vector2(0.5, -5.0)]), accent)
-		3:
-			# Reach III (Ophir Crossroads): Iconic 2-way wooden fork signpost!
-			draw_line(pos + Vector2(0.0, 7.5), pos + Vector2(0.0, -8.5), ink, 2.2, true)
-			var sign_n: PackedVector2Array = PackedVector2Array([pos + Vector2(-1.0, -7.5), pos + Vector2(7.5, -9.5), pos + Vector2(10.0, -6.5), pos + Vector2(7.5, -4.0), pos + Vector2(-1.0, -3.5)])
-			var sign_s: PackedVector2Array = PackedVector2Array([pos + Vector2(1.0, -1.5), pos + Vector2(-7.5, 0.5), pos + Vector2(-10.0, 3.0), pos + Vector2(-7.0, 5.0), pos + Vector2(1.0, 2.5)])
-			draw_colored_polygon(sign_n, Color(0.24, 0.54, 0.72, 0.95) if is_open else fill_light)
-			draw_polyline(sign_n, ink, 1.2, true)
-			draw_colored_polygon(sign_s, Color(0.26, 0.58, 0.34, 0.95) if is_open else fill_light)
-			draw_polyline(sign_s, ink, 1.2, true)
-		4:
-			# Reach IV (Ruby Highlands): Timber watch-spire / ridge cairn
-			var spire: PackedVector2Array = PackedVector2Array([pos + Vector2(-5.5, 7.0), pos + Vector2(-3.0, -5.0), pos + Vector2(3.0, -5.0), pos + Vector2(5.5, 7.0)])
-			draw_colored_polygon(spire, fill_light)
-			draw_polyline(spire, ink, 1.3, true)
-			draw_colored_polygon(PackedVector2Array([pos + Vector2(-6.5, -4.5), pos + Vector2(0.0, -10.0), pos + Vector2(6.5, -4.5)]), accent)
-			draw_polyline(PackedVector2Array([pos + Vector2(-6.5, -4.5), pos + Vector2(0.0, -10.0), pos + Vector2(6.5, -4.5), pos + Vector2(-6.5, -4.5)]), ink, 1.2, true)
-		5:
-			# Reach V (Middle Yukon): Inked Yukon river skiff & wave ripples
-			var hull: PackedVector2Array = PackedVector2Array([pos + Vector2(-9.0, 1.0), pos + Vector2(9.0, 1.0), pos + Vector2(5.5, 6.0), pos + Vector2(-5.5, 6.0)])
-			draw_colored_polygon(hull, accent)
-			draw_polyline(hull, ink, 1.3, true)
-			draw_line(pos + Vector2(0.0, 1.0), pos + Vector2(0.0, -8.5), ink, 1.4, true)
-			draw_colored_polygon(PackedVector2Array([pos + Vector2(0.5, -8.0), pos + Vector2(7.5, -2.5), pos + Vector2(0.5, -1.5)]), fill_light)
-			draw_polyline(PackedVector2Array([pos + Vector2(0.5, -8.0), pos + Vector2(7.5, -2.5), pos + Vector2(0.5, -1.5)]), ink, 1.1, true)
-		6:
-			# Reach VI (Ghost Town Trail): Old timber A-frame gold-rush cabin + pine
-			var gable: PackedVector2Array = PackedVector2Array([pos + Vector2(-8.0, 6.5), pos + Vector2(-8.0, -2.5), pos + Vector2(-1.5, -8.5), pos + Vector2(5.0, -2.5), pos + Vector2(5.0, 6.5)])
-			draw_colored_polygon(gable, fill_light)
-			draw_polyline(gable, ink, 1.3, true)
-			draw_line(pos + Vector2(-9.0, -2.0), pos + Vector2(-1.5, -9.0), accent, 2.0, true)
-			draw_line(pos + Vector2(-1.5, -9.0), pos + Vector2(6.0, -2.0), accent, 2.0, true)
-			draw_rect(Rect2(pos + Vector2(-3.5, 1.0), Vector2(4.0, 5.5)), ink)
-		7:
-			# Reach VII (Lower Yukon Bluffs): Tolkien inked spruce grove & river cliff
-			for off_x: float in [-5.5, 0.0, 5.5]:
-				var th: float = 11.0 if off_x == 0.0 else 8.5
-				var tp: Vector2 = pos + Vector2(off_x, 5.5)
-				var tree: PackedVector2Array = PackedVector2Array([tp + Vector2(-3.8, 0.0), tp + Vector2(0.0, -th), tp + Vector2(3.8, 0.0)])
-				draw_colored_polygon(tree, accent if is_open else fill_light)
-				draw_polyline(tree, ink, 1.1, true)
-			draw_line(pos + Vector2(-9.5, 6.5), pos + Vector2(9.5, 6.5), ink, 1.4, true)
-		8:
-			# Reach VIII (Norton Sound Coast): Stone coastal watch-cairn with wind-swept signal flame
-			var cairn: PackedVector2Array = PackedVector2Array([pos + Vector2(-7.0, 7.0), pos + Vector2(-4.0, -3.0), pos + Vector2(4.0, -3.0), pos + Vector2(7.0, 7.0)])
-			draw_colored_polygon(cairn, fill_light)
-			draw_polyline(cairn, ink, 1.4, true)
-			draw_colored_polygon(PackedVector2Array([pos + Vector2(-3.5, -3.0), pos + Vector2(1.5, -10.0), pos + Vector2(3.5, -3.0)]), accent)
-		_:
-			# Reach IX (Bering Sprint): Coastal lighthouse tower with lantern dome
-			var tower: PackedVector2Array = PackedVector2Array([pos + Vector2(-5.0, 7.5), pos + Vector2(-3.2, -5.5), pos + Vector2(3.2, -5.5), pos + Vector2(5.0, 7.5)])
-			draw_colored_polygon(tower, fill_light)
-			draw_polyline(tower, ink, 1.4, true)
-			draw_rect(Rect2(pos + Vector2(-3.5, -8.5), Vector2(7.0, 3.2)), Color(1.0, 0.85, 0.34, 1.0) if is_open else fill_light)
-			draw_rect(Rect2(pos + Vector2(-3.5, -8.5), Vector2(7.0, 3.2)), ink, false, 1.1)
-			draw_colored_polygon(PackedVector2Array([pos + Vector2(-4.8, -8.5), pos + Vector2(0.0, -12.0), pos + Vector2(4.8, -8.5)]), accent)
+	draw_circle(pos, 7.0, Color(0.45, 0.35, 0.25, 0.9))
 
 
 func _draw_icon_waystation_lantern(pos: Vector2, is_unlocked: bool, is_cleared: bool) -> void:
-	var ink: Color = Color(0.18, 0.11, 0.06, 0.96) if is_unlocked else Color(0.38, 0.29, 0.20, 0.82)
-	draw_circle(pos, 11.5, Color(0.96, 0.91, 0.80, 0.72))
+	draw_circle(pos, 14.5, Color(0.96, 0.91, 0.80, 0.64))
 	if is_cleared:
-		var fl: float = sin(pulse_time * 5.0) * 1.1
-		draw_circle(pos + Vector2(1.5, -3.0), 12.5 + fl, Color(1.0, 0.76, 0.24, 0.26))
+		var fl: float = sin(pulse_time * 5.0) * 1.2
+		draw_circle(pos + Vector2(3.0, -2.0), 14.5 + fl, Color(1.0, 0.78, 0.24, 0.26))
 	elif is_unlocked:
-		draw_circle(pos, 9.5, Color(0.24, 0.56, 0.72, 0.24))
+		draw_circle(pos, 11.5, Color(0.24, 0.56, 0.72, 0.18))
 
-	# Stone cairn base + crooked timber lantern post
-	draw_colored_polygon(PackedVector2Array([pos + Vector2(-7.0, 7.0), pos + Vector2(-4.5, 2.5), pos + Vector2(4.5, 2.5), pos + Vector2(7.0, 7.0)]), Color(0.76, 0.69, 0.58, 0.95))
-	draw_polyline(PackedVector2Array([pos + Vector2(-7.0, 7.0), pos + Vector2(-4.5, 2.5), pos + Vector2(4.5, 2.5), pos + Vector2(7.0, 7.0), pos + Vector2(-7.0, 7.0)]), ink, 1.2, true)
-	draw_line(pos + Vector2(-3.0, 3.0), pos + Vector2(-3.0, -8.5), ink, 1.8, true)
-	draw_line(pos + Vector2(-3.0, -8.5), pos + Vector2(4.0, -8.5), ink, 1.6, true)
-
-	# Hanging brass lantern & flame
-	var l_fill: Color = Color(1.0, 0.86, 0.34, 1.0) if is_cleared else (Color(0.62, 0.86, 0.96, 0.96) if is_unlocked else Color(0.78, 0.72, 0.62, 0.85))
-	draw_rect(Rect2(pos + Vector2(0.5, -6.5), Vector2(6.0, 7.5)), l_fill)
-	draw_rect(Rect2(pos + Vector2(0.5, -6.5), Vector2(6.0, 7.5)), ink, false, 1.3)
-	if is_cleared:
-		draw_circle(pos + Vector2(3.5, -3.0), 2.1, Color(1.0, 0.98, 0.86, 1.0))
+	var fn: String = "node_lantern_lit.png" if is_cleared else "node_lantern_unlit.png"
+	var tint: Color = Color.WHITE if is_unlocked else Color(0.72, 0.68, 0.62, 0.76)
+	if _draw_icon(fn, pos, 31.0, tint, -1.0):
+		return
+	draw_circle(pos, 6.0, Color(0.86, 0.64, 0.20, 1.0))
 
 
 func _draw_icon_boss_den(pos: Vector2, is_unlocked: bool, is_cleared: bool) -> void:
-	var ink: Color = Color(0.20, 0.10, 0.07, 0.98)
-	var banner: Color = Color(0.86, 0.64, 0.20, 1.0) if is_cleared else (Color(0.74, 0.16, 0.14, 1.0) if is_unlocked else Color(0.45, 0.36, 0.30, 0.88))
-	draw_circle(pos, 13.5, Color(0.96, 0.90, 0.78, 0.76))
-	draw_circle(pos, 11.2, Color(banner.r, banner.g, banner.b, 0.26))
-	# Jagged inked glacier cave arch
-	var arch: PackedVector2Array = PackedVector2Array([
-		pos + Vector2(-10.5, 7.5),
-		pos + Vector2(-8.5, -3.0),
-		pos + Vector2(-2.5, -8.0),
-		pos + Vector2(3.0, -7.5),
-		pos + Vector2(8.5, -2.5),
-		pos + Vector2(10.5, 7.5),
-	])
-	draw_colored_polygon(arch, Color(0.88, 0.84, 0.76, 0.96))
-	draw_polyline(arch, ink, 1.5, true)
-	draw_colored_polygon(PackedVector2Array([pos + Vector2(-5.5, 7.5), pos + Vector2(-4.5, -0.5), pos + Vector2(0.0, -3.0), pos + Vector2(4.5, -0.5), pos + Vector2(5.5, 7.5)]), Color(0.18, 0.13, 0.10, 0.92))
-	# Fluttering crimson / gold crest pennant above den
-	draw_line(pos + Vector2(0.0, -7.5), pos + Vector2(0.0, -15.0), ink, 1.5, true)
-	var wave: float = sin(pulse_time * 4.5) * 1.2
-	draw_colored_polygon(PackedVector2Array([pos + Vector2(0.0, -15.0), pos + Vector2(9.5, -13.0 + wave), pos + Vector2(0.0, -10.0)]), banner)
+	draw_circle(pos, 16.0, Color(0.96, 0.90, 0.78, 0.68))
+	var aura: Color = Color(0.92, 0.70, 0.22, 0.26) if is_cleared else (Color(0.76, 0.18, 0.14, 0.24) if is_unlocked else Color(0.45, 0.38, 0.32, 0.18))
+	draw_circle(pos, 13.5, aura)
+	var tint: Color = Color.WHITE if is_unlocked else Color(0.74, 0.70, 0.64, 0.78)
+	if _draw_icon("node_boss_den.png", pos, 35.0, tint, -2.0):
+		return
+	draw_circle(pos, 8.0, Color(0.74, 0.16, 0.14, 1.0))
 
 
 func _draw_icon_survey_star(pos: Vector2, is_unlocked: bool) -> void:
-	var ink: Color = Color(0.28, 0.20, 0.13, 0.92) if is_unlocked else Color(0.42, 0.34, 0.26, 0.78)
-	draw_circle(pos, 8.5, Color(0.96, 0.91, 0.80, 0.70))
-	var star: PackedVector2Array = PackedVector2Array([
-		pos + Vector2(0.0, -8.5),
-		pos + Vector2(2.4, -2.4),
-		pos + Vector2(8.5, 0.0),
-		pos + Vector2(2.4, 2.4),
-		pos + Vector2(0.0, 8.5),
-		pos + Vector2(-2.4, 2.4),
-		pos + Vector2(-8.5, 0.0),
-		pos + Vector2(-2.4, -2.4),
-	])
-	draw_colored_polygon(star, Color(0.94, 0.88, 0.74, 0.92))
-	draw_polyline(star, ink, 1.2, true)
-	draw_circle(pos, 1.8, ink)
+	draw_circle(pos, 11.5, Color(0.96, 0.91, 0.80, 0.62))
+	var tint: Color = Color.WHITE if is_unlocked else Color(0.78, 0.73, 0.66, 0.82)
+	if _draw_icon("node_survey_star.png", pos, 24.0, tint, 0.0):
+		return
+	draw_circle(pos, 5.0, Color(0.45, 0.38, 0.30, 0.85))
 
 
 func _draw_icon_signpost_gate(pos: Vector2, is_unlocked: bool) -> void:
-	var ink: Color = Color(0.18, 0.11, 0.06, 0.96)
-	var wood: Color = Color(0.84, 0.58, 0.22, 0.98) if is_unlocked else Color(0.62, 0.55, 0.46, 0.90)
-	draw_circle(pos, 12.0, Color(0.96, 0.91, 0.80, 0.74))
-	# Twin timber milestone arch + crossbeam
-	draw_line(pos + Vector2(-7.0, 7.5), pos + Vector2(-7.0, -6.5), ink, 2.4, true)
-	draw_line(pos + Vector2(7.0, 7.5), pos + Vector2(7.0, -6.5), ink, 2.4, true)
-	var beam: PackedVector2Array = PackedVector2Array([
-		pos + Vector2(-11.0, -7.0),
-		pos + Vector2(11.0, -7.0),
-		pos + Vector2(9.5, -2.5),
-		pos + Vector2(-9.5, -2.5),
-	])
-	draw_colored_polygon(beam, wood)
-	draw_polyline(beam, ink, 1.3, true)
+	draw_circle(pos, 14.5, Color(0.96, 0.91, 0.80, 0.66))
+	var tint: Color = Color.WHITE if is_unlocked else Color(0.74, 0.69, 0.62, 0.78)
+	if _draw_icon("node_trail_gate.png", pos, 31.0, tint, -1.0):
+		return
+	draw_circle(pos, 7.0, Color(0.84, 0.58, 0.22, 1.0))
 
 
 func _draw_wolf_marker(anchor_pos: Vector2) -> void:
-	var bob: float = sin(pulse_time * 4.8) * 1.8
+	var bob: float = sin(pulse_time * 4.8) * 1.4
 	var wp: Vector2 = anchor_pos + Vector2(0.0, -14.0 + bob)
-	if _wolf_tex != null:
-		draw_set_transform(anchor_pos + Vector2(0.0, -11.0), 0.0, Vector2(1.2, 0.28))
-		draw_circle(Vector2.ZERO, 10.0, Color(0.18, 0.12, 0.07, 0.34))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		var tex_size: Vector2 = _wolf_tex.get_size()
+	var tex: Texture2D = _wolf_idle_tex
+	if cursor_is_moving and not _wolf_run_tex.is_empty():
+		var idx: int = posmod(int(floorf(pulse_time * 12.0)), _wolf_run_tex.size())
+		tex = _wolf_run_tex[idx]
+
+	if tex != null:
+		draw_set_transform(anchor_pos + Vector2(0.0, -12.0), 0.0, Vector2(1.2, 0.28))
+		draw_circle(Vector2.ZERO, 10.5, Color(0.18, 0.12, 0.07, 0.34))
+		var face: float = float(cursor_facing) if cursor_is_moving else 1.0
+		draw_set_transform(wp, 0.0, Vector2(face, 1.0))
+		var tex_size: Vector2 = tex.get_size()
 		var aspect: float = tex_size.y / maxf(1.0, tex_size.x)
-		var draw_w: float = 42.0
+		var draw_w: float = 38.0
 		var draw_h: float = draw_w * aspect
-		draw_texture_rect(_wolf_tex, Rect2(wp + Vector2(-draw_w * 0.5, -draw_h + 4.0), Vector2(draw_w, draw_h)), false)
+		draw_texture_rect(tex, Rect2(Vector2(-draw_w * 0.5, -draw_h + 3.0), Vector2(draw_w, draw_h)), false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
 
 	draw_circle(wp, 6.0, Color(0.58, 0.55, 0.51, 1.0))
 
 
 func _draw_home_village(pos: Vector2, font: Font) -> void:
-	var ink: Color = Color(0.18, 0.11, 0.06, 0.96)
-	draw_circle(pos, 14.0, Color(0.96, 0.91, 0.80, 0.76))
-	# Inked multi-cabin settlement cluster (Anchorage)
-	var roof_a: PackedVector2Array = PackedVector2Array([pos + Vector2(-12.0, -2.0), pos + Vector2(-3.0, -11.5), pos + Vector2(6.0, -2.0)])
-	draw_rect(Rect2(pos + Vector2(-9.5, -2.0), Vector2(13.0, 9.0)), Color(0.95, 0.90, 0.79, 1.0))
-	draw_rect(Rect2(pos + Vector2(-9.5, -2.0), Vector2(13.0, 9.0)), ink, false, 1.3)
-	draw_colored_polygon(roof_a, Color(0.68, 0.22, 0.15, 0.95))
-	draw_polyline(roof_a, ink, 1.3, true)
-	draw_rect(Rect2(pos + Vector2(-5.0, 1.0), Vector2(4.0, 4.0)), Color(1.0, 0.82, 0.30, 1.0))
-	# Side cabin
-	var roof_b: PackedVector2Array = PackedVector2Array([pos + Vector2(1.0, 0.5), pos + Vector2(7.0, -6.0), pos + Vector2(13.0, 0.5)])
-	draw_rect(Rect2(pos + Vector2(2.5, 0.5), Vector2(9.0, 6.5)), Color(0.92, 0.86, 0.74, 1.0))
-	draw_rect(Rect2(pos + Vector2(2.5, 0.5), Vector2(9.0, 6.5)), ink, false, 1.2)
-	draw_colored_polygon(roof_b, Color(0.46, 0.30, 0.20, 0.95))
-	draw_polyline(roof_b, ink, 1.2, true)
-	_draw_parchment_text(font, pos + Vector2(0.0, 18.5), "Anchorage", 10, Color(0.24, 0.14, 0.06, 0.98), 80.0, true)
+	draw_circle(pos, 16.5, Color(0.96, 0.91, 0.80, 0.68))
+	if not _draw_icon("landmark_anchorage.png", pos, 36.0, Color.WHITE, -2.0):
+		draw_circle(pos, 8.0, Color(0.68, 0.22, 0.15, 1.0))
+	_draw_parchment_text(font, pos + Vector2(0.0, 20.0), "Anchorage", 10, Color(0.24, 0.14, 0.06, 0.98), 80.0, true)
 
 
 func _draw_medicine_horizon(pos: Vector2, font: Font) -> void:
-	var ink: Color = Color(0.20, 0.10, 0.07, 0.98)
-	var glow: float = 15.0 + sin(pulse_time * 3.0) * 1.5
+	var glow: float = 16.0 + sin(pulse_time * 3.0) * 1.5
 	draw_circle(pos, glow, Color(0.84, 0.22, 0.16, 0.18))
-	draw_circle(pos, 12.5, Color(0.97, 0.92, 0.81, 0.82))
-	# Inked apothecary gable + crimson serum cross emblem
-	var roof: PackedVector2Array = PackedVector2Array([pos + Vector2(-11.0, -3.5), pos + Vector2(0.0, -12.5), pos + Vector2(11.0, -3.5)])
-	draw_rect(Rect2(pos + Vector2(-9.0, -3.5), Vector2(18.0, 12.0)), Color(0.98, 0.95, 0.88, 1.0))
-	draw_rect(Rect2(pos + Vector2(-9.0, -3.5), Vector2(18.0, 12.0)), ink, false, 1.4)
-	draw_colored_polygon(roof, Color(0.76, 0.18, 0.15, 0.96))
-	draw_polyline(roof, ink, 1.4, true)
-	draw_rect(Rect2(pos + Vector2(-1.6, -1.5), Vector2(3.2, 8.2)), Color(0.80, 0.16, 0.16, 1.0))
-	draw_rect(Rect2(pos + Vector2(-4.1, 1.0), Vector2(8.2, 3.2)), Color(0.80, 0.16, 0.16, 1.0))
-	_draw_parchment_text(font, pos + Vector2(0.0, 20.5), "Nome", 10, Color(0.58, 0.12, 0.10, 0.98), 64.0, true)
+	draw_circle(pos, 15.0, Color(0.97, 0.92, 0.81, 0.72))
+	if not _draw_icon("landmark_nome.png", pos, 35.0, Color.WHITE, -2.0):
+		draw_circle(pos, 8.0, Color(0.80, 0.16, 0.16, 1.0))
+	_draw_parchment_text(font, pos + Vector2(0.0, 21.0), "Nome", 10, Color(0.58, 0.12, 0.10, 0.98), 64.0, true)

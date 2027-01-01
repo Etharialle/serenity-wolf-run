@@ -2,6 +2,7 @@ class_name LevelHost
 extends Node2D
 
 const WOLF_SCENE: PackedScene = preload("res://scenes/gameplay/wolf.tscn")
+const FROST_WAVE_SCENE: PackedScene = preload("res://scenes/gameplay/frost_wave.tscn")
 const TILE_SIZE: float = 32.0
 
 @onready var bg_color_rect: ColorRect = $BackgroundLayer/ColorRect
@@ -66,16 +67,16 @@ func _mount_from_request() -> void:
 
 	_apply_biome_visuals(active_biome)
 
-	# Compute bounds & pit kill plane
-	var bounds: Rect2 = Rect2(0.0, 0.0, 640.0, 360.0)
+	# Compute bounds & pit kill plane (160px headroom above top sky ledge keeps jumps clear of HUD/ceiling)
+	var bounds: Rect2 = Rect2(0.0, -160.0, 640.0, 520.0)
 	if active_tile_layer != null:
 		var used: Rect2i = active_tile_layer.get_used_rect()
 		if used.size != Vector2i.ZERO:
 			bounds = Rect2(
 				float(used.position.x) * TILE_SIZE,
-				float(used.position.y) * TILE_SIZE - 64.0,
+				float(used.position.y) * TILE_SIZE - 160.0,
 				float(used.size.x) * TILE_SIZE,
-				float(used.size.y) * TILE_SIZE + 96.0
+				float(used.size.y) * TILE_SIZE + 192.0
 			)
 	kill_y = bounds.position.y + bounds.size.y + 80.0
 	_spawn_boundary_walls(bounds)
@@ -87,13 +88,12 @@ func _mount_from_request() -> void:
 	wolf.position = spawn_pos
 	actors_root.add_child(wolf)
 	wolf.reset_physics_interpolation()
-	wolf.configure(active_biome, Callable(self, "_sample_surface_at"))
+	wolf.configure(active_biome, Callable(self, "_sample_surface_at"), Callable(self, "_count_active_frost_waves"))
 	wolf.life_lost_requested.connect(_on_wolf_life_lost)
+	wolf.frost_wave_requested.connect(_on_frost_wave_requested)
 
-	# Connect GoalCairn(s)
-	var goal_node: Node = level_instance.get_node_or_null("GoalCairn")
-	if goal_node is GoalCairn:
-		(goal_node as GoalCairn).goal_reached.connect(_on_goal_reached)
+	# Wire level actors: GoalCairn(s), biome-skinned BreakableBlocks, and enemy kill_y
+	_wire_level_actors(level_instance)
 
 	camera_rig.setup(wolf, bounds)
 	debug_overlay.wolf = wolf
@@ -180,7 +180,50 @@ func _spawn_boundary_walls(bounds: Rect2) -> void:
 		cs.shape = rect
 		cs.position = Vector2(wall_x, mid_y)
 		wall_body.add_child(cs)
+
+	# Top ceiling bar so SKYSTEP air-hops cannot jump above world/camera bounds
+	var ceil_cs: CollisionShape2D = CollisionShape2D.new()
+	ceil_cs.name = "CeilingBar"
+	var ceil_rect: RectangleShape2D = RectangleShape2D.new()
+	ceil_rect.size = Vector2(bounds.size.x + 64.0, 16.0)
+	ceil_cs.shape = ceil_rect
+	ceil_cs.position = Vector2(bounds.position.x + bounds.size.x * 0.5, bounds.position.y - 32.0)
+	wall_body.add_child(ceil_cs)
+
 	level_mount.add_child(wall_body)
+
+
+func _wire_level_actors(node: Node) -> void:
+	for child: Node in node.get_children():
+		if child is GoalCairn:
+			var goal: GoalCairn = child as GoalCairn
+			if not goal.goal_reached.is_connected(_on_goal_reached):
+				goal.goal_reached.connect(_on_goal_reached)
+		elif child is BreakableBlock:
+			(child as BreakableBlock).apply_biome(active_biome.id)
+		elif child is SnowMite:
+			(child as SnowMite).kill_y = kill_y
+		elif child is RimeShell:
+			(child as RimeShell).kill_y = kill_y
+		_wire_level_actors(child)
+
+
+func _count_active_frost_waves() -> int:
+	var count: int = 0
+	for child: Node in actors_root.get_children():
+		if child is FrostWave and not child.is_queued_for_deletion():
+			count += 1
+	return count
+
+
+func _on_frost_wave_requested(origin: Vector2, dir: int, forward_vx: float) -> void:
+	if _count_active_frost_waves() >= WolfController.MAX_ACTIVE_WAVES:
+		return
+	var wave: FrostWave = FROST_WAVE_SCENE.instantiate() as FrostWave
+	wave.position = origin
+	actors_root.add_child(wave)
+	wave.reset_physics_interpolation()
+	wave.launch(dir, forward_vx)
 
 
 func _sample_surface_at(world_pos: Vector2) -> String:

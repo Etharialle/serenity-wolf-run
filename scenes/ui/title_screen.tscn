@@ -47,7 +47,7 @@ text = "SERENITY WOLF RUN"
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
-text = "World 1: Snowy Tundra  |  V0.1 Prototype"
+text = "World 1: Snowy Tundra  |  V0.2 Prototype"
 
 [node name="StatusLabel" type="Label" parent="CenterBox/Panel/VBox"]
 layout_mode = 2
@@ -67,4 +67,4 @@ text = "Quit"
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 horizontal_alignment = 1
-text = "Arrows: Move / Down: Dig-In  |  Space: Jump & Bound  |  Ctrl: Pounce  |  F3: Debug"
+text = "Arrows: Move/Dig-In | Space: Jump/Skystep | Ctrl: Pounce | Shift/J: Frost Wave | F3: Debug"

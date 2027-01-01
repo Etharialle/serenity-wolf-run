@@ -17,9 +17,16 @@ enum PlayMode {
 }
 
 enum WolfForm {
-	PUP = 0,
-	ALPHA = 1,
-	FROST = 2,
+	PUP = 0,       # Tier 0: base
+	WOLF = 1,      # Tier 1: grown base
+	FROSTWAVE = 2, # Tier 2A: ranged tail wave
+	SKYSTEP = 3,   # Tier 2B: bounded chained air-hops
+}
+
+enum PowerupKind {
+	GROW = 0,
+	FROSTWAVE = 1,
+	SKYSTEP = 2,
 }
 
 const STARTING_LIVES: int = 3
@@ -57,10 +64,12 @@ func get_wolf_form_name(form: WolfForm = wolf_form) -> String:
 	match form:
 		WolfForm.PUP:
 			return "PUP"
-		WolfForm.ALPHA:
-			return "ALPHA"
-		WolfForm.FROST:
-			return "FROST"
+		WolfForm.WOLF:
+			return "WOLF"
+		WolfForm.FROSTWAVE:
+			return "FROST WAVE"
+		WolfForm.SKYSTEP:
+			return "SKYSTEP"
 	return "PUP"
 
 
@@ -156,12 +165,26 @@ func complete_level(elapsed_ms: int) -> void:
 	_set_tree_paused(true)
 
 
-func apply_powerup() -> bool:
+## Progressive SMB3 pickup rule:
+## - PUP + any pickup -> WOLF (never skips Tier 1)
+## - WOLF + FROSTWAVE/SKYSTEP -> that Tier 2 branch; WOLF + GROW -> no-op
+## - Tier 2 + opposite Tier 2 -> clean swap; same Tier 2 or GROW -> no-op
+func apply_powerup(kind: PowerupKind = PowerupKind.GROW) -> bool:
 	var old_form: WolfForm = wolf_form
 	if wolf_form == WolfForm.PUP:
-		wolf_form = WolfForm.ALPHA
-	elif wolf_form == WolfForm.ALPHA:
-		wolf_form = WolfForm.FROST
+		wolf_form = WolfForm.WOLF
+	elif wolf_form == WolfForm.WOLF:
+		if kind == PowerupKind.FROSTWAVE:
+			wolf_form = WolfForm.FROSTWAVE
+		elif kind == PowerupKind.SKYSTEP:
+			wolf_form = WolfForm.SKYSTEP
+	elif wolf_form == WolfForm.FROSTWAVE:
+		if kind == PowerupKind.SKYSTEP:
+			wolf_form = WolfForm.SKYSTEP
+	elif wolf_form == WolfForm.SKYSTEP:
+		if kind == PowerupKind.FROSTWAVE:
+			wolf_form = WolfForm.FROSTWAVE
+
 	if wolf_form != old_form:
 		run_stats_changed.emit(wolf_form, lives)
 		return true
@@ -169,13 +192,13 @@ func apply_powerup() -> bool:
 
 
 ## Classic SMB3 power-tier damage scaling:
-## FROST -> ALPHA -> PUP -> (hazard at PUP loses a life; 0 lives => GAME_OVER).
+## FROSTWAVE / SKYSTEP -> WOLF -> PUP -> (hazard at PUP loses a life; 0 lives => GAME_OVER).
 func apply_hazard_hit() -> String:
-	if wolf_form == WolfForm.FROST:
-		wolf_form = WolfForm.ALPHA
+	if wolf_form == WolfForm.FROSTWAVE or wolf_form == WolfForm.SKYSTEP:
+		wolf_form = WolfForm.WOLF
 		run_stats_changed.emit(wolf_form, lives)
 		return "downgraded"
-	if wolf_form == WolfForm.ALPHA:
+	if wolf_form == WolfForm.WOLF:
 		wolf_form = WolfForm.PUP
 		run_stats_changed.emit(wolf_form, lives)
 		return "downgraded"

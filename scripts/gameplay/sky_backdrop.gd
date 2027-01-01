@@ -76,30 +76,35 @@ func _draw() -> void:
 		_draw_ice_cavern(w, h)
 		return
 
-	if biome_id == "pine_forest_stub" and _pine_tex != null:
-		_draw_scrolling_panorama(_pine_tex, w, h, 0.22)
-		# Living golden sunbeam shimmer drifting subtly with parallax
+	if (biome_id == "pine_forest_stub" or biome_id == "ghost_timber") and _pine_tex != null:
+		var is_ghost: bool = (biome_id == "ghost_timber")
+		var pine_tint: Color = Color(0.76, 0.56, 0.52, 1.0) if is_ghost else Color.WHITE
+		_draw_scrolling_panorama(_pine_tex, w, h, 0.22, pine_tint)
+		# Living sunbeam / twilight ember rays drifting subtly with parallax
 		for b: int in range(3):
 			var bx: float = fposmod(170.0 + float(b) * 210.0 - _camera_x * 0.14 + sin(_time * 0.45 + float(b)) * 10.0, w + 160.0) - 40.0
-			var alpha: float = 0.045 + 0.025 * sin(_time * 0.9 + float(b) * 1.4)
+			var alpha: float = 0.055 + 0.025 * sin(_time * 0.9 + float(b) * 1.4)
 			var beam: PackedVector2Array = PackedVector2Array([
 				Vector2(bx, 0.0),
 				Vector2(bx + 46.0, 0.0),
 				Vector2(bx - 75.0, h),
 				Vector2(bx - 125.0, h),
 			])
-			draw_colored_polygon(beam, Color(1.0, 0.96, 0.76, alpha))
-		# Soft floating golden sunlit forest motes
+			var ray_col: Color = Color(1.0, 0.62, 0.34, alpha) if is_ghost else Color(1.0, 0.96, 0.76, alpha)
+			draw_colored_polygon(beam, ray_col)
+		# Soft floating golden sunlit forest motes / ghost-town twilight fireflies
 		for m: int in range(14):
 			var mx: float = fposmod(float(m * 93) - _camera_x * 0.30 + _time * (6.0 + float(m % 3) * 3.0), w)
-			var my: float = fmod(float(m * 57) + sin(_time * 0.9 + float(m)) * 12.0, h * 0.85) + 20.0
-			var ma: float = 0.22 + 0.22 * (0.5 + 0.5 * sin(_time * 1.8 + float(m)))
-			draw_circle(Vector2(mx, my), 1.6, Color(1.0, 0.96, 0.80, ma))
+			var my: float = fposmod(float(m * 57) + sin(_time * 0.9 + float(m)) * 12.0, h * 0.85) + 20.0
+			var ma: float = 0.26 + 0.24 * (0.5 + 0.5 * sin(_time * 1.8 + float(m)))
+			var mote_col: Color = Color(1.0, 0.68, 0.32, ma) if is_ghost else Color(1.0, 0.96, 0.80, ma)
+			draw_circle(Vector2(mx, my), 1.8 if is_ghost else 1.6, mote_col)
 		return
 
 	if _tundra_tex != null:
 		var is_alpine: bool = (biome_id == "alpine_pass")
-		var sky_tint: Color = Color(0.74, 0.80, 0.96, 1.0) if is_alpine else Color.WHITE
+		var is_yukon: bool = (biome_id == "yukon_river")
+		var sky_tint: Color = Color(0.74, 0.80, 0.96, 1.0) if is_alpine else (Color(0.84, 0.98, 0.96, 1.0) if is_yukon else Color.WHITE)
 		_draw_scrolling_panorama(_tundra_tex, w, h, 0.22, sky_tint)
 		# Animated Aurora Borealis shimmer veil gliding gently with camera parallax
 		var ribbon_a: PackedVector2Array = PackedVector2Array()
@@ -119,7 +124,7 @@ func _draw() -> void:
 				ribbon_b[i],
 			])
 			var pulse: float = 0.045 + 0.035 * sin(_time * 1.2 + float(i) * 0.42)
-			var aurora_col: Color = Color(0.56, 0.78, 1.0, pulse * 1.1) if is_alpine else Color(0.38, 0.98, 0.80, pulse)
+			var aurora_col: Color = Color(0.56, 0.78, 1.0, pulse * 1.1) if is_alpine else (Color(0.28, 1.0, 0.74, pulse * 1.35) if is_yukon else Color(0.38, 0.98, 0.80, pulse))
 			draw_colored_polygon(quad, aurora_col)
 		# Soft twinkling stars scrolling slowly
 		for s: int in range(16):

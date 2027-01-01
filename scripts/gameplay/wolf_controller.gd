@@ -188,18 +188,20 @@ func _physics_process(delta: float) -> void:
 	if is_digging_in and absf(velocity.x) > 40.0:
 		dig_in_prime_timer = DIG_IN_PRIME_DURATION
 
-	# Horizontal acceleration / friction
+	# Horizontal acceleration / friction (with tangible wind speed bias while moving, zero idle creep!)
+	var active_wind: float = wind_x if (wind_enabled and absf(wind_x) > 0.01 and not is_digging_in) else 0.0
+	var wind_speed_bias: float = clampf(active_wind * 0.42, -34.0, 34.0)
 	if grounded_now:
 		if holding_down:
 			var decel: float = BASE_FRICTION * dig_mul * delta
 			velocity.x = move_toward(velocity.x, 0.0, decel)
 		elif absf(move_axis) > 0.1:
-			var target_vx: float = move_axis * max_speed
+			var target_vx: float = move_axis * max_speed + wind_speed_bias
 			var rate: float = BASE_ACCEL * accel_mul
 			if reversing_hard:
 				rate = BASE_FRICTION * dig_mul
 			# Preserve excess speed from Pounce / Landing Bound gently while running same direction
-			if signf(move_axis) == signf(velocity.x) and absf(velocity.x) > max_speed:
+			if signf(move_axis) == signf(velocity.x) and absf(velocity.x) > absf(target_vx):
 				velocity.x = move_toward(velocity.x, target_vx, BASE_FRICTION * fric_mul * 0.65 * delta)
 			else:
 				velocity.x = move_toward(velocity.x, target_vx, rate * delta)
@@ -208,19 +210,20 @@ func _physics_process(delta: float) -> void:
 	else:
 		var air_cap: float = max_speed * (AIR_HOP_MAX_SPEED_MUL if is_air_hopping else 1.0)
 		if absf(move_axis) > 0.1:
-			var target_air_vx: float = move_axis * air_cap
-			if signf(move_axis) == signf(velocity.x) and absf(velocity.x) > air_cap:
+			var target_air_vx: float = move_axis * air_cap + wind_speed_bias
+			if signf(move_axis) == signf(velocity.x) and absf(velocity.x) > absf(target_air_vx):
 				var excess_rate: float = BASE_AIR_ACCEL if is_air_hopping else (BASE_AIR_DRAG * air_drag_mul)
 				velocity.x = move_toward(velocity.x, target_air_vx, excess_rate * delta)
 			else:
 				velocity.x = move_toward(velocity.x, target_air_vx, BASE_AIR_ACCEL * delta)
 		else:
 			var idle_rate: float = BASE_AIR_ACCEL if (is_air_hopping and absf(velocity.x) > air_cap) else (BASE_AIR_DRAG * air_drag_mul)
-			var idle_target: float = signf(velocity.x) * air_cap if (is_air_hopping and absf(velocity.x) > air_cap) else 0.0
+			var idle_target: float = signf(velocity.x) * air_cap if (is_air_hopping and absf(velocity.x) > air_cap) else wind_speed_bias * 0.5
 			velocity.x = move_toward(velocity.x, idle_target, idle_rate * delta)
 
-	if wind_enabled and absf(wind_x) > 0.01 and not is_digging_in:
-		velocity.x += wind_x * delta
+	# Airborne gust impulse only when airborne (prevents idle static creep on ground)
+	if not grounded_now and absf(active_wind) > 0.01:
+		velocity.x += active_wind * 0.35 * delta
 
 	# Jump / Landing Bound -> SKYSTEP Air-Hop -> Pounce (mutually exclusive on a single tick)
 	var did_jump: bool = false

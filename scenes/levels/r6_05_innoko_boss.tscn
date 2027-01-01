@@ -1,0 +1,58 @@
+[gd_scene format=4]
+
+[ext_resource type="TileSet" path="res://data/biomes/pine_tileset.tres" id="1_bjlfu"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/powerup_pickup.tscn" id="2_hjfwo"]
+[ext_resource type="Script" path="res://scripts/gameplay/powerup_pickup.gd" id="3_q2hsm"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/boss_polar_bear.tscn" id="4_cv25l"]
+[ext_resource type="Script" path="res://scripts/gameplay/boss_polar_bear.gd" id="5_n0iub"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/goal_cairn.tscn" id="6_at60e"]
+[ext_resource type="Script" path="res://scripts/gameplay/goal_cairn.gd" id="7_upom5"]
+
+[node name="R6_05_Innoko_Boss" type="Node2D" unique_id=1509226674]
+
+[node name="Terrain" type="TileMapLayer" parent="." unique_id=1296786071]
+tile_map_data = PackedByteArray("AAAKAAgAAAAEAAAAAAALAAgAAAAEAAAAAAAMAAgAAAAEAAAAAAANAAgAAAAEAAAAAAAOAAgAAAAEAAAAAAAPAAgAAAAEAAAAAAAQAAgAAAAEAAAAAAARAAgAAAAEAAAAAAAEAAoAAAAEAAAAAAAFAAoAAAAEAAAAAAAGAAoAAAAEAAAAAAAHAAoAAAAEAAAAAAAUAAoAAAAEAAAAAAAVAAoAAAAEAAAAAAAWAAoAAAAEAAAAAAAXAAoAAAAEAAAAAAAAAAwAAAAAAAAAAAABAAwAAAAAAAAAAAACAAwAAAAAAAAAAAADAAwAAAAAAAAAAAAEAAwAAAAAAAAAAAAFAAwAAAADAAAAAAAGAAwAAAADAAAAAAAHAAwAAAADAAAAAAAIAAwAAAADAAAAAAAJAAwAAAAAAAAAAAAKAAwAAAAAAAAAAAALAAwAAAAAAAAAAAAMAAwAAAAAAAAAAAANAAwAAAAAAAAAAAAOAAwAAAAAAAAAAAAPAAwAAAADAAAAAAAQAAwAAAADAAAAAAARAAwAAAADAAAAAAASAAwAAAADAAAAAAATAAwAAAAAAAAAAAAUAAwAAAAAAAAAAAAVAAwAAAAAAAAAAAAWAAwAAAAAAAAAAAAXAAwAAAAAAAAAAAAYAAwAAAAAAAAAAAAZAAwAAAAAAAAAAAAaAAwAAAAAAAAAAAAbAAwAAAAAAAAAAAAAAA0AAAABAAAAAAABAA0AAAABAAAAAAACAA0AAAABAAAAAAADAA0AAAABAAAAAAAEAA0AAAABAAAAAAAFAA0AAAABAAAAAAAGAA0AAAABAAAAAAAHAA0AAAABAAAAAAAIAA0AAAABAAAAAAAJAA0AAAABAAAAAAAKAA0AAAABAAAAAAALAA0AAAABAAAAAAAMAA0AAAABAAAAAAANAA0AAAABAAAAAAAOAA0AAAABAAAAAAAPAA0AAAABAAAAAAAQAA0AAAABAAAAAAARAA0AAAABAAAAAAASAA0AAAABAAAAAAATAA0AAAABAAAAAAAUAA0AAAABAAAAAAAVAA0AAAABAAAAAAAWAA0AAAABAAAAAAAXAA0AAAABAAAAAAAYAA0AAAABAAAAAAAZAA0AAAABAAAAAAAaAA0AAAABAAAAAAAbAA0AAAABAAAAAAA=")
+tile_set = ExtResource("1_bjlfu")
+
+[node name="PowerupPickup_1" type="Area2D" parent="." unique_id=835946189 instance=ExtResource("2_hjfwo")]
+position = Vector2(432, 256)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_q2hsm")
+kind = 2
+
+[node name="PowerupPickup_2" type="Area2D" parent="." unique_id=348468254 instance=ExtResource("2_hjfwo")]
+position = Vector2(176, 320)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_q2hsm")
+
+[node name="PowerupPickup_3" type="Area2D" parent="." unique_id=915100665 instance=ExtResource("2_hjfwo")]
+position = Vector2(720, 320)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_q2hsm")
+kind = 1
+
+[node name="WolfSpawn" type="Marker2D" parent="." unique_id=760096349]
+position = Vector2(80, 384)
+
+[node name="BossPolarBear_1" type="CharacterBody2D" parent="." unique_id=667267434 instance=ExtResource("4_cv25l")]
+position = Vector2(528, 384)
+collision_layer = 8
+script = ExtResource("5_n0iub")
+boss_name = "SHADOWPAW OF INNOKO"
+max_hp = 7
+patrol_speed = 92.0
+charge_speed = 320.0
+patrol_cycle = 1.55
+telegraph_duration = 0.46
+charge_max_duration = 2.95
+stunned_duration = 1.3
+body_tint = Color(0.86, 0.78, 0.88, 1)
+
+[node name="GoalCairn" type="Area2D" parent="." unique_id=2052155278 instance=ExtResource("6_at60e")]
+position = Vector2(816, 384)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("7_upom5")

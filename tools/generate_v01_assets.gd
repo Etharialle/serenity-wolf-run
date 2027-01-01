@@ -544,6 +544,48 @@ func _generate_tilesets_and_biomes() -> void:
 	]
 	ResourceSaver.save(alpine_biome, "res://data/biomes/alpine_pass.tres")
 
+	var yukon_biome: BiomeConfig = BiomeConfig.new()
+	yukon_biome.id = "yukon_river"
+	yukon_biome.display_name = "Frozen Yukon"
+	yukon_biome.tile_set = ResourceLoader.load("res://data/biomes/tundra_tileset.tres") as TileSet
+	yukon_biome.clear_color = Color(0.62, 0.84, 0.88, 1.0)
+	yukon_biome.particle_preset = "blizzard"
+	yukon_biome.ground_accel_mul = 0.88
+	yukon_biome.ground_friction_mul = 0.42
+	yukon_biome.air_drag_mul = 0.86
+	yukon_biome.dig_in_decel_mul = 3.8
+	yukon_biome.pounce_impulse_mul = 1.06
+	yukon_biome.wind_force_x = 58.0
+	yukon_biome.slip_ice_friction_mul = 0.18
+	yukon_biome.deep_snow_speed_mul = 0.58
+	yukon_biome.hazard_knockback = 260.0
+	yukon_biome.parallax_layers = [
+		_make_parallax_cfg("res://assets/sprites/tundra_peaks.png", Vector2(0.18, 0.04), Color(0.82, 0.96, 0.96, 1.0)),
+		_make_parallax_cfg("res://assets/sprites/tundra_drifts.png", Vector2(0.42, 0.08), Color(0.88, 0.98, 1.0, 1.0)),
+	]
+	ResourceSaver.save(yukon_biome, "res://data/biomes/yukon_river.tres")
+
+	var ghost_biome: BiomeConfig = BiomeConfig.new()
+	ghost_biome.id = "ghost_timber"
+	ghost_biome.display_name = "Ghost Timber"
+	ghost_biome.tile_set = ResourceLoader.load("res://data/biomes/pine_tileset.tres") as TileSet
+	ghost_biome.clear_color = Color(0.46, 0.34, 0.36, 1.0)
+	ghost_biome.particle_preset = "embers"
+	ghost_biome.ground_accel_mul = 1.28
+	ghost_biome.ground_friction_mul = 1.18
+	ghost_biome.air_drag_mul = 1.0
+	ghost_biome.dig_in_decel_mul = 2.6
+	ghost_biome.pounce_impulse_mul = 0.98
+	ghost_biome.wind_force_x = 0.0
+	ghost_biome.slip_ice_friction_mul = 0.48
+	ghost_biome.deep_snow_speed_mul = 0.70
+	ghost_biome.hazard_knockback = 250.0
+	ghost_biome.parallax_layers = [
+		_make_parallax_cfg("res://assets/sprites/pine_canopy.png", Vector2(0.20, 0.05), Color(0.86, 0.68, 0.60, 1.0)),
+		_make_parallax_cfg("res://assets/sprites/pine_trunks.png", Vector2(0.48, 0.10), Color(0.92, 0.74, 0.64, 1.0)),
+	]
+	ResourceSaver.save(ghost_biome, "res://data/biomes/ghost_timber.tres")
+
 
 func _make_parallax_cfg(tex_path: String, scroll: Vector2, tint: Color) -> ParallaxLayerConfig:
 	var cfg: ParallaxLayerConfig = ParallaxLayerConfig.new()
@@ -1006,17 +1048,7 @@ func _generate_level_scenes() -> void:
 	_save_level_scene("res://scenes/levels/w1_04_boss_den.tscn", "W1_04_Boss_Den", tundra_ts, boss_rows)
 
 	# =========================================================================
-	# NORTHERN ROUTE PREVIEW (Reach 4): Ruby Yukon Run (192x16 + Cave Vault)
-	# =========================================================================
-	_save_level_scene("res://scenes/levels/r4_04_ruby.tscn", "R4_04_Ruby", tundra_ts, _concat_chunks([s2_c1, s1_c3, s2_c3, s1_c5, s2_c5, s2_c6, cave_vault_16]))
-
-	# =========================================================================
-	# SOUTHERN ROUTE PREVIEW (Reach 6): Iditarod Ghost Trail (180x15 Pine Forest)
-	# =========================================================================
-	_save_level_scene("res://scenes/levels/r6_01_iditarod.tscn", "R6_01_Iditarod", pine_ts, _concat_chunks([s3_c1, s3_c3, s3_c2, s3_c4, s3_c5, s3_c6]))
-
-	# =========================================================================
-	# REACH 2 (ALASKA RANGE & RAINY PASS): 5 Bespoke Stages + Escalated Boss
+	# REACH 2 (ALASKA RANGE & RAINY PASS): 5 Bespoke Stages + Ironjaw Boss
 	# =========================================================================
 	var r2_script: Script = ResourceLoader.load("res://tools/level_chunks_r2.gd") as Script
 	_save_level_scene("res://scenes/levels/r2_01_finger_lake.tscn", "R2_01_Finger_Lake", tundra_ts, r2_script.call("get_r2_01_finger_lake") as Array[String])
@@ -1024,6 +1056,36 @@ func _generate_level_scenes() -> void:
 	_save_level_scene("res://scenes/levels/r2_03_rohn.tscn", "R2_03_Rohn", tundra_ts, r2_script.call("get_r2_03_rohn") as Array[String])
 	_save_level_scene("res://scenes/levels/r2_04_nikolai.tscn", "R2_04_Nikolai", pine_ts, r2_script.call("get_r2_04_nikolai") as Array[String])
 	_save_level_scene("res://scenes/levels/r2_05_mcgrath.tscn", "R2_05_McGrath", tundra_ts, r2_script.call("get_r2_05_mcgrath_boss") as Array[String], r2_script.call("get_r2_boss_overrides") as Dictionary)
+
+	# =========================================================================
+	# REACH 3 (OPHIR CROSSROADS FORK): 5 Bespoke Stages
+	# =========================================================================
+	var r3_script: Script = ResourceLoader.load("res://tools/level_chunks_r3.gd") as Script
+	_save_level_scene("res://scenes/levels/r3_01_takotna.tscn", "R3_01_Takotna", pine_ts, r3_script.call("get_r3_01_takotna") as Array[String])
+	_save_level_scene("res://scenes/levels/r3_02_dishna.tscn", "R3_02_Dishna", pine_ts, r3_script.call("get_r3_02_dishna") as Array[String])
+	_save_level_scene("res://scenes/levels/r3_03_ophir.tscn", "R3_03_Ophir", pine_ts, r3_script.call("get_r3_03_ophir") as Array[String])
+	_save_level_scene("res://scenes/levels/r3_04_north_spur.tscn", "R3_04_North_Spur", tundra_ts, r3_script.call("get_r3_04_north_spur") as Array[String])
+	_save_level_scene("res://scenes/levels/r3_05_south_spur.tscn", "R3_05_South_Spur", pine_ts, r3_script.call("get_r3_05_south_spur") as Array[String])
+
+	# =========================================================================
+	# REACH 4 (NORTH ROUTE: RUBY HIGHLANDS): 5 Bespoke Stages + Rimefang Boss
+	# =========================================================================
+	var r4_script: Script = ResourceLoader.load("res://tools/level_chunks_r4.gd") as Script
+	_save_level_scene("res://scenes/levels/r4_01_cripple.tscn", "R4_01_Cripple", tundra_ts, r4_script.call("get_r4_01_cripple") as Array[String])
+	_save_level_scene("res://scenes/levels/r4_02_sulatna.tscn", "R4_02_Sulatna", tundra_ts, r4_script.call("get_r4_02_sulatna") as Array[String])
+	_save_level_scene("res://scenes/levels/r4_03_poorman.tscn", "R4_03_Poorman", tundra_ts, r4_script.call("get_r4_03_poorman") as Array[String])
+	_save_level_scene("res://scenes/levels/r4_04_ruby.tscn", "R4_04_Ruby", tundra_ts, r4_script.call("get_r4_04_ruby") as Array[String])
+	_save_level_scene("res://scenes/levels/r4_05_bluff_boss.tscn", "R4_05_Bluff_Boss", tundra_ts, r4_script.call("get_r4_05_bluff_boss") as Array[String], r4_script.call("get_r4_boss_overrides") as Dictionary)
+
+	# =========================================================================
+	# REACH 6 (SOUTH ROUTE: GHOST TOWN TRAIL): 5 Bespoke Stages + Shadowpaw Boss
+	# =========================================================================
+	var r6_script: Script = ResourceLoader.load("res://tools/level_chunks_r6.gd") as Script
+	_save_level_scene("res://scenes/levels/r6_01_iditarod.tscn", "R6_01_Iditarod", pine_ts, r6_script.call("get_r6_01_iditarod") as Array[String])
+	_save_level_scene("res://scenes/levels/r6_02_flat.tscn", "R6_02_Flat", pine_ts, r6_script.call("get_r6_02_flat") as Array[String])
+	_save_level_scene("res://scenes/levels/r6_03_donlin.tscn", "R6_03_Donlin", tundra_ts, r6_script.call("get_r6_03_donlin") as Array[String])
+	_save_level_scene("res://scenes/levels/r6_04_shageluk.tscn", "R6_04_Shageluk", pine_ts, r6_script.call("get_r6_04_shageluk") as Array[String])
+	_save_level_scene("res://scenes/levels/r6_05_innoko_boss.tscn", "R6_05_Innoko_Boss", pine_ts, r6_script.call("get_r6_05_innoko_boss") as Array[String], r6_script.call("get_r6_boss_overrides") as Dictionary)
 
 
 func _save_level_scene(out_path: String, root_name: String, ts: TileSet, rows: Array[String], boss_overrides: Dictionary = {}) -> void:

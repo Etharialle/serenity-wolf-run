@@ -168,9 +168,10 @@ func _apply_biome_visuals(biome_cfg: BiomeConfig) -> void:
 
 	# When painted full-bleed anime backdrops are present for Tundra/Pine, let them shine cleanly
 	# without blocky procedural silhouette cutouts covering the hand-painted vistas.
+	var is_pine_bg: bool = (biome_cfg.id == "pine_forest_stub" or biome_cfg.id == "ghost_timber")
 	var uses_painted_bg: bool = (
-		(biome_cfg.id == "pine_forest_stub" and ResourceLoader.exists(SkyBackdrop.BG_PINE_PATH))
-		or (biome_cfg.id != "pine_forest_stub" and ResourceLoader.exists(SkyBackdrop.BG_TUNDRA_PATH))
+		(is_pine_bg and ResourceLoader.exists(SkyBackdrop.BG_PINE_PATH))
+		or ((not is_pine_bg) and ResourceLoader.exists(SkyBackdrop.BG_TUNDRA_PATH))
 	)
 	if not uses_painted_bg:
 		for layer_cfg: ParallaxLayerConfig in biome_cfg.parallax_layers:
@@ -188,6 +189,8 @@ func _apply_biome_visuals(biome_cfg: BiomeConfig) -> void:
 			parallax_root.add_child(p2d)
 
 	# Ambient particle preset
+	ambient_particles.position = Vector2(320.0, -10.0)
+	ambient_particles.direction = Vector2(-0.3, 1.0)
 	ambient_particles.emission_rect_extents = Vector2(360.0, 1.0)
 	ambient_particles.lifetime = 4.2
 	match biome_cfg.particle_preset:
@@ -216,11 +219,15 @@ func _apply_biome_visuals(biome_cfg: BiomeConfig) -> void:
 			ambient_particles.scale_amount_max = 3.5
 		"embers":
 			ambient_particles.emitting = true
+			ambient_particles.position = Vector2(320.0, 368.0)
+			ambient_particles.direction = Vector2(0.25, -1.0)
+			ambient_particles.emission_rect_extents = Vector2(360.0, 1.0)
+			ambient_particles.lifetime = 4.5
 			ambient_particles.amount = 48
-			ambient_particles.color = Color(1.0, 0.52, 0.18, 0.85)
-			ambient_particles.gravity = Vector2(10.0, -28.0)
-			ambient_particles.scale_amount_min = 1.5
-			ambient_particles.scale_amount_max = 3.0
+			ambient_particles.color = Color(1.0, 0.56, 0.22, 0.85)
+			ambient_particles.gravity = Vector2(10.0, -24.0)
+			ambient_particles.scale_amount_min = 1.6
+			ambient_particles.scale_amount_max = 3.2
 		_:
 			ambient_particles.emitting = false
 
@@ -259,7 +266,7 @@ func _compute_zone_bounds(used: Rect2i, full_bounds: Rect2) -> void:
 	_has_cave_bounds = false
 	if active_tile_layer == null:
 		return
-	# Scan columns for an empty gap >= 6 tiles wide separating Main Surface from Subterranean Cave Vault
+	# Scan columns for an empty gap >= 8 tiles wide separating Main Surface from Subterranean Cave Vault
 	var col_has_tile: Dictionary = {}
 	for cell: Vector2i in active_tile_layer.get_used_cells():
 		col_has_tile[cell.x] = true
@@ -268,7 +275,7 @@ func _compute_zone_bounds(used: Rect2i, full_bounds: Rect2) -> void:
 	var cave_start_col: int = -1
 	for cx: int in range(used.position.x, used.position.x + used.size.x):
 		if col_has_tile.has(cx):
-			if empty_run >= 6:
+			if empty_run >= 8:
 				cave_start_col = cx
 				break
 			empty_run = 0
@@ -373,6 +380,7 @@ func _execute_cave_warp(source_portal: CavePortal, target_portal: CavePortal) ->
 	var t_in: SceneTreeTimer = get_tree().create_timer(0.11, false)
 	await t_in.timeout
 	if not is_inside_tree() or not is_instance_valid(wolf) or not is_instance_valid(target_portal):
+		_warping = false
 		return
 
 	wolf.global_position = target_portal.global_position
@@ -393,6 +401,7 @@ func _execute_cave_warp(source_portal: CavePortal, target_portal: CavePortal) ->
 	var t_out: SceneTreeTimer = get_tree().create_timer(0.11, false)
 	await t_out.timeout
 	if not is_inside_tree() or not is_instance_valid(wolf):
+		_warping = false
 		return
 	warp_fade.color = Color(0.03, 0.06, 0.12, 0.0)
 	wolf.set_controls_locked(false)

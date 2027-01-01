@@ -39,7 +39,7 @@ func configure(tile_layer: TileMapLayer, biome_id: String) -> bool:
 	if _tile_layer == null:
 		return false
 
-	var prefix: String = "pine" if biome_id == "pine_forest_stub" else "tundra"
+	var prefix: String = "pine" if (biome_id == "pine_forest_stub" or biome_id == "ghost_timber") else "tundra"
 	_tex_ground = _load_tex("res://assets/sprites/terrain_hd/%s_ground_hd.png" % prefix)
 	_tex_subsoil = _load_tex("res://assets/sprites/terrain_hd/%s_subsoil_hd.png" % prefix)
 	_tex_ice = _load_tex("res://assets/sprites/terrain_hd/%s_ice_hd.png" % prefix)
@@ -137,10 +137,15 @@ func _draw() -> void:
 		base_tint = Color(0.72, 0.84, 0.98, 1.0)
 	elif _biome_id == "alpine_pass":
 		base_tint = Color(0.86, 0.90, 0.98, 1.0)
-	var is_pine: bool = (_biome_id == "pine_forest_stub")
+	elif _biome_id == "yukon_river":
+		base_tint = Color(0.88, 0.98, 1.0, 1.0)
+	elif _biome_id == "ghost_timber":
+		base_tint = Color(0.95, 0.84, 0.78, 1.0)
+	var is_pine: bool = (_biome_id == "pine_forest_stub" or _biome_id == "ghost_timber")
+	var is_ghost: bool = (_biome_id == "ghost_timber")
 	var edge_outline: Color = Color(0.14, 0.20, 0.30, 0.72) if not is_pine else Color(0.18, 0.13, 0.09, 0.72)
-	var lip_col: Color = Color(0.92, 0.96, 1.0, 0.92) if not is_pine else Color(0.40, 0.64, 0.32, 0.92)
-	var lip_shade: Color = Color(0.62, 0.75, 0.88, 0.80) if not is_pine else Color(0.20, 0.38, 0.18, 0.80)
+	var lip_col: Color = Color(0.92, 0.96, 1.0, 0.92) if not is_pine else (Color(0.68, 0.44, 0.24, 0.92) if is_ghost else Color(0.40, 0.64, 0.32, 0.92))
+	var lip_shade: Color = Color(0.62, 0.75, 0.88, 0.80) if not is_pine else (Color(0.36, 0.22, 0.12, 0.80) if is_ghost else Color(0.20, 0.38, 0.18, 0.80))
 
 	# Pass 0: World-Space Obstacle-Aligned Canyon / Ravine Chasms directly behind every jumpable pit!
 	if not _cavern_mode:

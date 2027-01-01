@@ -12,9 +12,10 @@ A *Balto*-inspired 2D side-scrolling platformer built in **Godot 4** (GDScript) 
   - `SKYSTEP` (2 bounded decaying air-hops with aerial stomp refills)
 - **Enemies & Boss Counterplay:**
   - **SnowMite**, **RimeShell** (retractable/kickable crystal shell bowling combos), and high-altitude **FrostOwl** sky patrols.
-  - **Reach 1 Boss — Frostclaw the Glacial Bear** & **Reach 2 Boss — Ironjaw of McGrath (6 HP)**: glacial armor deflects Frost Waves until you bait their arena charge into a wall to stun them—or land a risky stomp from above.
-- **Biomes & Playable Reaches (11 Playable Stages):**
-  - **Snowy Tundra**, **Pine Forest**, and **Alpine Pass** (high-altitude headwind gusts, blizzard snow, and sheltered deep-snow anchor pockets across all 5 bespoke **Reach 2: Alaska Range & Rainy Pass** stages).
+  - **4 Escalating Glacial & Dusk Bosses:** **Frostclaw** (Reach 1, 5 HP), **Ironjaw of McGrath** (Reach 2, 6 HP), **Rimefang of Yukon Bluff** (Reach 4 North Route, 7 HP), and **Shadowpaw of Innoko** (Reach 6 South Route, 7 HP)—glacial armor deflects Frost Waves until you bait their arena charge into a wall to stun them, or land a risky stomp from above.
+- **Biomes & Playable Reaches (24 Playable Stages across 5 Full Reaches):**
+  - **5 Data-Driven Biomes:** **Snowy Tundra**, **Pine Forest**, **Alpine Pass** (blizzard headwind gusts), **Frozen Yukon** (eastward tailwind iceway), and **Ghost Timber** (autumn-dusk twilight canopy with rising embers).
+  - Playable end-to-end from **Anchorage** through **Reach 2 (Alaska Range)**, **Reach 3 (Ophir Crossroads Fork)**, and BOTH branches: **Reach 4 (North Route: Ruby Highlands)** and **Reach 6 (South Route: Ghost Town Trail)** converging toward Kaltag.
 - **Procedural Audio & SFX Engine:** Built-in zero-dependency PCM synthesizer (`AudioManager`) with 18 SFX cues, 4 seamless looping ambient/music tracks (Overworld, Trail, Cavern, Boss) with pause ducking, and `F4` / Pause-menu mute persistence.
 - **Hand-Painted 4× HD Visuals:** Multi-pose animated wolf sprites, seamless painted terrain strips over a deterministic `32×32` `TileMapLayer` grid, pit-aligned glacial canyons and timber ravines, subterranean Cave/Den warps, Waystation Candles, 5-minute stage timers, and scoring with local save persistence.
 
@@ -42,7 +43,7 @@ A *Balto*-inspired 2D side-scrolling platformer built in **Godot 4** (GDScript) 
 - **From Godot Editor:** Open `project.godot` and press `F5`.
 
 ### Run the Headless Test Suite
-The project includes a 189-assertion automated headless test suite covering controls, overworld graph validation, atomic save/backup recovery, procedural audio synthesis & mute persistence, power-up state transitions, combat balance, cave warps, Alpine Pass wind fairness, Reach 2 BFS layout reachability, boss states, and scene routing:
+The project includes a 224-assertion automated headless test suite covering controls, overworld graph & Ophir Fork convergence validation, atomic save/backup recovery, procedural audio synthesis & mute persistence, power-up state transitions, combat balance, cave warps, Alpine/Yukon wind fairness, swept-BFS stage reachability across all 20 Reach 2–6 stages, boss states, and scene routing:
 
 ```powershell
 godot --headless --path . res://tests/test_runner.tscn

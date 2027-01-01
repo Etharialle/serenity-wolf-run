@@ -70,8 +70,9 @@ func _on_body_exited(body: Node2D) -> void:
 
 func _draw() -> void:
 	_ensure_textures()
-	var tex: Texture2D = _pine_tex if biome_style == "pine_forest_stub" else _tundra_tex
-	var inner_glow: Color = Color(0.96, 0.78, 0.32, 0.22 + 0.08 * sin(_pulse)) if biome_style == "pine_forest_stub" else Color(0.24, 0.78, 0.96, 0.22 + 0.08 * sin(_pulse))
+	var is_woodland: bool = (biome_style == "pine_forest_stub" or biome_style == "ghost_timber")
+	var tex: Texture2D = _pine_tex if is_woodland else _tundra_tex
+	var inner_glow: Color = Color(0.96, 0.78, 0.32, 0.22 + 0.08 * sin(_pulse)) if is_woodland else Color(0.24, 0.78, 0.96, 0.22 + 0.08 * sin(_pulse))
 
 	if tex != null:
 		# Soft base ground shadow anchoring the hillside cave mound flush into the earth
@@ -81,7 +82,8 @@ func _draw() -> void:
 		var tex_sz: Vector2 = tex.get_size()
 		var dw: float = 64.0
 		var dh: float = dw * (tex_sz.y / maxf(1.0, tex_sz.x))
-		draw_texture_rect(tex, Rect2(Vector2(-dw * 0.5, -dh + 1.0), Vector2(dw, dh)), false)
+		var portal_tint: Color = Color(0.95, 0.84, 0.78, 1.0) if biome_style == "ghost_timber" else Color.WHITE
+		draw_texture_rect(tex, Rect2(Vector2(-dw * 0.5, -dh + 1.0), Vector2(dw, dh)), false, portal_tint)
 		draw_circle(Vector2(0.0, -16.0), 10.0, inner_glow)
 	else:
 		draw_rect(Rect2(Vector2(-22.0, -36.0), Vector2(44.0, 36.0)), Color(0.32, 0.44, 0.58, 1.0))

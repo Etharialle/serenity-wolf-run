@@ -159,8 +159,8 @@ func validate_graph_data(data: Dictionary, check_resources: bool = false) -> Arr
 				var target_node: String = str(node_dict.get("target_node", ""))
 				if not seen_reaches.has(target_reach):
 					errors.append("Gate node '%s' references unknown target_reach '%s'." % [node_id, target_reach])
-				if not global_nodes.has(target_node):
-					errors.append("Gate node '%s' references unknown target_node '%s'." % [node_id, target_node])
+				if str(global_nodes.get(target_node, "")) != target_reach:
+					errors.append("Gate node '%s' target_node '%s' does not belong to target_reach '%s'." % [node_id, target_node, target_reach])
 			elif (node_kind == "level" or node_kind == "boss") and not is_wip:
 				if level_scene.is_empty():
 					errors.append("Playable stage node '%s' missing 'level_scene'." % node_id)

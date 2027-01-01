@@ -47,12 +47,14 @@ func shatter() -> void:
 func _draw() -> void:
 	_ensure_textures()
 	var r: Rect2 = Rect2(Vector2(-16.0, -32.0), Vector2(32.0, 32.0))
-	var tex: Texture2D = _timber_tex if biome_style == "pine_forest_stub" else _ice_tex
+	var is_timber: bool = (biome_style == "pine_forest_stub" or biome_style == "ghost_timber")
+	var tex: Texture2D = _timber_tex if is_timber else _ice_tex
 	if tex != null:
 		# Subtle grounded shadow so breakable blocks sit naturally on snow or mossy turf
 		draw_set_transform(Vector2(0.0, 0.5), 0.0, Vector2(1.15, 0.18))
 		draw_circle(Vector2.ZERO, 16.0, Color(0.04, 0.07, 0.14, 0.36))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		draw_texture_rect(tex, r, false)
+		var tint: Color = Color(0.95, 0.84, 0.78, 1.0) if biome_style == "ghost_timber" else Color.WHITE
+		draw_texture_rect(tex, r, false, tint)
 		return
-	draw_rect(r, Color(0.46, 0.30, 0.18, 1.0) if biome_style == "pine_forest_stub" else Color(0.48, 0.84, 0.98, 0.92))
+	draw_rect(r, Color(0.46, 0.30, 0.18, 1.0) if is_timber else Color(0.48, 0.84, 0.98, 0.92))

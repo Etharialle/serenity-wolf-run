@@ -1,0 +1,58 @@
+[gd_scene format=4]
+
+[ext_resource type="TileSet" path="res://data/biomes/tundra_tileset.tres" id="1_ls3ms"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/powerup_pickup.tscn" id="2_pujy5"]
+[ext_resource type="Script" path="res://scripts/gameplay/powerup_pickup.gd" id="3_tssae"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/boss_polar_bear.tscn" id="4_t8iu3"]
+[ext_resource type="Script" path="res://scripts/gameplay/boss_polar_bear.gd" id="5_tdeva"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/goal_cairn.tscn" id="6_1qpa4"]
+[ext_resource type="Script" path="res://scripts/gameplay/goal_cairn.gd" id="7_ve7u4"]
+
+[node name="R2_05_McGrath" type="Node2D" unique_id=45056764]
+
+[node name="Terrain" type="TileMapLayer" parent="." unique_id=1843697658]
+tile_map_data = PackedByteArray("AAAKAAgAAAAEAAAAAAALAAgAAAAEAAAAAAAMAAgAAAAEAAAAAAANAAgAAAAEAAAAAAAOAAgAAAAEAAAAAAAPAAgAAAAEAAAAAAAQAAgAAAAEAAAAAAARAAgAAAAEAAAAAAAEAAoAAAAEAAAAAAAFAAoAAAAEAAAAAAAGAAoAAAAEAAAAAAAHAAoAAAAEAAAAAAAUAAoAAAAEAAAAAAAVAAoAAAAEAAAAAAAWAAoAAAAEAAAAAAAXAAoAAAAEAAAAAAAAAAwAAAAAAAAAAAABAAwAAAAAAAAAAAACAAwAAAAAAAAAAAADAAwAAAAAAAAAAAAEAAwAAAACAAAAAAAFAAwAAAACAAAAAAAGAAwAAAACAAAAAAAHAAwAAAACAAAAAAAIAAwAAAACAAAAAAAJAAwAAAACAAAAAAAKAAwAAAACAAAAAAALAAwAAAACAAAAAAAMAAwAAAACAAAAAAANAAwAAAACAAAAAAAOAAwAAAACAAAAAAAPAAwAAAACAAAAAAAQAAwAAAACAAAAAAARAAwAAAACAAAAAAASAAwAAAACAAAAAAATAAwAAAACAAAAAAAUAAwAAAACAAAAAAAVAAwAAAACAAAAAAAWAAwAAAACAAAAAAAXAAwAAAACAAAAAAAYAAwAAAAAAAAAAAAZAAwAAAAAAAAAAAAaAAwAAAAAAAAAAAAbAAwAAAAAAAAAAAAAAA0AAAABAAAAAAABAA0AAAABAAAAAAACAA0AAAABAAAAAAADAA0AAAABAAAAAAAEAA0AAAABAAAAAAAFAA0AAAABAAAAAAAGAA0AAAABAAAAAAAHAA0AAAABAAAAAAAIAA0AAAABAAAAAAAJAA0AAAABAAAAAAAKAA0AAAABAAAAAAALAA0AAAABAAAAAAAMAA0AAAABAAAAAAANAA0AAAABAAAAAAAOAA0AAAABAAAAAAAPAA0AAAABAAAAAAAQAA0AAAABAAAAAAARAA0AAAABAAAAAAASAA0AAAABAAAAAAATAA0AAAABAAAAAAAUAA0AAAABAAAAAAAVAA0AAAABAAAAAAAWAA0AAAABAAAAAAAXAA0AAAABAAAAAAAYAA0AAAABAAAAAAAZAA0AAAABAAAAAAAaAA0AAAABAAAAAAAbAA0AAAABAAAAAAA=")
+tile_set = ExtResource("1_ls3ms")
+
+[node name="PowerupPickup_1" type="Area2D" parent="." unique_id=1161369028 instance=ExtResource("2_pujy5")]
+position = Vector2(432, 256)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_tssae")
+kind = 2
+
+[node name="PowerupPickup_2" type="Area2D" parent="." unique_id=1899094231 instance=ExtResource("2_pujy5")]
+position = Vector2(176, 320)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_tssae")
+
+[node name="PowerupPickup_3" type="Area2D" parent="." unique_id=94199322 instance=ExtResource("2_pujy5")]
+position = Vector2(720, 320)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_tssae")
+kind = 1
+
+[node name="WolfSpawn" type="Marker2D" parent="." unique_id=1447887676]
+position = Vector2(80, 384)
+
+[node name="BossPolarBear_1" type="CharacterBody2D" parent="." unique_id=147546660 instance=ExtResource("4_t8iu3")]
+position = Vector2(528, 384)
+collision_layer = 8
+script = ExtResource("5_tdeva")
+boss_name = "IRONJAW OF MCGRATH"
+max_hp = 6
+patrol_speed = 82.0
+charge_speed = 295.0
+patrol_cycle = 1.75
+telegraph_duration = 0.52
+charge_max_duration = 3.2
+stunned_duration = 1.4
+body_tint = Color(0.82, 0.88, 1, 1)
+
+[node name="GoalCairn" type="Area2D" parent="." unique_id=1124398188 instance=ExtResource("6_1qpa4")]
+position = Vector2(816, 384)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("7_ve7u4")

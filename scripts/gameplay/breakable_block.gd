@@ -39,6 +39,7 @@ func shatter() -> void:
 	collision_layer = 0
 	if collider != null:
 		collider.set_deferred("disabled", true)
+	AudioManager.play_sfx(AudioManager.Cue.BLOCK_BREAK, -4.5)
 	GameRouter.award_score_at(GameRouter.POINTS_BREAKABLE_BLOCK, global_position + Vector2(0.0, -20.0), "block")
 	queue_free()
 

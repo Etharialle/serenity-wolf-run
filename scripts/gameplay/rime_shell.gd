@@ -143,6 +143,7 @@ func handle_wolf_contact(wolf: WolfController) -> void:
 			velocity.x = 0.0
 			kick_grace_timer = STOMP_GRACE_DURATION
 			wolf.stomp_bounce()
+			AudioManager.play_sfx(AudioManager.Cue.STOMP, -4.0)
 			queue_redraw()
 		else:
 			wolf.hit_hazard(global_position.x)
@@ -156,6 +157,7 @@ func handle_wolf_contact(wolf: WolfController) -> void:
 		kick_grace_timer = KICK_GRACE_DURATION
 		if is_stomp:
 			wolf.stomp_bounce()
+		AudioManager.play_sfx(AudioManager.Cue.SHELL_KICK, -4.0)
 		queue_redraw()
 		return
 
@@ -165,6 +167,7 @@ func handle_wolf_contact(wolf: WolfController) -> void:
 			velocity.x = 0.0
 			kick_grace_timer = STOMP_GRACE_DURATION
 			wolf.stomp_bounce()
+			AudioManager.play_sfx(AudioManager.Cue.STOMP, -4.0)
 			queue_redraw()
 		elif kick_grace_timer <= 0.0:
 			wolf.hit_hazard(global_position.x)
@@ -180,17 +183,20 @@ func hit_by_frost_wave(dir: int) -> void:
 		state = State.SHELL_IDLE
 		velocity.x = float(wave_dir) * 110.0
 		kick_grace_timer = STOMP_GRACE_DURATION
+		AudioManager.play_sfx(AudioManager.Cue.ARMOR_DEFLECT, -5.0)
 		queue_redraw()
 	elif state == State.SHELL_IDLE:
 		# Second Frost Wave kicks the retracted shell into a bowling slide!
 		move_dir = wave_dir
 		state = State.SHELL_SLIDING
 		kick_grace_timer = KICK_GRACE_DURATION
+		AudioManager.play_sfx(AudioManager.Cue.SHELL_KICK, -4.0)
 		queue_redraw()
 	elif state == State.SHELL_SLIDING:
 		# Bats/redirects a sliding shell cleanly in the wave's direction
 		move_dir = wave_dir
 		kick_grace_timer = KICK_GRACE_DURATION
+		AudioManager.play_sfx(AudioManager.Cue.SHELL_KICK, -4.0)
 		queue_redraw()
 
 

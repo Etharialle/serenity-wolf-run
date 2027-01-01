@@ -132,7 +132,11 @@ func _draw() -> void:
 	if not _ready_hd:
 		return
 
-	var base_tint: Color = Color(0.72, 0.84, 0.98, 1.0) if _cavern_mode else Color.WHITE
+	var base_tint: Color = Color.WHITE
+	if _cavern_mode:
+		base_tint = Color(0.72, 0.84, 0.98, 1.0)
+	elif _biome_id == "alpine_pass":
+		base_tint = Color(0.86, 0.90, 0.98, 1.0)
 	var is_pine: bool = (_biome_id == "pine_forest_stub")
 	var edge_outline: Color = Color(0.14, 0.20, 0.30, 0.72) if not is_pine else Color(0.18, 0.13, 0.09, 0.72)
 	var lip_col: Color = Color(0.92, 0.96, 1.0, 0.92) if not is_pine else Color(0.40, 0.64, 0.32, 0.92)

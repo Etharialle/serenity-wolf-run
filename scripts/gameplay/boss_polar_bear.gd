@@ -25,6 +25,13 @@ const BOSS_TEX_PATH: String = "res://assets/sprites/boss_frostclaw_hd.png"
 
 @export var boss_name: String = "FROSTCLAW THE GLACIAL BEAR"
 @export var max_hp: int = 5
+@export var patrol_speed: float = PATROL_SPEED
+@export var charge_speed: float = CHARGE_SPEED
+@export var patrol_cycle: float = PATROL_CYCLE
+@export var telegraph_duration: float = TELEGRAPH_DURATION
+@export var charge_max_duration: float = CHARGE_MAX_DURATION
+@export var stunned_duration: float = STUNNED_DURATION
+@export var body_tint: Color = Color.WHITE
 
 @onready var contact_area: Area2D = $ContactArea
 
@@ -46,6 +53,7 @@ var _tex_checked: bool = false
 
 func _ready() -> void:
 	hp = max_hp
+	_state_timer = patrol_cycle
 	floor_snap_length = 4.0
 	contact_area.body_entered.connect(_on_contact_body_entered)
 
@@ -68,28 +76,28 @@ func _physics_process(delta: float) -> void:
 
 	match state:
 		State.PATROL:
-			velocity.x = float(move_dir) * PATROL_SPEED
+			velocity.x = float(move_dir) * patrol_speed
 			if _state_timer <= 0.0:
 				if is_instance_valid(target_wolf):
 					move_dir = 1 if target_wolf.global_position.x >= global_position.x else -1
 				state = State.TELEGRAPH
-				_state_timer = TELEGRAPH_DURATION
+				_state_timer = telegraph_duration
 				velocity.x = 0.0
 		State.TELEGRAPH:
 			velocity.x = 0.0
 			if _state_timer <= 0.0:
 				state = State.CHARGE
-				_state_timer = CHARGE_MAX_DURATION
+				_state_timer = charge_max_duration
 		State.CHARGE:
-			velocity.x = float(move_dir) * CHARGE_SPEED
+			velocity.x = float(move_dir) * charge_speed
 			if _state_timer <= 0.0:
 				state = State.PATROL
-				_state_timer = PATROL_CYCLE
+				_state_timer = patrol_cycle
 		State.STUNNED:
 			velocity.x = move_toward(velocity.x, 0.0, 480.0 * delta)
 			if _state_timer <= 0.0:
 				state = State.PATROL
-				_state_timer = PATROL_CYCLE
+				_state_timer = patrol_cycle
 
 	move_and_slide()
 
@@ -97,8 +105,9 @@ func _physics_process(delta: float) -> void:
 		if state == State.CHARGE:
 			move_dir = -move_dir
 			state = State.STUNNED
-			_state_timer = STUNNED_DURATION
+			_state_timer = stunned_duration
 			velocity.x = float(move_dir) * 75.0
+			AudioManager.play_sfx(AudioManager.Cue.BOSS_STUN, -3.0)
 		elif state == State.PATROL:
 			move_dir = -move_dir
 
@@ -138,12 +147,13 @@ func hit_by_frost_wave(dir: int) -> void:
 	if state == State.STUNNED:
 		take_damage(1)
 		return
-	# Frostclaw's glacial armor deflects Frost Waves until he crashes into a wall and is STUNNED!
+	# Boss glacial armor deflects Frost Waves until he crashes into a wall and is STUNNED!
 	deflect_flash_timer = 0.24
 	_deflect_dir = -1 if dir >= 0 else 1
+	AudioManager.play_sfx(AudioManager.Cue.ARMOR_DEFLECT, -3.5)
 	if not _showed_armor_hint:
 		_showed_armor_hint = true
-		GameRouter.toast_requested.emit("Frostclaw's ice armor deflects Frost Waves! Bait his charge into a wall or stomp him!")
+		GameRouter.toast_requested.emit("Glacial armor deflects Frost Waves! Bait his charge into a wall or stomp him!")
 	queue_redraw()
 
 
@@ -159,7 +169,8 @@ func take_damage(amount: int) -> bool:
 		if state == State.STUNNED:
 			# Clean single-hit punish per wall-crash stun: bear shakes off the stun and resumes patrol
 			state = State.PATROL
-			_state_timer = PATROL_CYCLE * 0.75
+			_state_timer = patrol_cycle * 0.75
+		AudioManager.play_sfx(AudioManager.Cue.STOMP, -3.0)
 		GameRouter.award_score_at(150, global_position + Vector2(0.0, -48.0), "hit")
 	queue_redraw()
 	return true
@@ -172,6 +183,7 @@ func _defeat() -> void:
 	collision_layer = 0
 	if contact_area != null:
 		contact_area.set_deferred("monitoring", false)
+	AudioManager.play_sfx(AudioManager.Cue.BOSS_DEFEAT, -2.5)
 	GameRouter.award_score_at(GameRouter.POINTS_BOSS, global_position + Vector2(0.0, -48.0), "boss")
 	boss_defeated.emit()
 	queue_free()
@@ -204,14 +216,14 @@ func _draw() -> void:
 		var tilt: float = 0.0
 		var sx: float = d
 		var sy: float = 1.0
-		var tint: Color = Color.WHITE
+		var tint: Color = body_tint
 
 		if state == State.TELEGRAPH:
 			bob_y = -4.5
 			tilt = -0.15 * d
 			sx = d * 0.96
 			sy = 1.06
-			tint = Color(1.08, 0.90, 0.88, 1.0)
+			tint = Color(body_tint.r * 1.08, body_tint.g * 0.90, body_tint.b * 0.88, 1.0)
 		elif state == State.CHARGE:
 			bob_y = -absf(sin(_anim_phase)) * 3.0
 			tilt = 0.08 * d
@@ -222,7 +234,7 @@ func _draw() -> void:
 			tilt = 0.05 * d
 			sx = d * 1.03
 			sy = 0.92
-			tint = Color(0.92, 0.95, 1.0, 1.0)
+			tint = Color(body_tint.r * 0.92, body_tint.g * 0.95, body_tint.b * 1.0, 1.0)
 		else:
 			bob_y = -absf(sin(_anim_phase)) * 2.0
 			tilt = sin(_anim_phase) * 0.04 * d

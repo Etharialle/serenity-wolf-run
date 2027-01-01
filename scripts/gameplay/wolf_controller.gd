@@ -50,6 +50,7 @@ var surface_sampler: Callable = Callable() # func(world_pos: Vector2) -> String
 var active_wave_counter: Callable = Callable() # func() -> int
 var facing_dir: int = 1
 var current_surface: String = "normal"
+var wind_enabled: bool = true
 
 var coyote_timer: float = 0.0
 var jump_buffer_timer: float = 0.0
@@ -72,6 +73,7 @@ var sonic_flash_timer: float = 0.0
 var is_pouncing: bool = false
 var is_air_hopping: bool = false
 var is_digging_in: bool = false
+var _was_digging_in: bool = false
 var air_pounce_available: bool = true
 var was_on_floor: bool = false
 var _can_jump_cut: bool = false
@@ -180,6 +182,9 @@ func _physics_process(delta: float) -> void:
 	# Dig-In: hold Down on ground, or deliberately brake against high speed
 	var reversing_hard: bool = grounded_now and absf(move_axis) > 0.1 and signf(move_axis) != signf(velocity.x) and absf(velocity.x) > 85.0
 	is_digging_in = grounded_now and (holding_down or reversing_hard)
+	if is_digging_in and not _was_digging_in and absf(velocity.x) > 85.0:
+		AudioManager.play_sfx(AudioManager.Cue.DIG_IN, -6.0)
+	_was_digging_in = is_digging_in
 	if is_digging_in and absf(velocity.x) > 40.0:
 		dig_in_prime_timer = DIG_IN_PRIME_DURATION
 
@@ -214,7 +219,7 @@ func _physics_process(delta: float) -> void:
 			var idle_target: float = signf(velocity.x) * air_cap if (is_air_hopping and absf(velocity.x) > air_cap) else 0.0
 			velocity.x = move_toward(velocity.x, idle_target, idle_rate * delta)
 
-	if absf(wind_x) > 0.01 and not is_digging_in:
+	if wind_enabled and absf(wind_x) > 0.01 and not is_digging_in:
 		velocity.x += wind_x * delta
 
 	# Jump / Landing Bound -> SKYSTEP Air-Hop -> Pounce (mutually exclusive on a single tick)
@@ -236,6 +241,7 @@ func _physics_process(delta: float) -> void:
 		is_air_hopping = false
 		_can_jump_cut = true
 		did_jump = true
+		AudioManager.play_sfx(AudioManager.Cue.JUMP, -5.0)
 	elif jump_buffer_timer > 0.0 and _can_air_hop():
 		try_air_hop()
 	elif pounce_buffer_timer > 0.0 and pounce_cooldown_timer <= 0.0 and air_pounce_available:
@@ -257,6 +263,7 @@ func _physics_process(delta: float) -> void:
 		coyote_timer = 0.0
 		_can_jump_cut = false
 		_squash = Vector2(1.28, 0.76)
+		AudioManager.play_sfx(AudioManager.Cue.POUNCE, -4.5)
 
 	# FROSTWAVE sonic tail ranged attack (light forward trim + recoil)
 	if attack_buffer_timer > 0.0 and attack_cooldown_timer <= 0.0 and GameRouter.wolf_form == GameRouter.WolfForm.FROSTWAVE:
@@ -308,6 +315,7 @@ func try_air_hop() -> bool:
 	air_pounce_available = false
 	_can_jump_cut = false
 	_squash = Vector2(0.86, 1.18)
+	AudioManager.play_sfx(AudioManager.Cue.AIR_HOP, -5.0)
 	return true
 
 
@@ -329,6 +337,7 @@ func try_fire_frost_wave() -> bool:
 		velocity.x -= float(facing_dir) * ATTACK_RECOIL_IMPULSE
 	var origin: Vector2 = global_position + Vector2(float(facing_dir) * 16.0, -12.0)
 	frost_wave_requested.emit(origin, facing_dir, launch_vx)
+	AudioManager.play_sfx(AudioManager.Cue.FROST_WAVE, -4.5)
 	return true
 
 
@@ -444,6 +453,7 @@ func collect_powerup(kind: GameRouter.PowerupKind = GameRouter.PowerupKind.GROW)
 	GameRouter.apply_powerup(kind)
 	if GameRouter.wolf_form != prev_form:
 		_refresh_air_hops_for_form()
+	AudioManager.play_sfx(AudioManager.Cue.POWERUP, -3.5)
 	_squash = Vector2(1.25, 1.25)
 	_sync_visual_form()
 
@@ -471,10 +481,12 @@ func hit_hazard(source_x: float) -> void:
 			visual.visible = true
 			visual.hurt_flash_timer = hurt_flash_timer
 			visual.queue_redraw()
+		AudioManager.play_sfx(AudioManager.Cue.HURT, -3.5)
 		hazard_downgraded.emit(GameRouter.wolf_form)
 	elif outcome == "life_lost":
 		_controls_locked = true
 		visual.visible = true
+		AudioManager.play_sfx(AudioManager.Cue.LIFE_LOST, -3.0)
 		life_lost_requested.emit()
 	elif outcome == "game_over":
 		_controls_locked = true
@@ -493,6 +505,7 @@ func fall_in_pit() -> void:
 	if outcome == "game_over":
 		game_over_requested.emit()
 	else:
+		AudioManager.play_sfx(AudioManager.Cue.LIFE_LOST, -3.0)
 		life_lost_requested.emit()
 
 

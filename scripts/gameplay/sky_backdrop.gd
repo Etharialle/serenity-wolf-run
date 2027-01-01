@@ -8,6 +8,7 @@ const BG_PINE_PANO_PATH: String = "res://assets/sprites/bg_pine_pano.png"
 
 var biome_id: String = "tundra"
 var base_color: Color = Color(0.76, 0.86, 0.95, 1.0)
+var wind_force_x: float = 0.0
 var cavern_mode: bool = false
 var _time: float = 0.0
 var _camera_x: float = 0.0
@@ -31,9 +32,10 @@ func _ensure_textures() -> void:
 		_pine_tex = ResourceLoader.load(BG_PINE_PATH) as Texture2D
 
 
-func configure(id: String, clear_col: Color) -> void:
+func configure(id: String, clear_col: Color, wind_x: float = 0.0) -> void:
 	biome_id = id
 	base_color = clear_col
+	wind_force_x = wind_x
 	cavern_mode = false
 	_camera_x = 0.0
 	queue_redraw()
@@ -54,15 +56,15 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-func _draw_scrolling_panorama(tex: Texture2D, w: float, h: float, parallax_factor: float) -> void:
+func _draw_scrolling_panorama(tex: Texture2D, w: float, h: float, parallax_factor: float, tint: Color = Color.WHITE) -> void:
 	var tex_sz: Vector2 = tex.get_size()
 	var scale_h: float = h / maxf(1.0, tex_sz.y)
 	var tile_w: float = maxf(w, tex_sz.x * scale_h)
 	var offset: float = fposmod(_camera_x * parallax_factor, tile_w)
 	# Draw two seamless wrapped spans so the horizon glides continuously across 6,000px+ stages!
-	draw_texture_rect(tex, Rect2(Vector2(-offset, 0.0), Vector2(tile_w, h)), false)
+	draw_texture_rect(tex, Rect2(Vector2(-offset, 0.0), Vector2(tile_w, h)), false, tint)
 	if tile_w - offset < w:
-		draw_texture_rect(tex, Rect2(Vector2(tile_w - offset, 0.0), Vector2(tile_w, h)), false)
+		draw_texture_rect(tex, Rect2(Vector2(tile_w - offset, 0.0), Vector2(tile_w, h)), false, tint)
 
 
 func _draw() -> void:
@@ -96,7 +98,9 @@ func _draw() -> void:
 		return
 
 	if _tundra_tex != null:
-		_draw_scrolling_panorama(_tundra_tex, w, h, 0.22)
+		var is_alpine: bool = (biome_id == "alpine_pass")
+		var sky_tint: Color = Color(0.74, 0.80, 0.96, 1.0) if is_alpine else Color.WHITE
+		_draw_scrolling_panorama(_tundra_tex, w, h, 0.22, sky_tint)
 		# Animated Aurora Borealis shimmer veil gliding gently with camera parallax
 		var ribbon_a: PackedVector2Array = PackedVector2Array()
 		var ribbon_b: PackedVector2Array = PackedVector2Array()
@@ -115,13 +119,29 @@ func _draw() -> void:
 				ribbon_b[i],
 			])
 			var pulse: float = 0.045 + 0.035 * sin(_time * 1.2 + float(i) * 0.42)
-			draw_colored_polygon(quad, Color(0.38, 0.98, 0.80, pulse))
+			var aurora_col: Color = Color(0.56, 0.78, 1.0, pulse * 1.1) if is_alpine else Color(0.38, 0.98, 0.80, pulse)
+			draw_colored_polygon(quad, aurora_col)
 		# Soft twinkling stars scrolling slowly
 		for s: int in range(16):
 			var sx: float = fposmod(float(s * 103 + 31) - _camera_x * 0.06, w - 24.0) + 12.0
 			var sy: float = fmod(float(s * 41 + 19), 95.0) + 18.0
 			var tw: float = 0.25 + 0.55 * (0.5 + 0.5 * sin(_time * 2.4 + float(s) * 1.9))
 			draw_circle(Vector2(sx, sy), 1.2, Color(0.95, 0.98, 1.0, tw))
+		# Readable alpine wind streaks drifting in wind_force_x direction
+		if absf(wind_force_x) > 1.0:
+			var wdir: float = signf(wind_force_x)
+			var speed: float = clampf(absf(wind_force_x) * 3.8, 140.0, 320.0)
+			for g: int in range(10):
+				var gx: float = fposmod(float(g * 87 + 19) + wdir * _time * speed - _camera_x * 0.35, w + 90.0) - 45.0
+				var gy: float = 34.0 + fmod(float(g * 53 + 11), h - 68.0) + sin(_time * 2.2 + float(g)) * 4.0
+				var glen: float = 28.0 + float(g % 3) * 14.0
+				draw_line(
+					Vector2(gx, gy),
+					Vector2(gx + wdir * glen, gy + 3.5),
+					Color(0.88, 0.95, 1.0, 0.22),
+					1.3,
+					true
+				)
 		return
 
 	draw_rect(Rect2(Vector2.ZERO, Vector2(w, h)), base_color)

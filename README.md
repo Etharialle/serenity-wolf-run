@@ -12,7 +12,10 @@ A *Balto*-inspired 2D side-scrolling platformer built in **Godot 4** (GDScript) 
   - `SKYSTEP` (2 bounded decaying air-hops with aerial stomp refills)
 - **Enemies & Boss Counterplay:**
   - **SnowMite**, **RimeShell** (retractable/kickable crystal shell bowling combos), and high-altitude **FrostOwl** sky patrols.
-  - **Frostclaw the Glacial Bear** (Reach 1 Boss): ice armor deflects Frost Waves until you bait his arena charge into a wall to stun him—or land a risky stomp from above.
+  - **Reach 1 Boss — Frostclaw the Glacial Bear** & **Reach 2 Boss — Ironjaw of McGrath (6 HP)**: glacial armor deflects Frost Waves until you bait their arena charge into a wall to stun them—or land a risky stomp from above.
+- **Biomes & Playable Reaches (11 Playable Stages):**
+  - **Snowy Tundra**, **Pine Forest**, and **Alpine Pass** (high-altitude headwind gusts, blizzard snow, and sheltered deep-snow anchor pockets across all 5 bespoke **Reach 2: Alaska Range & Rainy Pass** stages).
+- **Procedural Audio & SFX Engine:** Built-in zero-dependency PCM synthesizer (`AudioManager`) with 18 SFX cues, 4 seamless looping ambient/music tracks (Overworld, Trail, Cavern, Boss) with pause ducking, and `F4` / Pause-menu mute persistence.
 - **Hand-Painted 4× HD Visuals:** Multi-pose animated wolf sprites, seamless painted terrain strips over a deterministic `32×32` `TileMapLayer` grid, pit-aligned glacial canyons and timber ravines, subterranean Cave/Den warps, Waystation Candles, 5-minute stage timers, and scoring with local save persistence.
 
 ## Controls
@@ -26,6 +29,7 @@ A *Balto*-inspired 2D side-scrolling platformer built in **Godot 4** (GDScript) 
 | **Frost Wave Attack** | `Shift` or `J` |
 | **Toggle 9-Reach Map Overview** | `Tab` or `M` |
 | **Pause** | `Esc` |
+| **Mute / Unmute Audio** | `F4` (or Pause Menu) |
 | **Debug Overlay** | `F3` |
 
 ## Running Locally
@@ -38,7 +42,7 @@ A *Balto*-inspired 2D side-scrolling platformer built in **Godot 4** (GDScript) 
 - **From Godot Editor:** Open `project.godot` and press `F5`.
 
 ### Run the Headless Test Suite
-The project includes a 163-assertion automated headless test suite covering controls, overworld graph validation, atomic save/backup recovery, power-up state transitions, combat balance, cave warps, boss states, and scene routing:
+The project includes a 189-assertion automated headless test suite covering controls, overworld graph validation, atomic save/backup recovery, procedural audio synthesis & mute persistence, power-up state transitions, combat balance, cave warps, Alpine Pass wind fairness, Reach 2 BFS layout reachability, boss states, and scene routing:
 
 ```powershell
 godot --headless --path . res://tests/test_runner.tscn

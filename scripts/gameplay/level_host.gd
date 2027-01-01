@@ -40,6 +40,7 @@ var _has_cave_bounds: bool = false
 var _goal_cairns: Array[GoalCairn] = []
 var _portals_by_id: Dictionary = {}
 var _has_active_boss: bool = false
+var _boss_display_name: String = "Frostclaw"
 
 
 func _ready() -> void:
@@ -132,11 +133,22 @@ func _mount_from_request() -> void:
 	_goal_cairns.clear()
 	_portals_by_id.clear()
 	_has_active_boss = false
+	_boss_display_name = "Frostclaw"
 	_in_cavern = false
 	_wire_level_actors(level_instance)
 	if _has_active_boss:
 		for g: GoalCairn in _goal_cairns:
 			g.set_locked(true)
+		# Disable headwind inside boss arenas so stomp & charge timing stays crisp and fair
+		wolf.wind_enabled = false
+		sky_backdrop.configure(active_biome.id, active_biome.clear_color, 0.0)
+		if active_biome.particle_preset == "blizzard":
+			ambient_particles.amount = 36
+			ambient_particles.gravity = Vector2(-14.0, 38.0)
+	else:
+		wolf.wind_enabled = true
+
+	AudioManager.play_music(AudioManager.Track.BOSS if _has_active_boss else AudioManager.Track.TRAIL)
 
 	camera_rig.setup(wolf, _main_bounds)
 	debug_overlay.wolf = wolf
@@ -149,7 +161,7 @@ func _mount_from_request() -> void:
 
 
 func _apply_biome_visuals(biome_cfg: BiomeConfig) -> void:
-	sky_backdrop.configure(biome_cfg.id, biome_cfg.clear_color)
+	sky_backdrop.configure(biome_cfg.id, biome_cfg.clear_color, biome_cfg.wind_force_x)
 
 	for child: Node in parallax_root.get_children():
 		child.queue_free()
@@ -176,21 +188,35 @@ func _apply_biome_visuals(biome_cfg: BiomeConfig) -> void:
 			parallax_root.add_child(p2d)
 
 	# Ambient particle preset
+	ambient_particles.emission_rect_extents = Vector2(360.0, 1.0)
+	ambient_particles.lifetime = 4.2
 	match biome_cfg.particle_preset:
 		"snow":
 			ambient_particles.emitting = true
+			ambient_particles.amount = 48
 			ambient_particles.color = Color(0.95, 0.98, 1.0, 0.75)
 			ambient_particles.gravity = Vector2(-18.0, 38.0)
 			ambient_particles.scale_amount_min = 1.5
 			ambient_particles.scale_amount_max = 3.0
+		"blizzard":
+			ambient_particles.emitting = true
+			ambient_particles.amount = 84
+			ambient_particles.lifetime = 3.2
+			ambient_particles.emission_rect_extents = Vector2(480.0, 1.0)
+			ambient_particles.color = Color(0.92, 0.96, 1.0, 0.84)
+			ambient_particles.gravity = Vector2(clampf(biome_cfg.wind_force_x * 2.8, -220.0, 220.0), 68.0)
+			ambient_particles.scale_amount_min = 1.5
+			ambient_particles.scale_amount_max = 3.4
 		"pine_needles":
 			ambient_particles.emitting = true
+			ambient_particles.amount = 48
 			ambient_particles.color = Color(0.32, 0.62, 0.36, 0.8)
 			ambient_particles.gravity = Vector2(-12.0, 26.0)
 			ambient_particles.scale_amount_min = 2.0
 			ambient_particles.scale_amount_max = 3.5
 		"embers":
 			ambient_particles.emitting = true
+			ambient_particles.amount = 48
 			ambient_particles.color = Color(1.0, 0.52, 0.18, 0.85)
 			ambient_particles.gravity = Vector2(10.0, -28.0)
 			ambient_particles.scale_amount_min = 1.5
@@ -317,6 +343,7 @@ func _wire_level_actors(node: Node) -> void:
 		elif child is BossPolarBear:
 			var boss: BossPolarBear = child as BossPolarBear
 			_has_active_boss = true
+			_boss_display_name = boss.boss_name
 			boss.target_wolf = wolf
 			boss_name_label.text = boss.boss_name
 			boss_hp_bar.max_value = float(boss.max_hp)
@@ -341,6 +368,7 @@ func _on_cave_warp_requested(source_portal: CavePortal, target_id: String) -> vo
 func _execute_cave_warp(source_portal: CavePortal, target_portal: CavePortal) -> void:
 	_warping = true
 	wolf.set_controls_locked(true)
+	AudioManager.play_sfx(AudioManager.Cue.CAVE_WARP, -3.5)
 	warp_fade.color = Color(0.03, 0.06, 0.12, 0.85)
 	var t_in: SceneTreeTimer = get_tree().create_timer(0.11, false)
 	await t_in.timeout
@@ -352,11 +380,13 @@ func _execute_cave_warp(source_portal: CavePortal, target_portal: CavePortal) ->
 	wolf.reset_physics_interpolation()
 
 	_in_cavern = source_portal.enters_subterranean
+	wolf.wind_enabled = (not _in_cavern) and (not _has_active_boss)
 	sky_backdrop.set_cavern_mode(_in_cavern)
 	if painted_terrain != null:
 		painted_terrain.set_cavern_mode(_in_cavern)
 	parallax_root.visible = not _in_cavern
 	ambient_particles.emitting = (not _in_cavern) and (active_biome.particle_preset != "none")
+	AudioManager.play_music(AudioManager.Track.CAVERN if _in_cavern else (AudioManager.Track.BOSS if _has_active_boss else AudioManager.Track.TRAIL))
 	var zone_bounds: Rect2 = _cave_bounds if (_in_cavern and _has_cave_bounds) else _main_bounds
 	camera_rig.setup(wolf, zone_bounds)
 
@@ -382,7 +412,8 @@ func _on_boss_defeated() -> void:
 	for g: GoalCairn in _goal_cairns:
 		if is_instance_valid(g):
 			g.set_locked(false)
-	GameRouter.toast_requested.emit("Frostclaw defeated! Light the Waystation Candle!")
+	AudioManager.play_music(AudioManager.Track.TRAIL)
+	GameRouter.toast_requested.emit("%s defeated! Light the Waystation Candle!" % _boss_display_name)
 
 
 func _on_score_popup_requested(points: int, world_pos: Vector2, category: String) -> void:

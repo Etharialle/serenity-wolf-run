@@ -8,7 +8,7 @@ extends Resource
 @export var tile_set: TileSet
 @export var clear_color: Color = Color(0.76, 0.86, 0.95, 1.0)
 @export var parallax_layers: Array[ParallaxLayerConfig] = []
-@export_enum("none", "snow", "pine_needles", "embers") var particle_preset: String = "snow"
+@export_enum("none", "snow", "pine_needles", "embers", "blizzard") var particle_preset: String = "snow"
 
 @export_group("Movement Modifiers")
 @export var ground_accel_mul: float = 0.85

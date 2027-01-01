@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="BiomeConfig" format=3]
+
+[ext_resource type="Script" path="res://data/biomes/parallax_layer_config.gd" id="1_6airt"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tundra_peaks.png" id="2_rdkrv"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tundra_drifts.png" id="3_jlm4g"]
+[ext_resource type="Script" path="res://data/biomes/biome_config.gd" id="4_js8x5"]
+[ext_resource type="TileSet" path="res://data/biomes/tundra_tileset.tres" id="5_ah8m2"]
+
+[sub_resource type="Resource" id="Resource_big00"]
+script = ExtResource("1_6airt")
+texture = ExtResource("2_rdkrv")
+scroll_scale = Vector2(0.18, 0.04)
+tint = Color(0.76, 0.82, 0.96, 1)
+
+[sub_resource type="Resource" id="Resource_snm02"]
+script = ExtResource("1_6airt")
+texture = ExtResource("3_jlm4g")
+scroll_scale = Vector2(0.42, 0.08)
+tint = Color(0.84, 0.88, 0.98, 1)
+
+[resource]
+script = ExtResource("4_js8x5")
+id = "alpine_pass"
+display_name = "Alpine Pass"
+tile_set = ExtResource("5_ah8m2")
+clear_color = Color(0.56, 0.66, 0.8, 1)
+parallax_layers = Array[ExtResource("1_6airt")]([SubResource("Resource_big00"), SubResource("Resource_snm02")])
+particle_preset = "blizzard"
+ground_accel_mul = 0.82
+ground_friction_mul = 0.48
+air_drag_mul = 0.82
+dig_in_decel_mul = 3.8
+pounce_impulse_mul = 1.02
+wind_force_x = -68.0
+slip_ice_friction_mul = 0.22
+deep_snow_speed_mul = 0.56
+hazard_knockback = 270.0

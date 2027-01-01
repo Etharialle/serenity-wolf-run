@@ -75,6 +75,7 @@ func _on_play_mode_changed(mode: GameRouter.PlayMode) -> void:
 func _on_action_pressed() -> void:
 	if _accept_lockout > 0.0:
 		return
+	AudioManager.play_sfx(AudioManager.Cue.UI_CONFIRM)
 	if _active_mode == GameRouter.PlayMode.LEVEL_COMPLETE:
 		GameRouter.go_to_overworld()
 	elif _active_mode == GameRouter.PlayMode.GAME_OVER:

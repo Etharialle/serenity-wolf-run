@@ -107,6 +107,7 @@ func _defeat(award_points: bool = false, bonus: int = 0) -> void:
 	if contact_area != null:
 		contact_area.set_deferred("monitoring", false)
 	if award_points:
+		AudioManager.play_sfx(AudioManager.Cue.STOMP, -4.0)
 		GameRouter.award_score_at(GameRouter.POINTS_SNOW_MITE + bonus, global_position + Vector2(0.0, -18.0), "enemy")
 	queue_free()
 

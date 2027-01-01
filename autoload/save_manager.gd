@@ -1,5 +1,7 @@
 extends Node
 
+signal save_loaded()
+
 const SCHEMA_VERSION: int = 1
 
 var save_path: String = "user://save.json"
@@ -9,6 +11,7 @@ var cleared_nodes: Array[String] = []
 var best_times_ms: Dictionary = {} # node_id -> int
 var best_scores: Dictionary = {} # node_id -> int
 var high_score: int = 0
+var muted: bool = false
 var recovered_from_corruption: bool = false
 
 
@@ -27,6 +30,7 @@ func reset_to_defaults() -> void:
 	best_times_ms.clear()
 	best_scores.clear()
 	high_score = 0
+	muted = false
 
 
 func load_save(path_override: String = "") -> bool:
@@ -43,19 +47,23 @@ func load_save(path_override: String = "") -> bool:
 			var abs_dst: String = ProjectSettings.globalize_path(save_path)
 			if DirAccess.rename_absolute(abs_bak, abs_dst) != OK:
 				push_warning("SaveManager: failed to restore backup %s" % bak_path)
+				save_loaded.emit()
 				return false
 		else:
+			save_loaded.emit()
 			return true
 
 	var raw_text: String = FileAccess.get_file_as_string(save_path)
 	var parsed: Variant = JSON.parse_string(raw_text)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		_quarantine_corrupt_save("Corrupt JSON root in %s" % save_path)
+		save_loaded.emit()
 		return false
 
 	var data: Dictionary = parsed as Dictionary
 	if int(data.get("schema_version", 0)) != SCHEMA_VERSION:
 		_quarantine_corrupt_save("Unsupported save schema_version in %s" % save_path)
+		save_loaded.emit()
 		return false
 
 	var loaded_world: String = str(data.get("last_world", last_world))
@@ -106,6 +114,11 @@ func load_save(path_override: String = "") -> bool:
 	if typeof(raw_hi) == TYPE_INT or typeof(raw_hi) == TYPE_FLOAT:
 		high_score = maxi(0, int(raw_hi))
 
+	var raw_muted: Variant = data.get("muted", false)
+	if typeof(raw_muted) == TYPE_BOOL:
+		muted = raw_muted as bool
+
+	save_loaded.emit()
 	return true
 
 
@@ -133,6 +146,7 @@ func to_dict() -> Dictionary:
 		"best_times_ms": best_times_ms.duplicate(),
 		"best_scores": best_scores.duplicate(),
 		"high_score": high_score,
+		"muted": muted,
 	}
 
 

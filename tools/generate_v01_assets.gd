@@ -523,6 +523,27 @@ func _generate_tilesets_and_biomes() -> void:
 	]
 	ResourceSaver.save(pine_biome, "res://data/biomes/pine_forest_stub.tres")
 
+	var alpine_biome: BiomeConfig = BiomeConfig.new()
+	alpine_biome.id = "alpine_pass"
+	alpine_biome.display_name = "Alpine Pass"
+	alpine_biome.tile_set = ResourceLoader.load("res://data/biomes/tundra_tileset.tres") as TileSet
+	alpine_biome.clear_color = Color(0.56, 0.66, 0.80, 1.0)
+	alpine_biome.particle_preset = "blizzard"
+	alpine_biome.ground_accel_mul = 0.82
+	alpine_biome.ground_friction_mul = 0.48
+	alpine_biome.air_drag_mul = 0.82
+	alpine_biome.dig_in_decel_mul = 3.8
+	alpine_biome.pounce_impulse_mul = 1.02
+	alpine_biome.wind_force_x = -68.0
+	alpine_biome.slip_ice_friction_mul = 0.22
+	alpine_biome.deep_snow_speed_mul = 0.56
+	alpine_biome.hazard_knockback = 270.0
+	alpine_biome.parallax_layers = [
+		_make_parallax_cfg("res://assets/sprites/tundra_peaks.png", Vector2(0.18, 0.04), Color(0.76, 0.82, 0.96, 1.0)),
+		_make_parallax_cfg("res://assets/sprites/tundra_drifts.png", Vector2(0.42, 0.08), Color(0.84, 0.88, 0.98, 1.0)),
+	]
+	ResourceSaver.save(alpine_biome, "res://data/biomes/alpine_pass.tres")
+
 
 func _make_parallax_cfg(tex_path: String, scroll: Vector2, tint: Color) -> ParallaxLayerConfig:
 	var cfg: ParallaxLayerConfig = ParallaxLayerConfig.new()
@@ -994,8 +1015,18 @@ func _generate_level_scenes() -> void:
 	# =========================================================================
 	_save_level_scene("res://scenes/levels/r6_01_iditarod.tscn", "R6_01_Iditarod", pine_ts, _concat_chunks([s3_c1, s3_c3, s3_c2, s3_c4, s3_c5, s3_c6]))
 
+	# =========================================================================
+	# REACH 2 (ALASKA RANGE & RAINY PASS): 5 Bespoke Stages + Escalated Boss
+	# =========================================================================
+	var r2_script: Script = ResourceLoader.load("res://tools/level_chunks_r2.gd") as Script
+	_save_level_scene("res://scenes/levels/r2_01_finger_lake.tscn", "R2_01_Finger_Lake", tundra_ts, r2_script.call("get_r2_01_finger_lake") as Array[String])
+	_save_level_scene("res://scenes/levels/r2_02_rainy_pass.tscn", "R2_02_Rainy_Pass", tundra_ts, r2_script.call("get_r2_02_rainy_pass") as Array[String])
+	_save_level_scene("res://scenes/levels/r2_03_rohn.tscn", "R2_03_Rohn", tundra_ts, r2_script.call("get_r2_03_rohn") as Array[String])
+	_save_level_scene("res://scenes/levels/r2_04_nikolai.tscn", "R2_04_Nikolai", pine_ts, r2_script.call("get_r2_04_nikolai") as Array[String])
+	_save_level_scene("res://scenes/levels/r2_05_mcgrath.tscn", "R2_05_McGrath", tundra_ts, r2_script.call("get_r2_05_mcgrath_boss") as Array[String], r2_script.call("get_r2_boss_overrides") as Dictionary)
 
-func _save_level_scene(out_path: String, root_name: String, ts: TileSet, rows: Array[String]) -> void:
+
+func _save_level_scene(out_path: String, root_name: String, ts: TileSet, rows: Array[String], boss_overrides: Dictionary = {}) -> void:
 	var root: Node2D = Node2D.new()
 	root.name = root_name
 
@@ -1097,6 +1128,8 @@ func _save_level_scene(out_path: String, root_name: String, ts: TileSet, rows: A
 					var boss: Node2D = boss_packed.instantiate() as Node2D
 					boss.name = "BossPolarBear_%d" % boss_count
 					boss.position = cell_bottom_center
+					for prop_k: Variant in boss_overrides.keys():
+						boss.set(str(prop_k), boss_overrides[prop_k])
 					root.add_child(boss)
 					boss.owner = root
 				"1", "2", "3", "4":

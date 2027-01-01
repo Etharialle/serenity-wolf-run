@@ -31,7 +31,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(220, 170)
+custom_minimum_size = Vector2(220, 205)
 layout_mode = 2
 
 [node name="VBox" type="VBoxContainer" parent="Center/Panel"]
@@ -56,6 +56,10 @@ text = "Restart Stage"
 [node name="MapButton" type="Button" parent="Center/Panel/VBox"]
 layout_mode = 2
 text = "Overworld Map"
+
+[node name="MuteButton" type="Button" parent="Center/Panel/VBox"]
+layout_mode = 2
+text = "Audio: ON (F4)"
 
 [node name="QuitButton" type="Button" parent="Center/Panel/VBox"]
 layout_mode = 2

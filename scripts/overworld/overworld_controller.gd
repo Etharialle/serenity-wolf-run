@@ -42,6 +42,13 @@ func _load_reach(target_reach_id: String, target_node_id: String = "") -> void:
 		map_backdrop.texture = ResourceLoader.load(map_tex_path) as Texture2D
 
 	unlocked_nodes = SaveManager.compute_unlocked_nodes(world_data, SaveManager.cleared_nodes)
+	if unlocked_nodes.is_empty():
+		# Protect older saves from landing in a Reach whose unlock rules tightened
+		var fallback_reach: String = GameCatalog.get_default_world_id()
+		if fallback_reach != world_id and not fallback_reach.is_empty():
+			world_id = fallback_reach
+			world_data = GameCatalog.get_world(world_id)
+			unlocked_nodes = SaveManager.compute_unlocked_nodes(world_data, SaveManager.cleared_nodes)
 	current_node_id = target_node_id
 	if current_node_id.is_empty() or not unlocked_nodes.has(current_node_id):
 		current_node_id = GameCatalog.get_first_node_id(world_id)
@@ -116,10 +123,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			var target_n: String = str(nd.get("target_node", ""))
 			var target_reach_dict: Dictionary = GameCatalog.get_reach(target_r)
 			if SaveManager.is_reach_unlocked(target_reach_dict, SaveManager.cleared_nodes):
+				AudioManager.play_sfx(AudioManager.Cue.UI_CONFIRM)
 				_load_reach(target_r, target_n)
 			else:
 				GameRouter.toast_requested.emit("Clear the active checkpoint to open this Reach!")
 		elif kind == "level" or kind == "boss":
+			AudioManager.play_sfx(AudioManager.Cue.UI_CONFIRM)
 			GameRouter.start_level(world_id, current_node_id)
 		return
 
@@ -145,11 +154,13 @@ func _handle_overview_input(event: InputEvent) -> void:
 	if event.is_action_pressed("move_left") or event.is_action_pressed("move_up"):
 		overview_reach_idx = (overview_reach_idx + 1) % count
 		map_canvas.selected_reach_id = GameCatalog.world_order[overview_reach_idx]
+		AudioManager.play_sfx(AudioManager.Cue.MAP_STEP, -5.0)
 		_refresh_banners()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("move_right") or event.is_action_pressed("move_down"):
 		overview_reach_idx = (overview_reach_idx - 1 + count) % count
 		map_canvas.selected_reach_id = GameCatalog.world_order[overview_reach_idx]
+		AudioManager.play_sfx(AudioManager.Cue.MAP_STEP, -5.0)
 		_refresh_banners()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_confirm"):
@@ -157,6 +168,7 @@ func _handle_overview_input(event: InputEvent) -> void:
 		var chosen_id: String = GameCatalog.world_order[overview_reach_idx]
 		var chosen_reach: Dictionary = GameCatalog.get_reach(chosen_id)
 		if SaveManager.is_reach_unlocked(chosen_reach, SaveManager.cleared_nodes):
+			AudioManager.play_sfx(AudioManager.Cue.UI_CONFIRM)
 			overview_mode = false
 			_load_reach(chosen_id)
 		else:
@@ -181,6 +193,7 @@ func _try_step(direction: String) -> void:
 	current_node_id = target_id
 	map_canvas.selected_node_id = current_node_id
 	SaveManager.set_last_location(world_id, current_node_id)
+	AudioManager.play_sfx(AudioManager.Cue.MAP_STEP, -5.0)
 	_refresh_banners()
 
 

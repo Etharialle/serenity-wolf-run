@@ -33,25 +33,25 @@
       "name": "Alaska Range & Rainy Pass",
       "route": "trunk",
       "overview_pos": [405, 212],
-      "biome_path": "res://data/biomes/tundra.tres",
+      "biome_path": "res://data/biomes/alpine_pass.tres",
       "map_texture": "res://assets/maps/iditarod_alaska_tolkien.png",
       "unlock_requires": ["r1_05_frostclaw_den"],
       "nodes": [
-        { "id": "r2_01_finger_lake", "label": "Finger Lake",     "kind": "level", "pos": [500, 278], "level_scene": null, "wip": true },
-        { "id": "r2_02_rainy_pass",  "label": "Rainy Pass",      "kind": "level", "pos": [425, 244], "level_scene": null, "wip": true },
-        { "id": "r2_03_rohn",        "label": "Rohn Roadhouse",  "kind": "level", "pos": [355, 204], "level_scene": null, "wip": true },
-        { "id": "r2_04_nikolai",     "label": "Nikolai Woods",   "kind": "level", "pos": [290, 175], "level_scene": null, "wip": true, "biome_override": "res://data/biomes/pine_forest_stub.tres" },
-        { "id": "r2_05_mcgrath",     "label": "McGrath Iceway",  "kind": "boss",  "pos": [215, 158], "level_scene": null, "wip": true },
+        { "id": "r2_01_finger_lake", "label": "Finger Lake",     "kind": "level", "pos": [500, 278], "level_scene": "res://scenes/levels/r2_01_finger_lake.tscn", "biome_override": "res://data/biomes/tundra.tres", "time_limit_sec": 300 },
+        { "id": "r2_02_rainy_pass",  "label": "Rainy Pass",      "kind": "level", "pos": [425, 244], "level_scene": "res://scenes/levels/r2_02_rainy_pass.tscn",  "biome_override": null, "time_limit_sec": 300 },
+        { "id": "r2_03_rohn",        "label": "Rohn Roadhouse",  "kind": "level", "pos": [355, 204], "level_scene": "res://scenes/levels/r2_03_rohn.tscn",        "biome_override": null, "time_limit_sec": 300 },
+        { "id": "r2_04_nikolai",     "label": "Nikolai Woods",   "kind": "level", "pos": [290, 175], "level_scene": "res://scenes/levels/r2_04_nikolai.tscn",     "biome_override": "res://data/biomes/pine_forest_stub.tres", "time_limit_sec": 300 },
+        { "id": "r2_05_mcgrath",     "label": "McGrath Iceway",  "kind": "boss",  "pos": [215, 158], "level_scene": "res://scenes/levels/r2_05_mcgrath.tscn",     "biome_override": null, "time_limit_sec": 300 },
         { "id": "r2_gate_r1",        "label": "<- Reach 1",      "kind": "gate",  "pos": [565, 298], "target_reach": "r1_susitna", "target_node": "r1_05_frostclaw_den" },
         { "id": "r2_gate_r3",        "label": "To Ophir ->",     "kind": "gate",  "pos": [130, 145], "target_reach": "r3_ophir_fork", "target_node": "r3_01_takotna" }
       ],
       "edges": [
         { "from": "r2_01_finger_lake", "to": "r2_gate_r1",       "dir_from_to": "right", "dir_to_from": "left", "unlock_requires": [] },
-        { "from": "r2_01_finger_lake", "to": "r2_02_rainy_pass", "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": [] },
-        { "from": "r2_02_rainy_pass",  "to": "r2_03_rohn",       "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": [] },
-        { "from": "r2_03_rohn",        "to": "r2_04_nikolai",    "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": [] },
-        { "from": "r2_04_nikolai",     "to": "r2_05_mcgrath",    "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": [] },
-        { "from": "r2_05_mcgrath",     "to": "r2_gate_r3",       "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": [] }
+        { "from": "r2_01_finger_lake", "to": "r2_02_rainy_pass", "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r2_01_finger_lake"] },
+        { "from": "r2_02_rainy_pass",  "to": "r2_03_rohn",       "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r2_02_rainy_pass"] },
+        { "from": "r2_03_rohn",        "to": "r2_04_nikolai",    "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r2_03_rohn"] },
+        { "from": "r2_04_nikolai",     "to": "r2_05_mcgrath",    "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r2_04_nikolai"] },
+        { "from": "r2_05_mcgrath",     "to": "r2_gate_r3",       "dir_from_to": "left",  "dir_to_from": "right", "unlock_requires": ["r2_05_mcgrath"] }
       ]
     },
     {
@@ -62,7 +62,7 @@
       "overview_pos": [350, 178],
       "biome_path": "res://data/biomes/pine_forest_stub.tres",
       "map_texture": "res://assets/maps/iditarod_alaska_tolkien.png",
-      "unlock_requires": ["r1_05_frostclaw_den"],
+      "unlock_requires": ["r2_05_mcgrath"],
       "nodes": [
         { "id": "r3_01_takotna",    "label": "Takotna Bend",    "kind": "level", "pos": [485, 228], "level_scene": null, "wip": true },
         { "id": "r3_02_dishna",     "label": "Dishna Creek",    "kind": "level", "pos": [400, 210], "level_scene": null, "wip": true },

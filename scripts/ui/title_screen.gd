@@ -24,8 +24,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_play_pressed() -> void:
+	AudioManager.play_sfx(AudioManager.Cue.UI_CONFIRM)
 	GameRouter.go_to_overworld()
 
 
 func _on_quit_pressed() -> void:
+	AudioManager.play_sfx(AudioManager.Cue.UI_CONFIRM)
 	GameRouter.quit_game()

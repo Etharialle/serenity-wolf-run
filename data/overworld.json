@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "worlds": [
+    {
+      "id": "w1_tundra",
+      "name": "Snowy Tundra",
+      "biome_path": "res://data/biomes/tundra.tres",
+      "map_texture": "res://assets/maps/w1_tundra.png",
+      "nodes": [
+        {
+          "id": "w1_01_drift",
+          "label": "First Drift",
+          "kind": "level",
+          "pos": [140, 215],
+          "level_scene": "res://scenes/levels/w1_01_drift.tscn",
+          "biome_override": null
+        },
+        {
+          "id": "w1_02_glacier",
+          "label": "Glacier Ridge",
+          "kind": "level",
+          "pos": [320, 155],
+          "level_scene": "res://scenes/levels/w1_02_glacier.tscn",
+          "biome_override": null
+        },
+        {
+          "id": "w1_03_timber",
+          "label": "Timber Edge",
+          "kind": "level",
+          "pos": [500, 195],
+          "level_scene": "res://scenes/levels/w1_03_timber.tscn",
+          "biome_override": "res://data/biomes/pine_forest_stub.tres"
+        }
+      ],
+      "edges": [
+        {
+          "from": "w1_01_drift",
+          "to": "w1_02_glacier",
+          "dir_from_to": "right",
+          "dir_to_from": "left",
+          "unlock_requires": ["w1_01_drift"]
+        },
+        {
+          "from": "w1_02_glacier",
+          "to": "w1_03_timber",
+          "dir_from_to": "right",
+          "dir_to_from": "left",
+          "unlock_requires": ["w1_02_glacier"]
+        }
+      ]
+    }
+  ]
+}

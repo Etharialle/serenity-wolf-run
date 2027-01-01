@@ -1,0 +1,22 @@
+# Godot 4+ specific ignores
+.godot/
+*.tmp
+*.corrupt
+
+# Godot-specific ignores
+*.translation
+
+# Imported textures and samples created by Godot
+.import/
+
+# Exported builds and local presets
+builds/
+export_presets.cfg
+
+# OS / Editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~

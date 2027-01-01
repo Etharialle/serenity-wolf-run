@@ -10,6 +10,7 @@ sprite_path = "res://assets/sprites/bosses_hd/boss_ironhorn_musk_ox.png"
 attack_sprite_path = "res://assets/sprites/bosses_hd/boss_ironhorn_musk_ox_attack.png"
 draw_width_px = 92.0
 accent_color = Color(0.56, 0.9, 1, 1)
+barrier_theme = 1
 armor_hint_text = "Ironhorn's shaggy armor deflects Frost Waves! Bait his ram into a wall and leap the shockwave!"
 body_size = Vector2(58, 42)
 stomp_y_offset = 22.0

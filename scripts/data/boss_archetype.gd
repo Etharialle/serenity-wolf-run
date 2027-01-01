@@ -28,6 +28,7 @@ enum AttackModule {
 @export var attack_anchor_center_y: bool = false
 @export var body_tint: Color = Color.WHITE
 @export var accent_color: Color = Color(0.45, 0.92, 1.0, 1.0)
+@export var barrier_theme: int = 0
 @export var armor_hint_text: String = "Glacial armor deflects Frost Waves! Bait his charge into a wall or stomp him!"
 
 @export_group("Physics & Bounds")

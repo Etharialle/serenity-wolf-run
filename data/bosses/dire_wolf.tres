@@ -10,6 +10,7 @@ sprite_path = "res://assets/sprites/bosses_hd/boss_whitefang_dire_wolf.png"
 attack_sprite_path = "res://assets/sprites/bosses_hd/boss_whitefang_dire_wolf_attack.png"
 draw_width_px = 104.0
 accent_color = Color(0.45, 1, 0.82, 1)
+barrier_theme = 3
 armor_hint_text = "Whitefang's aurora mane deflects Frost Waves! Outmaneuver his leaps and strike when stunned!"
 body_size = Vector2(58, 48)
 stomp_y_offset = 26.0

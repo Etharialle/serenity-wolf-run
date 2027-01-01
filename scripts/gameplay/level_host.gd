@@ -157,10 +157,13 @@ func _mount_from_request() -> void:
 		for g: GoalCairn in _goal_cairns:
 			g.set_locked(true)
 		var accent_col: Color = _boss_ref.archetype.accent_color if _boss_ref.archetype != null else Color(0.48, 0.92, 1.0, 1.0)
+		var b_theme: int = _boss_ref.archetype.barrier_theme if _boss_ref.archetype != null else BossBarrier.Style.ICEFALL
 		if _entry_gate != null:
 			_entry_gate.apply_accent(accent_col)
+			_entry_gate.apply_theme(b_theme)
 		if _exit_barrier != null:
 			_exit_barrier.apply_accent(accent_col)
+			_exit_barrier.apply_theme(b_theme)
 
 		if _entry_gate != null and _exit_barrier != null:
 			# Full gauntlet-to-boss chamber: start DORMANT until Serenity crosses the Entry Gate!
@@ -544,7 +547,8 @@ func _on_boss_defeated() -> void:
 	if camera_rig != null:
 		camera_rig.set_bounds(_main_bounds, false)
 	AudioManager.play_music(AudioManager.Track.TRAIL)
-	GameRouter.toast_requested.emit("%s defeated! The barrier shattered — light the Waystation Candle!" % _boss_display_name)
+	var defeat_msg: String = _exit_barrier.get_collapse_toast(_boss_display_name) if is_instance_valid(_exit_barrier) else ("%s defeated! Light the Waystation Candle!" % _boss_display_name)
+	GameRouter.toast_requested.emit(defeat_msg)
 
 
 func _on_score_popup_requested(points: int, world_pos: Vector2, category: String) -> void:

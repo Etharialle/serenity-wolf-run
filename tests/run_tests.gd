@@ -696,9 +696,11 @@ func _test_boss_archetypes_and_hazards() -> void:
 		"res://data/bosses/dire_wolf.tres",
 	]
 	var expected_hps: Array[int] = [5, 6, 7, 7, 7, 7, 8, 9]
+	var expected_themes: Array[int] = [0, 1, 1, 3, 2, 2, 0, 3]
 	var seen_ids: Dictionary = {}
 	var all_sprites_ok: bool = true
 	var all_heights_fair: bool = true
+	var all_themes_ok: bool = true
 
 	for i: int in range(arch_paths.size()):
 		var p: String = arch_paths[i]
@@ -708,11 +710,14 @@ func _test_boss_archetypes_and_hazards() -> void:
 			continue
 		seen_ids[arch.id] = true
 		_assert(arch.max_hp == expected_hps[i], "BossArchetype %s has expected HP=%d" % [arch.id, expected_hps[i]])
+		if arch.barrier_theme != expected_themes[i]:
+			all_themes_ok = false
 		if not ResourceLoader.exists(arch.sprite_path) or not ResourceLoader.exists(arch.attack_sprite_path):
 			all_sprites_ok = false
 		if arch.body_size.y > 56.0:
 			all_heights_fair = false
 	_assert(seen_ids.size() == 8, "All 8 BossArchetype resources have unique species IDs")
+	_assert(all_themes_ok, "All 8 BossArchetype resources assign their intended natural barrier_theme across all 4 styles")
 	_assert(all_sprites_ok, "All 8 BossArchetype base and attack HD sprites exist in res://")
 	_assert(all_heights_fair, "All 8 BossArchetype body heights stay <= 56px for PUP stomp reach")
 
@@ -1043,7 +1048,12 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	_assert(started_boss and bear != null and entry_gate != null and exit_barrier != null, "Boss stage mounts 160x16 Frostclaw gauntlet with EntryGate and ExitBarrier")
 	_assert(host_boss._main_bounds.size.x >= 156.0 * 32.0, "Boss stage spans >= 156 tiles (full approach trail + Boss Chamber + Candle Alcove)")
 	_assert(host_boss._boss_state == LevelHost.BossChamberState.DORMANT and not bear.activated and not host_boss.boss_bar_panel.visible, "Boss starts DORMANT with hidden HP bar until Serenity enters Boss Chamber")
-	_assert(not entry_gate.is_sealed and exit_barrier.is_sealed, "EntryGate starts OPEN and ExitBarrier starts SEALED in front of Candle")
+	_assert(not entry_gate.is_sealed and exit_barrier.is_sealed and not exit_barrier.bridge_deployed and exit_barrier.bridge_body.collision_layer == 0, "EntryGate starts OPEN and ExitBarrier starts SEALED with bridge undeployed")
+	var all_barrier_art_ok: bool = true
+	for th: int in [BossBarrier.Style.ICEFALL, BossBarrier.Style.ROCKSLIDE, BossBarrier.Style.PINE_TREE, BossBarrier.Style.PRESSURE_RIDGE]:
+		if not ResourceLoader.exists(str(BossBarrier.WALL_TEX_PATHS[th])) or not ResourceLoader.exists(str(BossBarrier.BRIDGE_TEX_PATHS[th])):
+			all_barrier_art_ok = false
+	_assert(all_barrier_art_ok, "All 4 natural BossBarrier themes (Icefall, Rockslide, Pine Tree, Pressure Ridge) have wall & bridge HD PNGs")
 	_assert(boss_candle != null and boss_candle.visible and boss_candle.is_locked(), "Waystation Candle stays VISIBLE behind BossBarrier while locked")
 
 	# Dormant boss ignores FrostWave & contact before EntryGate is crossed
@@ -1117,7 +1127,18 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	for _hit: int in range(3):
 		bear.hurt_invuln_timer = 0.0
 		bear.take_damage(1)
-	_assert(bear.is_defeated() and not exit_barrier.is_sealed and not entry_gate.is_sealed and not boss_candle.is_locked() and not host_boss.boss_bar_panel.visible, "Defeating Frostclaw shatters BossExitBarrier, opens EntryGate, hides Boss bar, and unlocks Candle")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_assert(not is_instance_valid(bear) and not exit_barrier.is_sealed and exit_barrier.bridge_deployed and exit_barrier.bridge_body.collision_layer == 1 and not entry_gate.is_sealed and entry_gate.bridge_body.collision_layer == 0 and not boss_candle.is_locked() and not host_boss.boss_bar_panel.visible, "Defeating Frostclaw collapses natural barrier into solid chasm bridge, keeps EntryGate bridge disabled, hides Boss bar, and unlocks Candle")
+	# Confirm TileMapLayer beneath bridge center is genuinely open chasm AND Serenity stands solidly on the collapsed bridge!
+	var chasm_cell: Vector2i = host_boss.active_tile_layer.local_to_map(host_boss.active_tile_layer.to_local(Vector2(exit_barrier.global_position.x + 112.0, exit_barrier.global_position.y + 16.0)))
+	_assert(host_boss.active_tile_layer.get_cell_source_id(chasm_cell) == -1, "TileMapLayer beneath collapsed bridge is genuinely an open 6-tile chasm")
+	host_boss.wolf.global_position = Vector2(exit_barrier.global_position.x + 112.0, exit_barrier.global_position.y - 6.0)
+	host_boss.wolf.velocity = Vector2.ZERO
+	host_boss.wolf.reset_physics_interpolation()
+	for _bf: int in range(10):
+		await get_tree().physics_frame
+	_assert(host_boss.wolf.is_on_floor() and absf(host_boss.wolf.global_position.y - exit_barrier.global_position.y) <= 4.0, "Serenity stands solidly on collapsed natural chasm bridge without falling")
 	_assert(GameRouter.total_score >= score_before_boss + GameRouter.POINTS_BOSS, "Defeating Frostclaw awards boss score bonus")
 
 	# Pause-menu full restart clears ephemeral checkpoint

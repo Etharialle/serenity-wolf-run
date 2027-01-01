@@ -10,6 +10,7 @@ sprite_path = "res://assets/sprites/bosses_hd/boss_rimeantler_moose.png"
 attack_sprite_path = "res://assets/sprites/bosses_hd/boss_rimeantler_moose_attack.png"
 draw_width_px = 94.0
 accent_color = Color(0.45, 0.96, 1, 1)
+barrier_theme = 1
 armor_hint_text = "Rimeantler's ice-crowned antlers deflect Frost Waves! Punish his leap landings and wall crashes!"
 body_size = Vector2(52, 52)
 stomp_y_offset = 28.0

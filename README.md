@@ -12,7 +12,7 @@ A *Balto*-inspired 2D side-scrolling platformer built in **Godot 4** (GDScript) 
   - `SKYSTEP` (2 bounded decaying air-hops with aerial stomp refills)
 - **Enemies & 8 Unique Alaskan Bosses:**
   - **SnowMite**, **RimeShell** (retractable/kickable crystal shell bowling combos), and high-altitude **FrostOwl** sky patrols.
-  - **Full Trail-Gauntlet + Locked Boss Chamber Stages (`BossBarrier` + Ephemeral Checkpoint):** Every boss stage now opens with a full side-scrolling Reach gauntlet culminating at an open **Boss Entry Gate**. Crossing into the den snaps the rear gate shut, silences biome wind, kicks in the Boss BGM, and wakes the boss—while a full-height shimmering **Boss Exit Barrier** visibly guards the glowing **Waystation Candle** until the boss falls. Losing a life inside the chamber respawns Serenity calmly right outside the boss gate with score/timer anti-farming protection.
+  - **Full Trail-Gauntlet + Natural Boss Chambers (`BossBarrier` + 6-Tile Collapsing Chasm Bridges):** Every boss stage opens with a full side-scrolling Reach gauntlet culminating at an open **Boss Entry Gate**. Crossing into the den triggers a natural avalanche/deadfall rear seal, silences biome wind, kicks in the Boss BGM, and wakes the boss—while a towering hand-painted **natural wilderness barrier** (Glacial Icefall, Alpine Rockslide, Ancient Alaskan Spruce, or Aurora Sea-Ice Pressure Ridge) seals the cliff rim of a **6-tile chasm** in front of the glowing **Waystation Candle**. Defeating the boss collapses the obstacle directly across the chasm into a solid walkable bridge! Losing a life inside the chamber respawns Serenity calmly right outside the boss gate with score/timer anti-farming protection.
   - **Modular 8-Species Alaskan Boss Engine (`BossArchetype` + `BossHazard`):** Every boss features custom 2-pose HD art, distinct signature attacks, Phase 2 enrage escalations at 50% HP, and 100% `PUP`-fair counterplay:
     1. **Frostclaw the Glacial Bear** (Reach 1, 5 HP — Polar Bear, wall-crash charge & stun)
     2. **Ironhorn of McGrath** (Reach 2, 6 HP — Arctic Musk Ox, ram + ground ice shockwave)
@@ -45,7 +45,7 @@ A *Balto*-inspired 2D side-scrolling platformer built in **Godot 4** (GDScript) 
 ## Download & Play (Windows — No Godot Required)
 
 Grab the latest standalone Windows x64 build from [**GitHub Releases**](https://github.com/Etharialle/serenity-wolf-run/releases/latest):
-- Download **`SerenityWolfRun-v1.2.0-win64.exe`** (single self-contained executable—just double-click to play) or **`SerenityWolfRun-v1.2.0-win64.zip`** (includes `CONTROLS.txt`).
+- Download **`SerenityWolfRun-v1.3.0-win64.exe`** (single self-contained executable—just double-click to play) or **`SerenityWolfRun-v1.3.0-win64.zip`** (includes `CONTROLS.txt`).
 - *Note:* Because the binary is an unsigned indie build, Windows SmartScreen may prompt **"More info → Run anyway"** on first launch.
 
 ## Running From Source
@@ -58,7 +58,7 @@ Grab the latest standalone Windows x64 build from [**GitHub Releases**](https://
 - **From Godot Editor:** Open `project.godot` and press `F5`.
 
 ### Run the Headless Test Suite
-The project includes a 316-assertion automated headless test suite covering controls, full 9-Reach overworld graph & Ophir Fork / Kaltag convergence validation, atomic save/backup recovery, procedural audio synthesis & mute persistence, power-up state transitions, combat balance, cave warps, all 6 biomes & wind fairness, two-phase locked/unlocked swept-BFS reachability across all 42 generated Reach 1–9 stages (including all 8 gauntlet-to-boss stages), all 8 unique `BossArchetype` bosses & `BossHazard` projectiles, `BossBarrier` lock/shatter & ephemeral boss-gate checkpoint mechanics, the Nome finale banner, and scene routing:
+The project includes a 320-assertion automated headless test suite covering controls, full 9-Reach overworld graph & Ophir Fork / Kaltag convergence validation, atomic save/backup recovery, procedural audio synthesis & mute persistence, power-up state transitions, combat balance, cave warps, all 6 biomes & wind fairness, two-phase locked/unlocked swept-BFS reachability across all 42 generated Reach 1–9 stages (including all 8 166×16 gauntlet-to-boss chasm stages), all 8 unique `BossArchetype` bosses & `BossHazard` projectiles, all 4 hand-painted natural `BossBarrier` themes & live collapsing chasm-bridge physics, ephemeral boss-gate checkpoints, the Nome finale banner, and scene routing:
 
 ```powershell
 godot --headless --path . res://tests/test_runner.tscn
@@ -74,6 +74,6 @@ serenity-wolf-run/
 ├── docs/         # Design specs and tile reference (mechanics_and_level_design_v02.md, tile_reference.md)
 ├── scenes/       # GameRoot, Overworld, LevelHost, actors, HUD, and playable stages
 ├── scripts/      # GDScript gameplay controllers, painted terrain renderer, and UI logic
-├── tests/        # Headless automated verification suite (316 assertions)
+├── tests/        # Headless automated verification suite (320 assertions)
 └── tools/        # Procedural level & tileset generator scripts
 ```

@@ -631,6 +631,7 @@ func _generate_boss_archetypes() -> void:
 	b1.signature_module = BossArchetype.AttackModule.NONE
 	b1.has_phase2 = false
 	b1.accent_color = Color(0.50, 0.94, 1.0, 1.0)
+	b1.barrier_theme = 0 # ICEFALL
 	ResourceSaver.save(b1, "res://data/bosses/frostclaw.tres")
 
 	# 2. Reach 2: Ironhorn of McGrath (Arctic Musk Ox — Ground Shockwave)
@@ -653,6 +654,7 @@ func _generate_boss_archetypes() -> void:
 	b2.has_phase2 = true
 	b2.hazard_speed = 175.0
 	b2.accent_color = Color(0.56, 0.90, 1.0, 1.0)
+	b2.barrier_theme = 1 # ROCKSLIDE
 	b2.armor_hint_text = "Ironhorn's shaggy armor deflects Frost Waves! Bait his ram into a wall and leap the shockwave!"
 	ResourceSaver.save(b2, "res://data/bosses/musk_ox.tres")
 
@@ -677,6 +679,7 @@ func _generate_boss_archetypes() -> void:
 	b3.leap_velocity_y = -430.0
 	b3.leap_to_charge_phase2 = true
 	b3.accent_color = Color(0.45, 0.96, 1.0, 1.0)
+	b3.barrier_theme = 1 # ROCKSLIDE
 	b3.armor_hint_text = "Rimeantler's ice-crowned antlers deflect Frost Waves! Punish his leap landings and wall crashes!"
 	ResourceSaver.save(b3, "res://data/bosses/bull_moose.tres")
 
@@ -706,6 +709,7 @@ func _generate_boss_archetypes() -> void:
 	b4.has_phase2 = true
 	b4.hazard_count = 2
 	b4.accent_color = Color(0.50, 0.92, 1.0, 1.0)
+	b4.barrier_theme = 3 # PRESSURE_RIDGE
 	b4.armor_hint_text = "Glacierwing's gale plumage deflects Frost Waves! Dodge the swoop and strike when she tumbles!"
 	ResourceSaver.save(b4, "res://data/bosses/gyrfalcon.tres")
 
@@ -732,6 +736,7 @@ func _generate_boss_archetypes() -> void:
 	b5.leap_velocity_y = -370.0
 	b5.double_bound_phase2 = true
 	b5.accent_color = Color(0.86, 0.52, 1.0, 1.0)
+	b5.barrier_theme = 2 # PINE_TREE
 	b5.armor_hint_text = "Shadowpaw's spectral coat deflects Frost Waves! Wait for her pounce recovery or wall stun!"
 	ResourceSaver.save(b5, "res://data/bosses/lynx.tres")
 
@@ -756,6 +761,7 @@ func _generate_boss_archetypes() -> void:
 	b6.hazard_count = 2
 	b6.hazard_speed = 225.0
 	b6.accent_color = Color(1.0, 0.68, 0.28, 1.0)
+	b6.barrier_theme = 2 # PINE_TREE
 	b6.armor_hint_text = "Timbermaw's armored hide deflects Frost Waves! Hop his claw shards and bait his charge!"
 	ResourceSaver.save(b6, "res://data/bosses/wolverine.tres")
 
@@ -781,6 +787,7 @@ func _generate_boss_archetypes() -> void:
 	b7.hazard_count = 2
 	b7.hazard_speed = 185.0
 	b7.accent_color = Color(0.42, 0.90, 1.0, 1.0)
+	b7.barrier_theme = 0 # ICEFALL
 	b7.armor_hint_text = "Tuskbreaker's thick blubber deflects Frost Waves! Leap his tidal wave and watch for ceiling icicles!"
 	ResourceSaver.save(b7, "res://data/bosses/walrus.tres")
 
@@ -807,6 +814,7 @@ func _generate_boss_archetypes() -> void:
 	b8.hazard_speed = 235.0
 	b8.leap_velocity_y = -400.0
 	b8.accent_color = Color(0.45, 1.0, 0.82, 1.0)
+	b8.barrier_theme = 3 # PRESSURE_RIDGE
 	b8.armor_hint_text = "Whitefang's aurora mane deflects Frost Waves! Outmaneuver his leaps and strike when stunned!"
 	ResourceSaver.save(b8, "res://data/bosses/dire_wolf.tres")
 

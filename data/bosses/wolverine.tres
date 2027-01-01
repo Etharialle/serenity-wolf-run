@@ -9,6 +9,7 @@ display_name = "TIMBERMAW OF SOUTH KALTAG"
 sprite_path = "res://assets/sprites/bosses_hd/boss_timbermaw_wolverine.png"
 attack_sprite_path = "res://assets/sprites/bosses_hd/boss_timbermaw_wolverine_attack.png"
 accent_color = Color(1, 0.68, 0.28, 1)
+barrier_theme = 2
 armor_hint_text = "Timbermaw's armored hide deflects Frost Waves! Hop his claw shards and bait his charge!"
 body_size = Vector2(52, 36)
 stomp_y_offset = 18.0

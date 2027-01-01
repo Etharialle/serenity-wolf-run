@@ -1,9 +1,12 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/gameplay/boss_barrier.gd" id="1_barrier"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_barrier"]
 size = Vector2(20, 720)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bridge"]
+size = Vector2(216, 28)
 
 [node name="BossBarrier" type="StaticBody2D"]
 z_index = 5
@@ -14,3 +17,12 @@ script = ExtResource("1_barrier")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -360)
 shape = SubResource("RectangleShape2D_barrier")
+
+[node name="BridgeBody" type="StaticBody2D" parent="."]
+collision_layer = 0
+collision_mask = 0
+
+[node name="BridgeCollision" type="CollisionShape2D" parent="BridgeBody"]
+position = Vector2(112, 14)
+shape = SubResource("RectangleShape2D_bridge")
+disabled = true

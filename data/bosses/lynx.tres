@@ -10,6 +10,7 @@ sprite_path = "res://assets/sprites/bosses_hd/boss_shadowpaw_lynx.png"
 attack_sprite_path = "res://assets/sprites/bosses_hd/boss_shadowpaw_lynx_attack.png"
 attack_anchor_center_y = true
 accent_color = Color(0.86, 0.52, 1, 1)
+barrier_theme = 2
 armor_hint_text = "Shadowpaw's spectral coat deflects Frost Waves! Wait for her pounce recovery or wall stun!"
 body_size = Vector2(48, 38)
 stomp_y_offset = 20.0

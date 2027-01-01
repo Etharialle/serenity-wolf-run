@@ -1,5 +1,7 @@
 # Serenity Wolf Run — Mechanics & Level Design Spec (v0.2)
 
+> **Theme & Premise (*Balto*-Inspired Serum Run):** A winter fever has struck the wolf's snowbound home village. Race across the frozen frontier from waystation to waystation—guided by warm **trail candles** at the end of each stage—to reach the distant **medicine depot** and carry healing serum home.
+
 > **Purpose:** Handoff notes for the main implementation thread. Captures the locked branching power-up design, enemy & destructible archetypes, dual-branch level design grammar, and codebase-specific Godot 4.8 implementation guardrails.
 >
 > **Codebase Snapshot Checked:** `autoload/game_router.gd`, `autoload/save_manager.gd`, `scripts/gameplay/wolf_controller.gd`, `scripts/gameplay/wolf_visual.gd`, `scripts/gameplay/powerup_pickup.gd`, `scripts/gameplay/level_host.gd`, `tools/generate_v01_assets.gd`, `tests/run_tests.gd`, `project.godot`.

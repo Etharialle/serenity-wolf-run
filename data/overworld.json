@@ -3,7 +3,7 @@
   "worlds": [
     {
       "id": "w1_tundra",
-      "name": "Snowy Tundra",
+      "name": "Snowy Tundra — Serum Trail",
       "biome_path": "res://data/biomes/tundra.tres",
       "map_texture": "res://assets/maps/w1_tundra.png",
       "nodes": [
@@ -11,7 +11,7 @@
           "id": "w1_01_drift",
           "label": "First Drift",
           "kind": "level",
-          "pos": [140, 215],
+          "pos": [160, 215],
           "level_scene": "res://scenes/levels/w1_01_drift.tscn",
           "biome_override": null
         },
@@ -19,15 +19,15 @@
           "id": "w1_02_glacier",
           "label": "Glacier Ridge",
           "kind": "level",
-          "pos": [320, 155],
+          "pos": [325, 155],
           "level_scene": "res://scenes/levels/w1_02_glacier.tscn",
           "biome_override": null
         },
         {
           "id": "w1_03_timber",
-          "label": "Timber Edge",
+          "label": "Timber Outpost",
           "kind": "level",
-          "pos": [500, 195],
+          "pos": [480, 195],
           "level_scene": "res://scenes/levels/w1_03_timber.tscn",
           "biome_override": "res://data/biomes/pine_forest_stub.tres"
         }

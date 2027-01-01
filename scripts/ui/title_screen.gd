@@ -12,9 +12,9 @@ func _ready() -> void:
 
 	var cleared_count: int = SaveManager.cleared_nodes.size()
 	if cleared_count > 0:
-		status_label.text = "Save loaded: %d stage(s) cleared" % cleared_count
+		status_label.text = "Waystation candles lit: %d — Keep pushing toward the medicine!" % cleared_count
 	else:
-		status_label.text = "New expedition — World 1: Snowy Tundra"
+		status_label.text = "Winter fever grips home. Follow the trail candles to the medicine."
 
 
 func _unhandled_input(event: InputEvent) -> void:

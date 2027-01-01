@@ -45,16 +45,16 @@ func _on_play_mode_changed(mode: GameRouter.PlayMode) -> void:
 		_accept_lockout = 0.35
 		action_button.disabled = true
 		var secs: float = float(GameRouter.last_clear_time_ms) / 1000.0
-		heading_label.text = "STAGE CLEAR!"
-		detail_label.text = "Clear Time: %.2fs — Path progress saved." % secs
-		action_button.text = "Return to Overworld (Enter / Space)"
+		heading_label.text = "WAYSTATION REACHED!"
+		detail_label.text = "Trail candle lit in %.2fs — One step closer to the medicine." % secs
+		action_button.text = "Continue Along Trail (Enter / Space)"
 	elif mode == GameRouter.PlayMode.GAME_OVER:
 		visible = true
 		_accept_lockout = 0.35
 		action_button.disabled = true
-		heading_label.text = "GAME OVER"
-		detail_label.text = "Out of lives! Returning to Overworld with 3 fresh lives."
-		action_button.text = "Back to Overworld (Enter / Space)"
+		heading_label.text = "LOST IN THE BLIZZARD"
+		detail_label.text = "Regrouping at the trail map with 3 fresh lives — home still needs you."
+		action_button.text = "Back to Trail Map (Enter / Space)"
 	else:
 		visible = false
 		_accept_lockout = 0.0

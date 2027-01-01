@@ -26,7 +26,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("pause"):
 		var host: Node = get_parent().get_parent()
-		if host != null and bool(host.get("_restarting_life")):
+		if host != null and (bool(host.get("_restarting_life")) or bool(host.get("_warping"))):
 			return
 		if GameRouter.play_mode == GameRouter.PlayMode.ACTIVE or GameRouter.play_mode == GameRouter.PlayMode.PAUSED:
 			get_viewport().set_input_as_handled()

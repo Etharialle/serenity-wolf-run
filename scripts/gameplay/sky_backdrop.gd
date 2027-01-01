@@ -3,13 +3,21 @@ extends Control
 
 var biome_id: String = "tundra"
 var base_color: Color = Color(0.76, 0.86, 0.95, 1.0)
+var cavern_mode: bool = false
 var _time: float = 0.0
 
 
 func configure(id: String, clear_col: Color) -> void:
 	biome_id = id
 	base_color = clear_col
+	cavern_mode = false
 	queue_redraw()
+
+
+func set_cavern_mode(enabled: bool) -> void:
+	if cavern_mode != enabled:
+		cavern_mode = enabled
+		queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -21,6 +29,31 @@ func _draw() -> void:
 	var w: float = size.x if size.x > 0.0 else 640.0
 	var h: float = size.y if size.y > 0.0 else 360.0
 	var bands: int = 24
+
+	if cavern_mode:
+		# Subterranean Arctic Ice Cavern backdrop (Mario underground vault feel!)
+		var top_c: Color = Color(0.05, 0.08, 0.16, 1.0)
+		var bot_c: Color = Color(0.10, 0.18, 0.30, 1.0)
+		for i: int in range(bands):
+			var t0: float = float(i) / float(bands)
+			draw_rect(Rect2(Vector2(0.0, t0 * h), Vector2(w, h / float(bands) + 1.0)), top_c.lerp(bot_c, t0))
+		# Distant stone cavern arches & hanging icicle stalactites
+		for cx: int in range(24, int(w), 64):
+			var stal_h: float = 28.0 + float((cx * 11) % 30)
+			var stal: PackedVector2Array = PackedVector2Array([
+				Vector2(float(cx) - 10.0, 26.0),
+				Vector2(float(cx) + 10.0, 26.0),
+				Vector2(float(cx), 26.0 + stal_h),
+			])
+			draw_colored_polygon(stal, Color(0.24, 0.56, 0.78, 0.42))
+		# Bioluminescent ice crystal clusters along background walls
+		for i: int in range(10):
+			var gx: float = fmod(float(i * 73 + 40), w - 40.0) + 20.0
+			var gy: float = 110.0 + fmod(float(i * 47), 160.0)
+			var glow: float = 0.25 + 0.15 * sin(_time * 2.0 + float(i))
+			draw_circle(Vector2(gx, gy), 12.0, Color(0.28, 0.88, 1.0, glow * 0.45))
+			draw_rect(Rect2(Vector2(gx - 2.0, gy - 5.0), Vector2(4.0, 10.0)), Color(0.58, 0.95, 1.0, glow + 0.3))
+		return
 
 	if biome_id == "pine_forest_stub":
 		# Boreal misty forest dawn gradient + diagonal golden sunbeams

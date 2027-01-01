@@ -150,7 +150,12 @@ func start_level(world_id: String, node_id: String, is_retry: bool = false) -> b
 		_fail_level_load("Unknown map node '%s'." % node_id)
 		return false
 
-	var level_scene_path: String = str(node_def.get("level_scene", ""))
+	if bool(node_def.get("wip", false)):
+		toast_requested.emit("Trail leg '%s' is surveyed — stage coming soon!" % str(node_def.get("label", node_id)))
+		return false
+
+	var level_scene_val: Variant = node_def.get("level_scene", null)
+	var level_scene_path: String = str(level_scene_val) if typeof(level_scene_val) == TYPE_STRING else ""
 	if level_scene_path.is_empty() or not ResourceLoader.exists(level_scene_path):
 		_fail_level_load("Missing level scene: %s" % level_scene_path)
 		return false

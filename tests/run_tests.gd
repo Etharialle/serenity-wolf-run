@@ -10,7 +10,7 @@ func _ready() -> void:
 
 
 func _run_all() -> void:
-	print("=== serenity-wolf-run V0.3 Headless Test Suite ===")
+	print("=== serenity-wolf-run V0.4 Headless Test Suite ===")
 	_test_input_map_keycodes()
 	_test_catalog_validation()
 	_test_save_manager_and_unlocks()
@@ -44,6 +44,8 @@ func _test_input_map_keycodes() -> void:
 	_assert(_action_has_key("attack", KEY_J), "InputMap: attack binds KEY_J")
 	_assert(_action_has_key("pause", KEY_ESCAPE), "InputMap: pause binds KEY_ESCAPE")
 	_assert(_action_has_key("debug_toggle", KEY_F3), "InputMap: debug_toggle binds KEY_F3")
+	_assert(_action_has_key("map_overview", KEY_TAB), "InputMap: map_overview binds KEY_TAB")
+	_assert(_action_has_key("map_overview", KEY_M), "InputMap: map_overview binds KEY_M")
 
 
 func _action_has_key(action: StringName, expected_key: Key) -> bool:
@@ -97,23 +99,31 @@ func _test_catalog_validation() -> void:
 
 func _test_save_manager_and_unlocks() -> void:
 	var save_script: Script = ResourceLoader.load("res://autoload/save_manager.gd") as Script
-	var world: Dictionary = GameCatalog.get_world("w1_tundra")
+	_assert(GameCatalog.world_order.size() == 9, "Iditarod Trail catalog loads all 9 Reaches cleanly")
+	var r1: Dictionary = GameCatalog.get_reach("r1_susitna")
+	var r2: Dictionary = GameCatalog.get_reach("r2_alaska_range")
+	var r4: Dictionary = GameCatalog.get_reach("r4_north_highlands")
+	var r6: Dictionary = GameCatalog.get_reach("r6_south_ghost")
+	var r8: Dictionary = GameCatalog.get_reach("r8_norton_sound")
 
 	var empty_cleared: Array[String] = []
-	var u0: Dictionary = SaveManager.compute_unlocked_nodes(world, empty_cleared)
-	_assert(u0.has("w1_01_drift") and not u0.has("w1_02_glacier") and not u0.has("w1_03_timber"), "Derived unlocks: only Node 1 unlocked initially")
+	var u0: Dictionary = SaveManager.compute_unlocked_nodes(r1, empty_cleared)
+	_assert(u0.has("r1_01_anchorage") and not u0.has("r1_03_knik") and not u0.has("r1_05_frostclaw_den"), "Derived unlocks: only Anchorage Start unlocked initially")
+	_assert(not SaveManager.is_reach_unlocked(r2, empty_cleared) and not SaveManager.is_reach_unlocked(r8, empty_cleared), "Reaches 2-9 locked until Reach 1 Boss is cleared")
 
-	var c1: Array[String] = ["w1_01_drift"]
-	var u1: Dictionary = SaveManager.compute_unlocked_nodes(world, c1)
-	_assert(u1.has("w1_01_drift") and u1.has("w1_02_glacier") and not u1.has("w1_03_timber"), "Derived unlocks: clearing Node 1 unlocks Node 2 only")
+	var c1: Array[String] = ["r1_01_anchorage"]
+	var u1: Dictionary = SaveManager.compute_unlocked_nodes(r1, c1)
+	_assert(u1.has("r1_03_knik") and not u1.has("r1_04_skwentna"), "Derived unlocks: clearing Anchorage unlocks Knik Glacier only")
 
-	var c2: Array[String] = ["w1_01_drift", "w1_02_glacier"]
-	var u2: Dictionary = SaveManager.compute_unlocked_nodes(world, c2)
-	_assert(u2.has("w1_03_timber") and not u2.has("w1_04_boss_den"), "Derived unlocks: clearing Node 2 unlocks Node 3 only (Boss still locked)")
+	var c_boss: Array[String] = ["r1_01_anchorage", "r1_03_knik", "r1_04_skwentna", "r1_05_frostclaw_den"]
+	_assert(SaveManager.is_reach_unlocked(r2, c_boss) and SaveManager.is_reach_unlocked(r4, c_boss) and SaveManager.is_reach_unlocked(r6, c_boss), "Defeating Frostclaw unlocks Reach 2, Northern Route (Reach 4), and Southern Route (Reach 6)")
+	_assert(not SaveManager.is_reach_unlocked(r8, c_boss), "Reach 8 (Kaltag Convergence) stays locked until North OR South route clears")
 
-	var c3: Array[String] = ["w1_01_drift", "w1_02_glacier", "w1_03_timber"]
-	var u3: Dictionary = SaveManager.compute_unlocked_nodes(world, c3)
-	_assert(u3.has("w1_04_boss_den"), "Derived unlocks: clearing Node 3 unlocks Frostclaw's Den boss node")
+	# OR-unlock convergence at Kaltag: EITHER Northern Route (r4_04_ruby) OR Southern Route (r6_01_iditarod) unlocks Reach 8!
+	var c_north: Array[String] = ["r1_05_frostclaw_den", "r4_04_ruby"]
+	var c_south: Array[String] = ["r1_05_frostclaw_den", "r6_01_iditarod"]
+	_assert(SaveManager.is_reach_unlocked(r8, c_north), "Kaltag OR-unlock: Northern Route alone unlocks Reach 8 (Norton Sound)")
+	_assert(SaveManager.is_reach_unlocked(r8, c_south), "Kaltag OR-unlock: Southern Route alone unlocks Reach 8 (Norton Sound)")
 
 	var test_path: String = "user://test_v02_save.json"
 	_cleanup_user_file(test_path)
@@ -123,23 +133,23 @@ func _test_save_manager_and_unlocks() -> void:
 
 	var sm: Node = save_script.new()
 	sm.call("load_save", test_path)
-	_assert(sm.call("record_level_clear", "w1_tundra", "w1_01_drift", 42000, 3250, 3250), "SaveManager atomic write succeeds with score")
+	_assert(sm.call("record_level_clear", "r1_susitna", "r1_01_anchorage", 42000, 3250, 3250), "SaveManager atomic write succeeds with score")
 	_assert(not FileAccess.file_exists(test_path + ".tmp"), "SaveManager leaves no stray .tmp file")
 	var saved_dict: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(test_path)) as Dictionary
 	_assert(not saved_dict.has("unlocked_nodes"), "SaveManager never persists derived unlocked_nodes")
 
-	sm.call("record_level_clear", "w1_tundra", "w1_01_drift", 50000, 1800, 1800)
-	_assert(int(sm.call("get_best_time_ms", "w1_01_drift")) == 42000, "SaveManager keeps faster best time")
-	_assert(int(sm.call("get_best_score", "w1_01_drift")) == 3250, "SaveManager keeps higher best score")
-	sm.call("record_level_clear", "w1_tundra", "w1_01_drift", 31500, 4800, 4800)
-	_assert(int(sm.call("get_best_time_ms", "w1_01_drift")) == 31500, "SaveManager updates faster best time")
-	_assert(int(sm.call("get_best_score", "w1_01_drift")) == 4800 and int(sm.get("high_score")) == 4800, "SaveManager updates best score and high_score")
+	sm.call("record_level_clear", "r1_susitna", "r1_01_anchorage", 50000, 1800, 1800)
+	_assert(int(sm.call("get_best_time_ms", "r1_01_anchorage")) == 42000, "SaveManager keeps faster best time")
+	_assert(int(sm.call("get_best_score", "r1_01_anchorage")) == 3250, "SaveManager keeps higher best score")
+	sm.call("record_level_clear", "r1_susitna", "r1_01_anchorage", 31500, 4800, 4800)
+	_assert(int(sm.call("get_best_time_ms", "r1_01_anchorage")) == 31500, "SaveManager updates faster best time")
+	_assert(int(sm.call("get_best_score", "r1_01_anchorage")) == 4800 and int(sm.get("high_score")) == 4800, "SaveManager updates best score and high_score")
 
 	var sm2: Node = save_script.new()
 	_assert(sm2.call("load_save", test_path), "SaveManager reloads persisted save cleanly")
-	_assert(sm2.call("is_node_cleared", "w1_01_drift"), "Reloaded save remembers w1_01_drift cleared")
-	_assert(int(sm2.call("get_best_time_ms", "w1_01_drift")) == 31500, "Reloaded save remembers best time")
-	_assert(int(sm2.call("get_best_score", "w1_01_drift")) == 4800 and int(sm2.get("high_score")) == 4800, "Reloaded save remembers best_scores and high_score")
+	_assert(sm2.call("is_node_cleared", "r1_01_anchorage"), "Reloaded save remembers r1_01_anchorage cleared")
+	_assert(int(sm2.call("get_best_time_ms", "r1_01_anchorage")) == 31500, "Reloaded save remembers best time")
+	_assert(int(sm2.call("get_best_score", "r1_01_anchorage")) == 4800 and int(sm2.get("high_score")) == 4800, "Reloaded save remembers best_scores and high_score")
 
 	# Corrupt JSON recovery
 	var f: FileAccess = FileAccess.open(test_path, FileAccess.WRITE)
@@ -152,19 +162,19 @@ func _test_save_manager_and_unlocks() -> void:
 
 	# Non-numeric best_times_ms ignored
 	var bad_time_f: FileAccess = FileAccess.open(test_path, FileAccess.WRITE)
-	bad_time_f.store_string("{\"schema_version\":1,\"last_world\":\"w1_tundra\",\"last_node\":\"w1_01_drift\",\"cleared_nodes\":[],\"best_times_ms\":{\"w1_01_drift\":\"oops\"}}")
+	bad_time_f.store_string("{\"schema_version\":1,\"last_world\":\"r1_susitna\",\"last_node\":\"r1_01_anchorage\",\"cleared_nodes\":[],\"best_times_ms\":{\"r1_01_anchorage\":\"oops\"}}")
 	bad_time_f.close()
 	var sm4: Node = save_script.new()
 	sm4.call("load_save", test_path)
-	_assert(int(sm4.call("get_best_time_ms", "w1_01_drift")) == -1, "SaveManager ignores non-numeric best_times_ms entries")
+	_assert(int(sm4.call("get_best_time_ms", "r1_01_anchorage")) == -1, "SaveManager ignores non-numeric best_times_ms entries")
 
 	# Backup recovery when primary save is absent
 	_cleanup_user_file(test_path)
 	var bak_f: FileAccess = FileAccess.open(test_path + ".bak", FileAccess.WRITE)
-	bak_f.store_string("{\"schema_version\":1,\"last_world\":\"w1_tundra\",\"last_node\":\"w1_02_glacier\",\"cleared_nodes\":[\"w1_01_drift\"],\"best_times_ms\":{\"w1_01_drift\":25000}}")
+	bak_f.store_string("{\"schema_version\":1,\"last_world\":\"r1_susitna\",\"last_node\":\"r1_03_knik\",\"cleared_nodes\":[\"r1_01_anchorage\"],\"best_times_ms\":{\"r1_01_anchorage\":25000}}")
 	bak_f.close()
 	var sm5: Node = save_script.new()
-	_assert(sm5.call("load_save", test_path) and sm5.call("is_node_cleared", "w1_01_drift"), "SaveManager recovers cleanly from .bak when primary save is absent")
+	_assert(sm5.call("load_save", test_path) and sm5.call("is_node_cleared", "r1_01_anchorage"), "SaveManager recovers cleanly from .bak when primary save is absent")
 
 	_cleanup_user_file(test_path)
 	_cleanup_user_file(test_path + ".tmp")
@@ -468,15 +478,30 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	await get_tree().process_frame
 	_assert(active_container.get_child_count() == 1 and not get_tree().paused, "Overworld mounts cleanly with tree unpaused")
 
-	var started_1: bool = GameRouter.start_level("w1_tundra", "w1_01_drift")
+	var started_1: bool = GameRouter.start_level("r1_susitna", "r1_01_anchorage")
 	await get_tree().process_frame
-	_assert(started_1 and active_container.get_child_count() == 1, "Level 1 mounts cleanly")
+	_assert(started_1 and active_container.get_child_count() == 1, "Reach 1 Stage 1 (Anchorage Start) mounts cleanly")
 	var host1: LevelHost = active_container.get_child(0) as LevelHost
 	for _pf: int in range(15):
 		await get_tree().physics_frame
 	_assert(host1 != null and host1.wolf != null and host1.wolf.is_on_floor(), "Wolf lands solidly on Stage 1 TileMapLayer floor")
 	_assert(is_equal_approx(host1.time_limit_sec, 300.0), "Stage 1 uses 300-second (5-minute) countdown timer")
-	_assert(host1.active_tile_layer.get_used_rect().size.x >= 180, "Stage 1 spans >= 180 tiles for 1-minute+ clear journey")
+	_assert(host1._main_bounds.size.x >= 180.0 * 32.0, "Stage 1 main trail spans >= 180 tiles for 1-minute+ clear journey")
+	_assert(host1._has_cave_bounds and host1.level_mount.get_node_or_null("CaveBoundaryWalls") != null, "Stage 1 isolates subterranean Cave Vault zone with CaveBoundaryWalls")
+
+	# Mario-style CavePortal warp into subterranean cavern & exit back onto surface trail!
+	var cave_in: CavePortal = host1._portals_by_id.get("cave_a_in", null) as CavePortal
+	var vault_out: CavePortal = host1._portals_by_id.get("cave_a_vault_out", null) as CavePortal
+	_assert(cave_in != null and vault_out != null, "Stage 1 wires CavePortal entrance and vault exit portals")
+	host1.call("_on_cave_warp_requested", cave_in, "cave_a_vault_in")
+	for _wf: int in range(25):
+		await get_tree().physics_frame
+	_assert(host1._in_cavern and host1.sky_backdrop.cavern_mode and not host1.parallax_root.visible and host1.wolf.global_position.x >= host1._cave_bounds.position.x, "CavePortal warps wolf into subterranean cavern with cavern backdrop")
+	host1._warp_cooldown = 0.0
+	host1.call("_on_cave_warp_requested", vault_out, "cave_a_surface_out")
+	for _wf: int in range(25):
+		await get_tree().physics_frame
+	_assert(not host1._in_cavern and not host1.sky_backdrop.cavern_mode and host1.parallax_root.visible and host1.wolf.global_position.x < host1._main_bounds.size.x, "Exit CavePortal returns wolf cleanly to surface trail ahead")
 	var walls: Node = host1.level_mount.get_node_or_null("StageBoundaryWalls")
 	var ceil_bar: CollisionShape2D = walls.get_node_or_null("CeilingBar") as CollisionShape2D if walls != null else null
 	var used_top_y: float = float(host1.active_tile_layer.get_used_rect().position.y) * 32.0
@@ -509,24 +534,32 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	await get_tree().process_frame
 	_assert(not get_tree().paused and active_container.get_child_count() == 1, "Restart from Paused unpauses tree and mounts fresh level")
 
-	# Level 2 & Level 3 length + biome swap checks
-	var started_2: bool = GameRouter.start_level("w1_tundra", "w1_02_glacier")
+	# Reach 1 Stages 2 & 3 + Northern & Southern Route live preview stages
+	var started_2: bool = GameRouter.start_level("r1_susitna", "r1_03_knik")
 	await get_tree().process_frame
 	var host2: LevelHost = active_container.get_child(0) as LevelHost
-	_assert(started_2 and host2 != null and host2.active_tile_layer.get_used_rect().size.x >= 180, "Stage 2 spans >= 180 tiles for 1-minute+ clear journey")
+	_assert(started_2 and host2 != null and host2._main_bounds.size.x >= 180.0 * 32.0, "Stage 2 (Knik Glacier) spans >= 180 tiles")
 
-	var started_3: bool = GameRouter.start_level("w1_tundra", "w1_03_timber")
+	var started_3: bool = GameRouter.start_level("r1_susitna", "r1_04_skwentna")
 	await get_tree().process_frame
 	var host3: LevelHost = active_container.get_child(0) as LevelHost
 	var lvl3_node: Node = host3.level_mount.get_child(0) if host3 != null and host3.level_mount.get_child_count() > 0 else null
 	var pine_block: BreakableBlock = lvl3_node.get_node_or_null("BreakableBlock_1") as BreakableBlock if lvl3_node != null else null
-	_assert(started_3 and host3 != null and host3.active_biome.id == "pine_forest_stub", "Node 3 mounts pine_forest_stub BiomeConfig dynamically")
-	_assert(host3.active_tile_layer.get_used_rect().size.x >= 176, "Stage 3 spans >= 176 tiles for full 1-minute+ Pine Forest journey")
+	_assert(started_3 and host3 != null and host3.active_biome.id == "pine_forest_stub", "Skwentna Pines mounts pine_forest_stub BiomeConfig dynamically")
+	_assert(host3._main_bounds.size.x >= 176.0 * 32.0, "Skwentna Pines spans >= 176 tiles for full 1-minute+ Pine Forest journey")
 	_assert(pine_block != null and pine_block.biome_style == "pine_forest_stub", "BreakableBlock adopts pine_forest_stub deadfall timber skin automatically")
 
-	# Boss Arena (Frostclaw's Den) verification: locked candle -> defeat Frostclaw -> +2500 pts & candle unlocks!
+	var started_north: bool = GameRouter.start_level("r4_north_highlands", "r4_04_ruby")
+	await get_tree().process_frame
+	_assert(started_north and active_container.get_child_count() == 1, "Northern Route preview (Ruby Yukon Run) mounts cleanly")
+
+	var started_south: bool = GameRouter.start_level("r6_south_ghost", "r6_01_iditarod")
+	await get_tree().process_frame
+	_assert(started_south and active_container.get_child_count() == 1, "Southern Route preview (Iditarod Ghost Trail) mounts cleanly")
+
+	# Boss Arena (Frostclaw's Den) verification: locked candle -> stomp safely -> defeat Frostclaw -> +2500 pts & candle unlocks!
 	GameRouter.reset_run_stats()
-	var started_boss: bool = GameRouter.start_level("w1_tundra", "w1_04_boss_den")
+	var started_boss: bool = GameRouter.start_level("r1_susitna", "r1_05_frostclaw_den")
 	await get_tree().process_frame
 	var host_boss: LevelHost = active_container.get_child(0) as LevelHost
 	var boss_lvl: Node = host_boss.level_mount.get_child(0) if host_boss != null and host_boss.level_mount.get_child_count() > 0 else null
@@ -536,7 +569,6 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	_assert(boss_candle != null and not boss_candle.visible, "Boss stage locks Waystation Candle until Frostclaw is defeated")
 
 	var score_before_boss: int = GameRouter.total_score
-	# Live stomp test: PUP stomps Frostclaw and bounces cleanly across 8 physics frames with zero self-damage!
 	host_boss.wolf.global_position = bear.global_position + Vector2(0.0, -34.0)
 	host_boss.wolf.velocity = Vector2(0.0, 180.0)
 	bear.handle_wolf_contact(host_boss.wolf)
@@ -552,7 +584,7 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 
 	# Anti-farming score rollback check on restart_level() & mid-stage abort to Overworld
 	GameRouter.reset_run_stats()
-	GameRouter.start_level("w1_tundra", "w1_01_drift")
+	GameRouter.start_level("r1_susitna", "r1_01_anchorage")
 	await get_tree().process_frame
 	GameRouter.award_score_at(GameRouter.POINTS_POWERUP, Vector2.ZERO, "powerup")
 	_assert(GameRouter.total_score == 500, "Stage score adds +500 immediately")
@@ -564,22 +596,24 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	await get_tree().process_frame
 	_assert(GameRouter.total_score == 0 and GameRouter.stage_score == 0, "Aborting to Overworld rolls back uncommitted stage score")
 
-	# Complete Level 1 & verify scoring (enemies + powerups + remaining time bonus) + unlock progression
+	# Complete Anchorage & verify scoring + unlock progression + WIP node safety
 	GameRouter.reset_run_stats()
-	GameRouter.start_level("w1_tundra", "w1_01_drift")
+	GameRouter.start_level("r1_susitna", "r1_01_anchorage")
 	await get_tree().process_frame
 	GameRouter.award_score_at(GameRouter.POINTS_POWERUP, Vector2.ZERO, "powerup")
 	GameRouter.award_score_at(GameRouter.POINTS_SNOW_MITE, Vector2.ZERO, "enemy")
 	GameRouter.complete_level(80000, 220)
 	_assert(GameRouter.last_time_bonus == 2200 and GameRouter.last_stage_total_score == 2800, "Stage clear tallies powerups (500) + enemy (100) + 220s time bonus (2200) = 2800")
-	_assert(get_tree().paused and SaveManager.is_node_cleared("w1_01_drift"), "Completing Level 1 commits clear to SaveManager")
-	_assert(SaveManager.get_best_score("w1_01_drift") == 2800, "Completing Level 1 persists stage best_score")
-	_assert(SaveManager.is_node_unlocked("w1_tundra", "w1_02_glacier"), "Completing Level 1 unlocks Level 2")
+	_assert(get_tree().paused and SaveManager.is_node_cleared("r1_01_anchorage"), "Completing Anchorage commits clear to SaveManager")
+	_assert(SaveManager.get_best_score("r1_01_anchorage") == 2800, "Completing Anchorage persists stage best_score")
+	_assert(SaveManager.is_node_unlocked("r1_susitna", "r1_03_knik"), "Completing Anchorage unlocks Knik Glacier")
 
 	GameRouter.go_to_overworld()
 	await get_tree().process_frame
 	_assert(not get_tree().paused and active_container.get_child_count() == 1, "Returning to Overworld unpauses cleanly")
-	var bad_start: bool = GameRouter.start_level("w1_tundra", "does_not_exist")
+	var wip_start: bool = GameRouter.start_level("r1_susitna", "r1_02_eagle_river")
+	_assert(not wip_start and GameRouter.app_state == GameRouter.AppState.OVERWORLD, "Surveyed WIP checkpoint shows notice and stays safely on Overworld")
+	var bad_start: bool = GameRouter.start_level("r1_susitna", "does_not_exist")
 	await get_tree().process_frame
 	_assert(not bad_start and GameRouter.app_state == GameRouter.AppState.OVERWORLD, "Invalid level falls back gracefully to Overworld")
 

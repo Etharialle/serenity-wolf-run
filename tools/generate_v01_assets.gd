@@ -47,6 +47,7 @@ func _generate_all_textures() -> void:
 	_build_parallax_pines("res://assets/sprites/pine_canopy.png", Color(0.14, 0.28, 0.22, 0.90), Color(0.24, 0.46, 0.32, 0.94), Color(0.36, 0.60, 0.40, 0.95), 158)
 	_build_parallax_pines("res://assets/sprites/pine_trunks.png", Color(0.09, 0.19, 0.15, 0.94), Color(0.17, 0.34, 0.23, 0.96), Color(0.26, 0.48, 0.31, 0.96), 222)
 	_build_overworld_map("res://assets/maps/w1_tundra.png")
+	_build_iditarod_alaska_map("res://assets/maps/iditarod_alaska.png")
 
 
 func _build_tundra_tileset_png(out_path: String) -> void:
@@ -337,6 +338,99 @@ func _build_overworld_map(out_path: String) -> void:
 	img.save_png(ProjectSettings.globalize_path(out_path))
 
 
+func _build_iditarod_alaska_map(out_path: String) -> void:
+	# Stylized Western & Interior Alaska Iditarod Trail map (SE Anchorage -> Ophir Fork -> NW Nome)
+	var w: int = 640
+	var h: int = 360
+	var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+
+	# 1. Ocean & Landmass silhouette inspired by western Alaska (Seward Peninsula, Norton Sound, Cook Inlet)
+	for y: int in range(h):
+		for x: int in range(w):
+			var fx: float = float(x)
+			var fy: float = float(y)
+			# West coastline curves inward at Norton Sound (y~105..185) and juts out at Seward Peninsula (y~55..105)
+			var coast_x: float = 115.0 + sin(fy * 0.025) * 28.0
+			if fy < 112.0:
+				coast_x = 42.0 + absf(fy - 78.0) * 1.15 + sin(fy * 0.08) * 10.0 # Seward Peninsula (Nome)
+			elif fy < 192.0:
+				coast_x = 182.0 - absf(fy - 148.0) * 0.85 + cos(fy * 0.07) * 12.0 # Norton Sound bay
+			elif fy < 290.0:
+				coast_x = 84.0 + (fy - 192.0) * 0.45 + sin(fy * 0.06) * 14.0 # Yukon-Kuskokwim Delta
+			else:
+				coast_x = 155.0 + (fy - 290.0) * 2.2
+
+			# Organic wavy Southeast Cook Inlet & Far North sea curves (no hard straight rectangles)
+			var cook_curve: float = 316.0 - sin((fx - 430.0) * 0.035) * 14.0
+			var cook_inlet: bool = (fx > 435.0 and fx < 535.0 and fy > cook_curve) or (fx > 495.0 and fy > 332.0)
+			var north_sea_y: float = 30.0 + sin(fx * 0.022) * 10.0
+			var far_north_sea: bool = fy < north_sea_y and fx < 285.0
+			var is_land: bool = (fx > coast_x) and (not cook_inlet) and (not far_north_sea) and (fy > 22.0)
+
+			if is_land:
+				var dist_coast: float = fx - coast_x
+				var bio_wave: float = sin(fx * 0.03) * 16.0 + cos(fy * 0.04) * 14.0
+				var col: Color = Color(0.86, 0.92, 0.96, 1.0) # Snowy interior tundra
+				if dist_coast < 10.0:
+					col = Color(0.68, 0.80, 0.90, 1.0) # Coastal ice rim
+				elif (fy + bio_wave) > 188.0 and (fx + bio_wave * 0.6) > 185.0 and (fx - bio_wave * 0.5) < 435.0:
+					col = Color(0.72, 0.84, 0.75, 1.0) # Boreal Southern Route spruce lowlands
+				elif (fy + bio_wave * 0.7) > 242.0 and fx > 410.0:
+					col = Color(0.78, 0.88, 0.82, 1.0) # Susitna foothills
+				if ((x + y) % 24 == 0):
+					col = col.lightened(0.025)
+				img.set_pixel(x, y, col)
+			else:
+				# Multi-ring Bering Sea / Norton Sound bathymetry
+				var sea_d: float = absf(fx - coast_x)
+				var sea: Color = Color(0.16, 0.34, 0.52, 1.0)
+				if sea_d < 18.0:
+					sea = Color(0.32, 0.56, 0.74, 1.0)
+				elif sea_d < 46.0:
+					sea = Color(0.23, 0.44, 0.63, 1.0)
+				img.set_pixel(x, y, sea)
+
+	# 2. Winding Yukon River (NE -> Ruby -> Kaltag -> Anvik -> SW Delta) & Kuskokwim River
+	for t_i: int in range(420):
+		var t: float = float(t_i) / 420.0
+		var rx: int = int(lerpf(560.0, 125.0, t) + sin(t * TAU * 2.2) * 14.0)
+		var ry: int = int(105.0 + t * 145.0 + cos(t * TAU * 1.5) * 26.0)
+		_fill_rect(img, clampi(rx - 2, 0, w - 5), clampi(ry - 2, 0, h - 5), 4, 4, Color(0.42, 0.76, 0.92, 1.0))
+
+	for t_i: int in range(260):
+		var t: float = float(t_i) / 260.0
+		var kx: int = int(lerpf(410.0, 145.0, t))
+		var ky: int = int(lerpf(210.0, 308.0, t) + sin(t * TAU * 1.8) * 10.0)
+		_fill_rect(img, clampi(kx - 1, 0, w - 4), clampi(ky - 1, 0, h - 4), 3, 3, Color(0.44, 0.74, 0.88, 1.0))
+
+	# 3. Shaded Alaska Range mountain spine (central-south interior around Rainy Pass)
+	for peak: Array in [[375, 224, 22], [412, 206, 28], [448, 212, 26], [488, 204, 24], [526, 216, 22], [468, 92, 22], [510, 86, 25]]:
+		var mx: int = int(peak[0])
+		var my: int = int(peak[1])
+		var mh: int = int(peak[2])
+		for row: int in range(mh):
+			for dx: int in range(-row, row + 1):
+				var px: int = clampi(mx + dx, 0, w - 1)
+				var py: int = clampi(my + row, 0, h - 1)
+				var c: Color = Color(0.46, 0.58, 0.72, 1.0) if dx < 0 else Color(0.68, 0.79, 0.89, 1.0)
+				if row < int(float(mh) * 0.42):
+					c = Color(0.90, 0.95, 0.99, 1.0) if dx < 0 else Color(0.99, 0.99, 1.0, 1.0)
+				img.set_pixel(px, py, c)
+
+	# 4. Boreal spruce forest clusters along the Southern Route & Susitna valley
+	for tree: Array in [[230, 248], [254, 260], [282, 252], [312, 242], [340, 256], [472, 268], [496, 260], [220, 212]]:
+		var tx: int = int(tree[0])
+		var ty: int = int(tree[1])
+		for row: int in range(13):
+			var hw: int = int(float(row) * 0.36)
+			for dx: int in range(-hw, hw + 1):
+				var px: int = clampi(tx + dx, 0, w - 1)
+				var py: int = clampi(ty - 13 + row, 0, h - 1)
+				img.set_pixel(px, py, Color(0.16, 0.38, 0.24, 1.0) if dx > 0 else Color(0.26, 0.54, 0.34, 1.0))
+
+	img.save_png(ProjectSettings.globalize_path(out_path))
+
+
 func _fill_rect(img: Image, rx: int, ry: int, rw: int, rh: int, col: Color) -> void:
 	for y: int in range(ry, mini(ry + rh, img.get_height())):
 		for x: int in range(rx, mini(rx + rw, img.get_width())):
@@ -483,10 +577,32 @@ func _generate_level_scenes() -> void:
 	# 'P' = PowerupPickup (GROW)      'F' = PowerupPickup (FROSTWAVE)
 	# 'K' = PowerupPickup (SKYSTEP)   'X' = BreakableBlock (32x32)
 	# 'M' = SnowMite (Goomba patrol)  'R' = RimeShell (Koopa shellback)
-	# '@' = BossPolarBear (Frostclaw placeholder boss)
+	# '@' = BossPolarBear (Frostclaw)
+	# '1' = Cave Entrance (Surface -> Vault)   '2' = Cave Vault Entry (Vault -> Surface)
+	# '3' = Cave Vault Exit (Vault -> Ahead)   '4' = Surface Cave Exit (Ahead on Trail)
+
+	# Reusable 8-col empty buffer + 24-col Subterranean Ice Cavern Bonus Vault!
+	var cave_vault_16: Array[String] = [
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"........########################",
+		"........#......................#",
+		"........#........K.............#",
+		"........#.......---............#",
+		"........#...........X..........#",
+		"........#....---....X....F.....#",
+		"........#.2..R...M..X...---..3.#",
+		"........########################",
+		"........BBBBBBBBBBBBBBBBBBBBBBBB",
+		"........BBBBBBBBBBBBBBBBBBBBBBBB",
+	]
 
 	# =========================================================================
-	# STAGE 1: First Drift (192 x 16 = 6,144px — ~60-85s clear, 6 paced chunks)
+	# STAGE 1: Anchorage Start / First Drift (192x16 main + 24-col Cave Vault!)
 	# =========================================================================
 	var s1_c1: Array[String] = [
 		"................................",
@@ -501,7 +617,7 @@ func _generate_level_scenes() -> void:
 		"...................----.........",
 		"........P.......................",
 		"......-----.......---.......---.",
-		"..W............M........M.......",
+		"..W......1.....M........M.......",
 		"################...#############",
 		"BBBBBBBBBBBBBBBB...BBBBBBBBBBBBB",
 		"BBBBBBBBBBBBBBBB...BBBBBBBBBBBBB",
@@ -537,7 +653,7 @@ func _generate_level_scenes() -> void:
 		"..................----..........",
 		".............P..................",
 		"....---....----........----.....",
-		"......R......M.....M........^...",
+		".4....R......M.....M........^...",
 		"###..IIIIIIIIIIIIIII...#########",
 		"BBB..BBBBBBBBBBBBBBB...BBBBBBBBB",
 		"BBB..BBBBBBBBBBBBBBB...BBBBBBBBB",
@@ -596,7 +712,7 @@ func _generate_level_scenes() -> void:
 		"BBBBBBBBBBBBBBBBBB....BBBBBBBBBB",
 		"BBBBBBBBBBBBBBBBBB....BBBBBBBBBB",
 	]
-	_save_level_scene("res://scenes/levels/w1_01_drift.tscn", "W1_01_Drift", tundra_ts, _concat_chunks([s1_c1, s1_c2, s1_c3, s1_c4, s1_c5, s1_c6]))
+	_save_level_scene("res://scenes/levels/w1_01_drift.tscn", "W1_01_Drift", tundra_ts, _concat_chunks([s1_c1, s1_c2, s1_c3, s1_c4, s1_c5, s1_c6, cave_vault_16]))
 
 	# =========================================================================
 	# STAGE 2: Glacier Ridge (192 x 16 = 6,144px — ~60-85s, Aerial + Shell Bowling)
@@ -840,6 +956,16 @@ func _generate_level_scenes() -> void:
 	]
 	_save_level_scene("res://scenes/levels/w1_04_boss_den.tscn", "W1_04_Boss_Den", tundra_ts, boss_rows)
 
+	# =========================================================================
+	# NORTHERN ROUTE PREVIEW (Reach 4): Ruby Yukon Run (192x16 + Cave Vault)
+	# =========================================================================
+	_save_level_scene("res://scenes/levels/r4_04_ruby.tscn", "R4_04_Ruby", tundra_ts, _concat_chunks([s2_c1, s1_c3, s2_c3, s1_c5, s2_c5, s2_c6, cave_vault_16]))
+
+	# =========================================================================
+	# SOUTHERN ROUTE PREVIEW (Reach 6): Iditarod Ghost Trail (180x15 Pine Forest)
+	# =========================================================================
+	_save_level_scene("res://scenes/levels/r6_01_iditarod.tscn", "R6_01_Iditarod", pine_ts, _concat_chunks([s3_c1, s3_c3, s3_c2, s3_c4, s3_c5, s3_c6]))
+
 
 func _save_level_scene(out_path: String, root_name: String, ts: TileSet, rows: Array[String]) -> void:
 	var root: Node2D = Node2D.new()
@@ -857,11 +983,13 @@ func _save_level_scene(out_path: String, root_name: String, ts: TileSet, rows: A
 	var mite_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/snow_mite.tscn") as PackedScene
 	var shell_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/rime_shell.tscn") as PackedScene
 	var boss_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/boss_polar_bear.tscn") as PackedScene
+	var portal_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/cave_portal.tscn") as PackedScene
 	var pu_count: int = 0
 	var block_count: int = 0
 	var mite_count: int = 0
 	var shell_count: int = 0
 	var boss_count: int = 0
+	var portal_count: int = 0
 
 	for y: int in range(rows.size()):
 		var row: String = rows[y]
@@ -934,6 +1062,29 @@ func _save_level_scene(out_path: String, root_name: String, ts: TileSet, rows: A
 					boss.position = cell_bottom_center
 					root.add_child(boss)
 					boss.owner = root
+				"1", "2", "3", "4":
+					portal_count += 1
+					var portal: Node2D = portal_packed.instantiate() as Node2D
+					portal.name = "CavePortal_%d" % portal_count
+					portal.position = cell_bottom_center
+					if ch == "1":
+						portal.set("portal_id", "cave_a_in")
+						portal.set("target_portal_id", "cave_a_vault_in")
+						portal.set("enters_subterranean", true)
+					elif ch == "2":
+						portal.set("portal_id", "cave_a_vault_in")
+						portal.set("target_portal_id", "cave_a_in")
+						portal.set("enters_subterranean", false)
+					elif ch == "3":
+						portal.set("portal_id", "cave_a_vault_out")
+						portal.set("target_portal_id", "cave_a_surface_out")
+						portal.set("enters_subterranean", false)
+					else:
+						portal.set("portal_id", "cave_a_surface_out")
+						portal.set("target_portal_id", "")
+						portal.set("enters_subterranean", false)
+					root.add_child(portal)
+					portal.owner = root
 
 	var packed: PackedScene = PackedScene.new()
 	var err: Error = packed.pack(root)

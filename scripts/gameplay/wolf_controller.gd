@@ -95,6 +95,15 @@ func is_controls_locked() -> bool:
 	return _controls_locked
 
 
+func set_controls_locked(locked: bool) -> void:
+	_controls_locked = locked
+	if locked:
+		velocity = Vector2.ZERO
+		jump_buffer_timer = 0.0
+		pounce_buffer_timer = 0.0
+		attack_buffer_timer = 0.0
+
+
 func _refresh_air_hops_for_form() -> void:
 	if GameRouter.wolf_form == GameRouter.WolfForm.SKYSTEP:
 		air_hops_left = MAX_AIR_HOPS

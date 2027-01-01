@@ -3,8 +3,8 @@ extends Node
 const SCHEMA_VERSION: int = 1
 
 var save_path: String = "user://save.json"
-var last_world: String = "w1_tundra"
-var last_node: String = "w1_01_drift"
+var last_world: String = "r1_susitna"
+var last_node: String = "r1_01_anchorage"
 var cleared_nodes: Array[String] = []
 var best_times_ms: Dictionary = {} # node_id -> int
 var best_scores: Dictionary = {} # node_id -> int
@@ -19,10 +19,10 @@ func _ready() -> void:
 func reset_to_defaults() -> void:
 	last_world = GameCatalog.get_default_world_id()
 	if last_world.is_empty():
-		last_world = "w1_tundra"
+		last_world = "r1_susitna"
 	last_node = GameCatalog.get_first_node_id(last_world)
 	if last_node.is_empty():
-		last_node = "w1_01_drift"
+		last_node = "r1_01_anchorage"
 	cleared_nodes.clear()
 	best_times_ms.clear()
 	best_scores.clear()
@@ -222,12 +222,31 @@ func get_best_time_ms(node_id: String) -> int:
 
 
 ## Pure unlock derivation — never persisted!
-static func is_edge_unlocked(edge: Dictionary, cleared_list: Array[String]) -> bool:
-	var reqs: Array = edge.get("unlock_requires", []) as Array
+## Supports BOTH `unlock_requires` (AND: all listed nodes cleared) and
+## `unlock_any_of` (OR: at least one listed node cleared — used for Kaltag North/South convergence!).
+static func is_requirement_met(entry: Dictionary, cleared_list: Array[String]) -> bool:
+	var reqs: Array = entry.get("unlock_requires", []) as Array
 	for req_variant: Variant in reqs:
 		if not cleared_list.has(str(req_variant)):
 			return false
+	var any_of: Array = entry.get("unlock_any_of", []) as Array
+	if not any_of.is_empty():
+		var matched: bool = false
+		for opt_variant: Variant in any_of:
+			if cleared_list.has(str(opt_variant)):
+				matched = true
+				break
+		if not matched:
+			return false
 	return true
+
+
+static func is_edge_unlocked(edge: Dictionary, cleared_list: Array[String]) -> bool:
+	return is_requirement_met(edge, cleared_list)
+
+
+static func is_reach_unlocked(reach: Dictionary, cleared_list: Array[String]) -> bool:
+	return is_requirement_met(reach, cleared_list)
 
 
 static func compute_unlocked_nodes(world: Dictionary, cleared_list: Array[String]) -> Dictionary:
@@ -236,7 +255,10 @@ static func compute_unlocked_nodes(world: Dictionary, cleared_list: Array[String
 	if nodes.is_empty():
 		return unlocked
 
-	# First node in world is always unlocked as the entry point.
+	if not is_reach_unlocked(world, cleared_list):
+		return unlocked
+
+	# First node in an unlocked Reach is always unlocked as the entry point.
 	var start_id: String = str((nodes[0] as Dictionary).get("id", ""))
 	if not start_id.is_empty():
 		unlocked[start_id] = true
@@ -247,7 +269,7 @@ static func compute_unlocked_nodes(world: Dictionary, cleared_list: Array[String
 		if cleared_list.has(nid):
 			unlocked[nid] = true
 
-	# BFS across edges whose unlock_requires are satisfied.
+	# BFS across edges whose unlock_requires AND unlock_any_of are satisfied.
 	var edges: Array = world.get("edges", []) as Array
 	var changed: bool = true
 	while changed:

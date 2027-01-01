@@ -17,6 +17,7 @@ const TILE_SIZE: float = 32.0
 @onready var boss_name_label: Label = $UILayer/BossBarPanel/VBox/BossNameLabel
 @onready var boss_hp_bar: ProgressBar = $UILayer/BossBarPanel/VBox/BossHPBar
 @onready var debug_label: Label = $UILayer/DebugLabel
+@onready var warp_fade: ColorRect = $UILayer/WarpFade
 @onready var pause_overlay: Control = $UILayer/PauseOverlay
 @onready var outcome_overlay: Control = $UILayer/LevelOutcomeOverlay
 
@@ -29,7 +30,14 @@ var time_limit_sec: float = float(GameRouter.LEVEL_TIME_LIMIT_SEC)
 var remaining_time_sec: float = float(GameRouter.LEVEL_TIME_LIMIT_SEC)
 var kill_y: float = 480.0
 var _restarting_life: bool = false
+var _warping: bool = false
+var _warp_cooldown: float = 0.0
+var _in_cavern: bool = false
+var _main_bounds: Rect2 = Rect2(0.0, -160.0, 640.0, 520.0)
+var _cave_bounds: Rect2 = Rect2()
+var _has_cave_bounds: bool = false
 var _goal_cairns: Array[GoalCairn] = []
+var _portals_by_id: Dictionary = {}
 var _has_active_boss: bool = false
 
 
@@ -81,19 +89,24 @@ func _mount_from_request() -> void:
 
 	_apply_biome_visuals(active_biome)
 
-	# Compute bounds & pit kill plane (160px headroom above top sky ledge keeps jumps clear of HUD/ceiling)
-	var bounds: Rect2 = Rect2(0.0, -160.0, 640.0, 520.0)
+	# Compute Main Stage bounds + optional horizontally separated Subterranean Cave Vault bounds
+	var full_bounds: Rect2 = Rect2(0.0, -160.0, 640.0, 520.0)
+	_main_bounds = full_bounds
+	_has_cave_bounds = false
 	if active_tile_layer != null:
 		var used: Rect2i = active_tile_layer.get_used_rect()
 		if used.size != Vector2i.ZERO:
-			bounds = Rect2(
+			full_bounds = Rect2(
 				float(used.position.x) * TILE_SIZE,
 				float(used.position.y) * TILE_SIZE - 160.0,
 				float(used.size.x) * TILE_SIZE,
 				float(used.size.y) * TILE_SIZE + 192.0
 			)
-	kill_y = bounds.position.y + bounds.size.y + 80.0
-	_spawn_boundary_walls(bounds)
+			_compute_zone_bounds(used, full_bounds)
+	kill_y = full_bounds.position.y + full_bounds.size.y + 80.0
+	_spawn_boundary_walls(_main_bounds)
+	if _has_cave_bounds:
+		_spawn_boundary_walls(_cave_bounds, "CaveBoundaryWalls")
 
 	# Spawn Wolf at Marker2D (set position before add_child + reset interpolation)
 	var spawn_marker: Marker2D = level_instance.get_node_or_null("WolfSpawn") as Marker2D
@@ -109,15 +122,17 @@ func _mount_from_request() -> void:
 	time_limit_sec = float(maxi(30, int(req.get("time_limit_sec", GameRouter.LEVEL_TIME_LIMIT_SEC))))
 	remaining_time_sec = time_limit_sec
 
-	# Wire level actors: GoalCairn(s), biome-skinned BreakableBlocks, Bosses, and enemy kill_y
+	# Wire level actors: GoalCairn(s), CavePortals, biome-skinned BreakableBlocks, Bosses, and enemy kill_y
 	_goal_cairns.clear()
+	_portals_by_id.clear()
 	_has_active_boss = false
+	_in_cavern = false
 	_wire_level_actors(level_instance)
 	if _has_active_boss:
 		for g: GoalCairn in _goal_cairns:
 			g.set_locked(true)
 
-	camera_rig.setup(wolf, bounds)
+	camera_rig.setup(wolf, _main_bounds)
 	debug_overlay.wolf = wolf
 	debug_overlay.tile_layer = active_tile_layer
 
@@ -175,6 +190,7 @@ func _physics_process(delta: float) -> void:
 	if GameRouter.play_mode != GameRouter.PlayMode.ACTIVE or _restarting_life or not is_instance_valid(wolf):
 		return
 
+	_warp_cooldown = maxf(0.0, _warp_cooldown - delta)
 	_elapsed_sec += delta
 	elapsed_ms = int(roundf(_elapsed_sec * 1000.0))
 	remaining_time_sec = maxf(0.0, time_limit_sec - _elapsed_sec)
@@ -196,9 +212,48 @@ func _physics_process(delta: float) -> void:
 	_check_hazard_tiles()
 
 
-func _spawn_boundary_walls(bounds: Rect2) -> void:
+func _compute_zone_bounds(used: Rect2i, full_bounds: Rect2) -> void:
+	_main_bounds = full_bounds
+	_has_cave_bounds = false
+	if active_tile_layer == null:
+		return
+	# Scan columns for an empty gap >= 6 tiles wide separating Main Surface from Subterranean Cave Vault
+	var col_has_tile: Dictionary = {}
+	for cell: Vector2i in active_tile_layer.get_used_cells():
+		col_has_tile[cell.x] = true
+	var empty_run: int = 0
+	var main_end_col: int = used.position.x + used.size.x - 1
+	var cave_start_col: int = -1
+	for cx: int in range(used.position.x, used.position.x + used.size.x):
+		if col_has_tile.has(cx):
+			if empty_run >= 6:
+				cave_start_col = cx
+				break
+			empty_run = 0
+			main_end_col = cx
+		else:
+			empty_run += 1
+
+	if cave_start_col >= 0:
+		_main_bounds = Rect2(
+			float(used.position.x) * TILE_SIZE,
+			full_bounds.position.y,
+			float(main_end_col - used.position.x + 1) * TILE_SIZE,
+			full_bounds.size.y
+		)
+		var cave_cols: int = (used.position.x + used.size.x) - cave_start_col
+		_cave_bounds = Rect2(
+			float(cave_start_col) * TILE_SIZE,
+			full_bounds.position.y,
+			float(cave_cols) * TILE_SIZE,
+			full_bounds.size.y
+		)
+		_has_cave_bounds = true
+
+
+func _spawn_boundary_walls(bounds: Rect2, body_name: String = "StageBoundaryWalls") -> void:
 	var wall_body: StaticBody2D = StaticBody2D.new()
-	wall_body.name = "StageBoundaryWalls"
+	wall_body.name = body_name
 	wall_body.collision_layer = 1
 	wall_body.collision_mask = 0
 	var wall_h: float = bounds.size.y + 512.0
@@ -231,6 +286,12 @@ func _wire_level_actors(node: Node) -> void:
 			_goal_cairns.append(goal)
 			if not goal.goal_reached.is_connected(_on_goal_reached):
 				goal.goal_reached.connect(_on_goal_reached)
+		elif child is CavePortal:
+			var portal: CavePortal = child as CavePortal
+			portal.apply_biome(active_biome.id)
+			_portals_by_id[portal.portal_id] = portal
+			if not portal.warp_requested.is_connected(_on_cave_warp_requested):
+				portal.warp_requested.connect(_on_cave_warp_requested)
 		elif child is BreakableBlock:
 			(child as BreakableBlock).apply_biome(active_biome.id)
 		elif child is SnowMite:
@@ -248,6 +309,47 @@ func _wire_level_actors(node: Node) -> void:
 			boss.boss_hp_changed.connect(_on_boss_hp_changed)
 			boss.boss_defeated.connect(_on_boss_defeated)
 		_wire_level_actors(child)
+
+
+func _on_cave_warp_requested(source_portal: CavePortal, target_id: String) -> void:
+	if _warping or _restarting_life or _warp_cooldown > 0.0 or not is_instance_valid(wolf):
+		return
+	if not _portals_by_id.has(target_id):
+		return
+	var target_portal: CavePortal = _portals_by_id[target_id] as CavePortal
+	if not is_instance_valid(target_portal):
+		return
+	_execute_cave_warp(source_portal, target_portal)
+
+
+func _execute_cave_warp(source_portal: CavePortal, target_portal: CavePortal) -> void:
+	_warping = true
+	wolf.set_controls_locked(true)
+	warp_fade.color = Color(0.03, 0.06, 0.12, 0.85)
+	var t_in: SceneTreeTimer = get_tree().create_timer(0.11, false)
+	await t_in.timeout
+	if not is_inside_tree() or not is_instance_valid(wolf) or not is_instance_valid(target_portal):
+		return
+
+	wolf.global_position = target_portal.global_position
+	wolf.velocity = Vector2.ZERO
+	wolf.reset_physics_interpolation()
+
+	_in_cavern = source_portal.enters_subterranean
+	sky_backdrop.set_cavern_mode(_in_cavern)
+	parallax_root.visible = not _in_cavern
+	ambient_particles.emitting = (not _in_cavern) and (active_biome.particle_preset != "none")
+	var zone_bounds: Rect2 = _cave_bounds if (_in_cavern and _has_cave_bounds) else _main_bounds
+	camera_rig.setup(wolf, zone_bounds)
+
+	var t_out: SceneTreeTimer = get_tree().create_timer(0.11, false)
+	await t_out.timeout
+	if not is_inside_tree() or not is_instance_valid(wolf):
+		return
+	warp_fade.color = Color(0.03, 0.06, 0.12, 0.0)
+	wolf.set_controls_locked(false)
+	_warp_cooldown = 0.45
+	_warping = false
 
 
 func _on_boss_hp_changed(cur_hp: int, m_hp: int, b_name: String) -> void:

@@ -8,34 +8,34 @@
 [ext_resource type="PackedScene" path="res://scenes/gameplay/goal_cairn.tscn" id="6_apcki"]
 [ext_resource type="Script" path="res://scripts/gameplay/goal_cairn.gd" id="7_0nl2f"]
 
-[node name="W1_04_Boss_Den" type="Node2D" unique_id=1054650446]
+[node name="W1_04_Boss_Den" type="Node2D" unique_id=578373272]
 
-[node name="Terrain" type="TileMapLayer" parent="." unique_id=443859337]
+[node name="Terrain" type="TileMapLayer" parent="." unique_id=586248306]
 tile_map_data = PackedByteArray("AAAKAAgAAAAEAAAAAAALAAgAAAAEAAAAAAAMAAgAAAAEAAAAAAANAAgAAAAEAAAAAAAOAAgAAAAEAAAAAAAPAAgAAAAEAAAAAAADAAoAAAAEAAAAAAAEAAoAAAAEAAAAAAAFAAoAAAAEAAAAAAAUAAoAAAAEAAAAAAAVAAoAAAAEAAAAAAAWAAoAAAAEAAAAAAAAAAwAAAAAAAAAAAABAAwAAAAAAAAAAAACAAwAAAAAAAAAAAADAAwAAAAAAAAAAAAEAAwAAAACAAAAAAAFAAwAAAACAAAAAAAGAAwAAAACAAAAAAAHAAwAAAACAAAAAAAIAAwAAAACAAAAAAAJAAwAAAACAAAAAAAKAAwAAAACAAAAAAALAAwAAAACAAAAAAAMAAwAAAACAAAAAAANAAwAAAACAAAAAAAOAAwAAAACAAAAAAAPAAwAAAACAAAAAAAQAAwAAAACAAAAAAARAAwAAAACAAAAAAASAAwAAAACAAAAAAATAAwAAAACAAAAAAAUAAwAAAACAAAAAAAVAAwAAAACAAAAAAAWAAwAAAAAAAAAAAAXAAwAAAAAAAAAAAAYAAwAAAAAAAAAAAAZAAwAAAAAAAAAAAAAAA0AAAABAAAAAAABAA0AAAABAAAAAAACAA0AAAABAAAAAAADAA0AAAABAAAAAAAEAA0AAAABAAAAAAAFAA0AAAABAAAAAAAGAA0AAAABAAAAAAAHAA0AAAABAAAAAAAIAA0AAAABAAAAAAAJAA0AAAABAAAAAAAKAA0AAAABAAAAAAALAA0AAAABAAAAAAAMAA0AAAABAAAAAAANAA0AAAABAAAAAAAOAA0AAAABAAAAAAAPAA0AAAABAAAAAAAQAA0AAAABAAAAAAARAA0AAAABAAAAAAASAA0AAAABAAAAAAATAA0AAAABAAAAAAAUAA0AAAABAAAAAAAVAA0AAAABAAAAAAAWAA0AAAABAAAAAAAXAA0AAAABAAAAAAAYAA0AAAABAAAAAAAZAA0AAAABAAAAAAA=")
 tile_set = ExtResource("1_dypct")
 
-[node name="PowerupPickup_1" type="Area2D" parent="." unique_id=1683670104 instance=ExtResource("2_6eq2c")]
+[node name="PowerupPickup_1" type="Area2D" parent="." unique_id=1737875114 instance=ExtResource("2_6eq2c")]
 position = Vector2(144, 320)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("3_bj5c0")
 
-[node name="PowerupPickup_2" type="Area2D" parent="." unique_id=321647367 instance=ExtResource("2_6eq2c")]
+[node name="PowerupPickup_2" type="Area2D" parent="." unique_id=1732438817 instance=ExtResource("2_6eq2c")]
 position = Vector2(688, 320)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("3_bj5c0")
 kind = 1
 
-[node name="WolfSpawn" type="Marker2D" parent="." unique_id=1700224566]
+[node name="WolfSpawn" type="Marker2D" parent="." unique_id=1847261086]
 position = Vector2(80, 384)
 
-[node name="BossPolarBear_1" type="CharacterBody2D" parent="." unique_id=1718808348 instance=ExtResource("4_8b003")]
+[node name="BossPolarBear_1" type="CharacterBody2D" parent="." unique_id=132670951 instance=ExtResource("4_8b003")]
 position = Vector2(496, 384)
 collision_layer = 8
 script = ExtResource("5_lcb00")
 
-[node name="GoalCairn" type="Area2D" parent="." unique_id=914078018 instance=ExtResource("6_apcki")]
+[node name="GoalCairn" type="Area2D" parent="." unique_id=784636411 instance=ExtResource("6_apcki")]
 position = Vector2(752, 384)
 collision_layer = 0
 collision_mask = 2

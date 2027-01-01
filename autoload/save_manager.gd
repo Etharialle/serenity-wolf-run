@@ -7,6 +7,8 @@ var last_world: String = "w1_tundra"
 var last_node: String = "w1_01_drift"
 var cleared_nodes: Array[String] = []
 var best_times_ms: Dictionary = {} # node_id -> int
+var best_scores: Dictionary = {} # node_id -> int
+var high_score: int = 0
 var recovered_from_corruption: bool = false
 
 
@@ -23,6 +25,8 @@ func reset_to_defaults() -> void:
 		last_node = "w1_01_drift"
 	cleared_nodes.clear()
 	best_times_ms.clear()
+	best_scores.clear()
+	high_score = 0
 
 
 func load_save(path_override: String = "") -> bool:
@@ -87,6 +91,21 @@ func load_save(path_override: String = "") -> bool:
 			if not slug.is_empty() and ms >= 0:
 				best_times_ms[slug] = ms
 
+	var scores_variant: Variant = data.get("best_scores", {})
+	if typeof(scores_variant) == TYPE_DICTIONARY:
+		for key_variant: Variant in (scores_variant as Dictionary).keys():
+			var slug: String = str(key_variant)
+			var raw_sc: Variant = (scores_variant as Dictionary)[key_variant]
+			if typeof(raw_sc) != TYPE_INT and typeof(raw_sc) != TYPE_FLOAT:
+				continue
+			var sc: int = int(raw_sc)
+			if not slug.is_empty() and sc >= 0:
+				best_scores[slug] = sc
+
+	var raw_hi: Variant = data.get("high_score", 0)
+	if typeof(raw_hi) == TYPE_INT or typeof(raw_hi) == TYPE_FLOAT:
+		high_score = maxi(0, int(raw_hi))
+
 	return true
 
 
@@ -112,6 +131,8 @@ func to_dict() -> Dictionary:
 		"last_node": last_node,
 		"cleared_nodes": cleared_nodes.duplicate(),
 		"best_times_ms": best_times_ms.duplicate(),
+		"best_scores": best_scores.duplicate(),
+		"high_score": high_score,
 	}
 
 
@@ -162,7 +183,7 @@ func write_save() -> bool:
 	return true
 
 
-func record_level_clear(world_id: String, node_id: String, elapsed_ms: int) -> bool:
+func record_level_clear(world_id: String, node_id: String, elapsed_ms: int, stage_total_score: int = 0, run_score: int = 0) -> bool:
 	last_world = world_id
 	last_node = node_id
 	if not cleared_nodes.has(node_id):
@@ -170,7 +191,19 @@ func record_level_clear(world_id: String, node_id: String, elapsed_ms: int) -> b
 	var clamped_ms: int = maxi(0, elapsed_ms)
 	if not best_times_ms.has(node_id) or clamped_ms < int(best_times_ms[node_id]):
 		best_times_ms[node_id] = clamped_ms
+	var clamped_stage_score: int = maxi(0, stage_total_score)
+	if not best_scores.has(node_id) or clamped_stage_score > int(best_scores[node_id]):
+		best_scores[node_id] = clamped_stage_score
+	var clamped_run: int = maxi(clamped_stage_score, run_score)
+	if clamped_run > high_score:
+		high_score = clamped_run
 	return write_save()
+
+
+func get_best_score(node_id: String) -> int:
+	if not best_scores.has(node_id):
+		return 0
+	return int(best_scores[node_id])
 
 
 func set_last_location(world_id: String, node_id: String) -> void:

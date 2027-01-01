@@ -30,6 +30,14 @@ enum PowerupKind {
 }
 
 const STARTING_LIVES: int = 3
+const LEVEL_TIME_LIMIT_SEC: int = 300
+const POINTS_SNOW_MITE: int = 100
+const POINTS_RIME_SHELL: int = 200
+const POINTS_SHELL_CHAIN_BONUS: int = 100
+const POINTS_BREAKABLE_BLOCK: int = 50
+const POINTS_POWERUP: int = 500
+const POINTS_BOSS: int = 2500
+const POINTS_PER_REMAINING_SEC: int = 10
 const TITLE_SCENE_PATH: String = "res://scenes/ui/title_screen.tscn"
 const OVERWORLD_SCENE_PATH: String = "res://scenes/overworld/overworld.tscn"
 const LEVEL_HOST_SCENE_PATH: String = "res://scenes/gameplay/level_host.tscn"
@@ -37,14 +45,25 @@ const LEVEL_HOST_SCENE_PATH: String = "res://scenes/gameplay/level_host.tscn"
 signal state_changed(new_state: AppState)
 signal play_mode_changed(new_mode: PlayMode)
 signal run_stats_changed(wolf_form: WolfForm, lives: int)
+signal score_changed(total_score: int, stage_score: int)
+signal score_popup_requested(points: int, world_pos: Vector2, category: String)
 signal toast_requested(message: String)
 
 var app_state: AppState = AppState.BOOT
 var play_mode: PlayMode = PlayMode.NONE
 var lives: int = STARTING_LIVES
 var wolf_form: WolfForm = WolfForm.PUP
-var active_request: Dictionary = {}
+var total_score: int = 0
+var stage_score: int = 0
+var _stage_start_score: int = 0
+var stage_enemies_defeated: int = 0
+var stage_powerups_gained: int = 0
 var last_clear_time_ms: int = 0
+var last_remaining_sec: int = 0
+var last_time_bonus: int = 0
+var last_stage_total_score: int = 0
+var last_was_new_high_score: bool = false
+var active_request: Dictionary = {}
 
 var _scene_container: Node = null
 var _active_scene: Node = null
@@ -57,7 +76,41 @@ func attach_root(container: Node) -> void:
 func reset_run_stats() -> void:
 	lives = STARTING_LIVES
 	wolf_form = WolfForm.PUP
+	total_score = 0
+	_stage_start_score = 0
+	reset_stage_tally()
 	run_stats_changed.emit(wolf_form, lives)
+	score_changed.emit(total_score, stage_score)
+
+
+func reset_stage_tally() -> void:
+	stage_score = 0
+	stage_enemies_defeated = 0
+	stage_powerups_gained = 0
+	last_remaining_sec = 0
+	last_time_bonus = 0
+	last_stage_total_score = 0
+	last_was_new_high_score = false
+	score_changed.emit(total_score, stage_score)
+
+
+func add_score(points: int, category: String = "") -> void:
+	var pts: int = maxi(0, points)
+	if pts <= 0:
+		return
+	total_score += pts
+	stage_score += pts
+	if category == "enemy" or category == "boss":
+		stage_enemies_defeated += 1
+	elif category == "powerup":
+		stage_powerups_gained += 1
+	score_changed.emit(total_score, stage_score)
+
+
+func award_score_at(points: int, world_pos: Vector2, category: String = "") -> void:
+	add_score(points, category)
+	if points > 0:
+		score_popup_requested.emit(points, world_pos, category)
 
 
 func get_wolf_form_name(form: WolfForm = wolf_form) -> String:
@@ -81,13 +134,16 @@ func go_to_title() -> void:
 
 
 func go_to_overworld() -> void:
+	if app_state == AppState.PLAYING and play_mode != PlayMode.LEVEL_COMPLETE:
+		total_score = _stage_start_score
+		reset_stage_tally()
 	_set_tree_paused(false)
 	_set_play_mode(PlayMode.NONE)
 	_set_app_state(AppState.OVERWORLD)
 	_swap_scene(OVERWORLD_SCENE_PATH)
 
 
-func start_level(world_id: String, node_id: String) -> bool:
+func start_level(world_id: String, node_id: String, is_retry: bool = false) -> bool:
 	_set_tree_paused(false)
 	var node_def: Dictionary = GameCatalog.get_node_def(world_id, node_id)
 	if node_def.is_empty():
@@ -104,14 +160,22 @@ func start_level(world_id: String, node_id: String) -> bool:
 		_fail_level_load("Missing biome config: %s" % biome_path)
 		return false
 
+	if is_retry:
+		total_score = _stage_start_score
+	else:
+		_stage_start_score = total_score
+
 	active_request = {
 		"world_id": world_id,
 		"node_id": node_id,
+		"kind": str(node_def.get("kind", "level")),
 		"label": str(node_def.get("label", node_id)),
 		"level_scene": level_scene_path,
 		"biome_path": biome_path,
+		"time_limit_sec": int(node_def.get("time_limit_sec", LEVEL_TIME_LIMIT_SEC)),
 	}
 	SaveManager.set_last_location(world_id, node_id)
+	reset_stage_tally()
 
 	_set_app_state(AppState.LEVEL_LOADING)
 	if not _swap_scene(LEVEL_HOST_SCENE_PATH):
@@ -121,6 +185,7 @@ func start_level(world_id: String, node_id: String) -> bool:
 	_set_app_state(AppState.PLAYING)
 	_set_play_mode(PlayMode.ACTIVE)
 	run_stats_changed.emit(wolf_form, lives)
+	score_changed.emit(total_score, stage_score)
 	return true
 
 
@@ -128,7 +193,7 @@ func restart_level() -> bool:
 	if active_request.is_empty():
 		go_to_overworld()
 		return false
-	return start_level(str(active_request["world_id"]), str(active_request["node_id"]))
+	return start_level(str(active_request["world_id"]), str(active_request["node_id"]), true)
 
 
 func toggle_pause() -> void:
@@ -151,15 +216,29 @@ func set_paused(paused: bool) -> void:
 		_set_play_mode(PlayMode.ACTIVE)
 
 
-func complete_level(elapsed_ms: int) -> void:
+func complete_level(elapsed_ms: int, remaining_sec: int = -1) -> void:
 	if app_state != AppState.PLAYING or play_mode != PlayMode.ACTIVE:
 		return
 	last_clear_time_ms = maxi(0, elapsed_ms)
+	var limit_sec: int = int(active_request.get("time_limit_sec", LEVEL_TIME_LIMIT_SEC))
+	if remaining_sec < 0:
+		last_remaining_sec = maxi(0, limit_sec - int(floorf(float(last_clear_time_ms) / 1000.0)))
+	else:
+		last_remaining_sec = maxi(0, remaining_sec)
+
+	last_time_bonus = last_remaining_sec * POINTS_PER_REMAINING_SEC
+	total_score += last_time_bonus
+	last_stage_total_score = stage_score + last_time_bonus
+	last_was_new_high_score = total_score > SaveManager.high_score
+	score_changed.emit(total_score, last_stage_total_score)
+
 	if not active_request.is_empty():
 		SaveManager.record_level_clear(
 			str(active_request["world_id"]),
 			str(active_request["node_id"]),
-			last_clear_time_ms
+			last_clear_time_ms,
+			last_stage_total_score,
+			total_score
 		)
 	_set_play_mode(PlayMode.LEVEL_COMPLETE)
 	_set_tree_paused(true)

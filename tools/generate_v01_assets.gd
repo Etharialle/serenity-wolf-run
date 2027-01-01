@@ -1,7 +1,9 @@
 extends SceneTree
 
-## Two-phase headless generator for crisp V0.1 graybox PNG textures, TileSets,
-## BiomeConfig .tres resources, and editable Godot 4.8 TileMapLayer level scenes.
+## Two-phase headless generator for Serenity Wolf Run (V0.3):
+## - Crafted pixel-art tilesets (Tundra & Pine Forest), shaded parallax layers, & Arctic overworld map
+## - TileSets & BiomeConfig .tres resources
+## - Editable 1-minute+ dual-branch Godot 4.8 TileMapLayer stages + Polar Bear Boss Arena
 ##
 ## Run:
 ##   1) godot --headless -s res://tools/generate_v01_assets.gd -- --textures
@@ -37,130 +39,234 @@ func _generate_all_textures() -> void:
 	_ensure_dir("res://assets/sprites")
 	_ensure_dir("res://assets/maps")
 
-	# 6 tiles x 32px = 192x32 atlas
-	# Slot 0: Packed Snow/Ground (normal)
-	# Slot 1: Deep Subsoil/Rock (normal)
-	# Slot 2: Slip Ice (slip_ice)
-	# Slot 3: Deep Snow / Moss (deep_snow)
-	# Slot 4: One-Way Ledge (one_way)
-	# Slot 5: Spikes Hazard (hazard)
-	_build_tileset_png(
-		"res://assets/sprites/tundra_tiles.png",
-		Color(0.86, 0.93, 0.98), Color(0.55, 0.67, 0.78),
-		Color(0.36, 0.44, 0.56), Color(0.27, 0.34, 0.45),
-		Color(0.45, 0.86, 0.98), Color(0.75, 0.96, 1.0),
-		Color(0.94, 0.97, 1.0),  Color(0.76, 0.84, 0.93),
-		Color(0.68, 0.84, 0.95), Color(0.42, 0.56, 0.70),
-		Color(0.92, 0.28, 0.32), Color(1.0, 0.82, 0.82)
-	)
-	_build_tileset_png(
-		"res://assets/sprites/pine_tiles.png",
-		Color(0.28, 0.58, 0.34), Color(0.34, 0.25, 0.18),
-		Color(0.26, 0.20, 0.15), Color(0.19, 0.14, 0.11),
-		Color(0.32, 0.66, 0.68), Color(0.62, 0.88, 0.86),
-		Color(0.42, 0.62, 0.26), Color(0.26, 0.44, 0.18),
-		Color(0.52, 0.36, 0.22), Color(0.36, 0.24, 0.14),
-		Color(0.88, 0.32, 0.20), Color(1.0, 0.78, 0.58)
-	)
+	_build_tundra_tileset_png("res://assets/sprites/tundra_tiles.png")
+	_build_pine_tileset_png("res://assets/sprites/pine_tiles.png")
 
-	_build_parallax_mountains("res://assets/sprites/tundra_peaks.png", Color(0.58, 0.71, 0.84, 0.85), Color(0.88, 0.94, 0.99, 0.9), 150, 72)
-	_build_parallax_mountains("res://assets/sprites/tundra_drifts.png", Color(0.70, 0.81, 0.91, 0.90), Color(0.94, 0.97, 1.0, 0.95), 220, 38)
-	_build_parallax_pines("res://assets/sprites/pine_canopy.png", Color(0.18, 0.36, 0.26, 0.88), Color(0.25, 0.48, 0.32, 0.92), 165)
-	_build_parallax_pines("res://assets/sprites/pine_trunks.png", Color(0.13, 0.26, 0.19, 0.92), Color(0.20, 0.38, 0.25, 0.95), 225)
+	_build_parallax_mountains("res://assets/sprites/tundra_peaks.png", Color(0.24, 0.36, 0.54, 0.90), Color(0.45, 0.60, 0.78, 0.92), Color(0.90, 0.96, 1.0, 0.95), 148, 76, false)
+	_build_parallax_mountains("res://assets/sprites/tundra_drifts.png", Color(0.36, 0.50, 0.68, 0.92), Color(0.62, 0.76, 0.88, 0.94), Color(0.95, 0.98, 1.0, 0.98), 228, 36, true)
+	_build_parallax_pines("res://assets/sprites/pine_canopy.png", Color(0.14, 0.28, 0.22, 0.90), Color(0.24, 0.46, 0.32, 0.94), Color(0.36, 0.60, 0.40, 0.95), 158)
+	_build_parallax_pines("res://assets/sprites/pine_trunks.png", Color(0.09, 0.19, 0.15, 0.94), Color(0.17, 0.34, 0.23, 0.96), Color(0.26, 0.48, 0.31, 0.96), 222)
 	_build_overworld_map("res://assets/maps/w1_tundra.png")
 
 
-func _build_tileset_png(
-	out_path: String,
-	top_c: Color, body_c: Color,
-	rock_a: Color, rock_b: Color,
-	ice_a: Color, ice_b: Color,
-	snow_a: Color, snow_b: Color,
-	ledge_a: Color, ledge_b: Color,
-	spike_a: Color, spike_b: Color
-) -> void:
+func _build_tundra_tileset_png(out_path: String) -> void:
 	var img: Image = Image.create(TILE_PX * 6, TILE_PX, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 
-	# Tile 0: Top ground block
-	_fill_rect(img, 0, 0, 32, 32, body_c)
-	_fill_rect(img, 0, 0, 32, 9, top_c)
-	_fill_rect(img, 0, 9, 32, 2, top_c.darkened(0.18))
-	_outline_rect(img, 0, 0, 32, 32, body_c.darkened(0.22))
+	# Tile 0: Sculpted snowdrift over shaded Arctic permafrost stone
+	_fill_rect(img, 0, 0, 32, 32, Color(0.32, 0.41, 0.54, 1.0))
+	_fill_rect(img, 0, 12, 32, 20, Color(0.28, 0.36, 0.49, 1.0))
+	# Stone bricks & frost pebbles
+	_fill_rect(img, 2, 15, 11, 7, Color(0.36, 0.46, 0.59, 1.0))
+	_fill_rect(img, 16, 14, 13, 8, Color(0.34, 0.43, 0.56, 1.0))
+	_fill_rect(img, 6, 24, 14, 6, Color(0.24, 0.31, 0.43, 1.0))
+	_fill_rect(img, 22, 24, 8, 6, Color(0.35, 0.45, 0.58, 1.0))
+	# Sculpted overhanging snow cap with shadow scallop
+	for x: int in range(32):
+		var lip: int = 10 + int(sin(float(x) * 0.42) * 2.0)
+		for y: int in range(lip):
+			var c: Color = Color(0.96, 0.98, 1.0, 1.0) if y < 4 else Color(0.84, 0.92, 0.98, 1.0)
+			if y >= lip - 2:
+				c = Color(0.64, 0.77, 0.89, 1.0)
+			img.set_pixel(x, y, c)
+		img.set_pixel(x, mini(lip, 31), Color(0.18, 0.25, 0.36, 1.0))
+	_outline_rect(img, 0, 0, 32, 32, Color(0.18, 0.24, 0.35, 0.55))
 
-	# Tile 1: Subsoil/rock block
-	_fill_rect(img, 32, 0, 32, 32, rock_a)
-	_fill_rect(img, 36, 6, 10, 8, rock_b)
-	_fill_rect(img, 49, 17, 11, 9, rock_b)
-	_outline_rect(img, 32, 0, 32, 32, rock_b.darkened(0.2))
+	# Tile 1: Layered permafrost slate subsoil with frost veins
+	_fill_rect(img, 32, 0, 32, 32, Color(0.22, 0.29, 0.40, 1.0))
+	_fill_rect(img, 34, 2, 13, 12, Color(0.29, 0.37, 0.49, 1.0))
+	_fill_rect(img, 49, 2, 13, 12, Color(0.26, 0.34, 0.46, 1.0))
+	_fill_rect(img, 33, 16, 9, 14, Color(0.25, 0.33, 0.45, 1.0))
+	_fill_rect(img, 44, 16, 17, 14, Color(0.30, 0.39, 0.52, 1.0))
+	# Top highlight on bricks + subtle cyan frost vein
+	_fill_rect(img, 34, 2, 13, 2, Color(0.38, 0.48, 0.61, 1.0))
+	_fill_rect(img, 44, 16, 17, 2, Color(0.39, 0.50, 0.63, 1.0))
+	for i: int in range(8):
+		img.set_pixel(38 + i, 8 + (i / 2), Color(0.52, 0.78, 0.92, 0.8))
+	_outline_rect(img, 32, 0, 32, 32, Color(0.15, 0.20, 0.30, 1.0))
 
-	# Tile 2: Slip Ice
-	_fill_rect(img, 64, 0, 32, 32, ice_a)
-	_fill_rect(img, 64, 0, 32, 6, ice_b)
-	for i: int in range(20):
-		img.set_pixel(68 + i, 10 + (i / 2), ice_b)
-		img.set_pixel(74 + (i / 2), 16 + (i / 2), ice_b)
-	_outline_rect(img, 64, 0, 32, 32, ice_a.darkened(0.25))
+	# Tile 2: Gleaming crystalline Slip Ice
+	_fill_rect(img, 64, 0, 32, 32, Color(0.30, 0.74, 0.92, 1.0))
+	_fill_rect(img, 64, 0, 32, 8, Color(0.76, 0.96, 1.0, 1.0))
+	_fill_rect(img, 64, 22, 32, 10, Color(0.22, 0.60, 0.82, 1.0))
+	# Crisp diagonal ice specular reflections
+	for i: int in range(22):
+		img.set_pixel(66 + i, clampi(4 + i, 0, 31), Color(0.92, 0.99, 1.0, 1.0))
+		img.set_pixel(67 + i, clampi(4 + i, 0, 31), Color(0.72, 0.95, 1.0, 0.9))
+		if i < 14:
+			img.set_pixel(78 + i, clampi(12 + i, 0, 31), Color(0.86, 0.98, 1.0, 0.95))
+	_outline_rect(img, 64, 0, 32, 32, Color(0.18, 0.48, 0.70, 1.0))
 
-	# Tile 3: Deep Snow / Moss
-	_fill_rect(img, 96, 0, 32, 32, snow_b)
-	_fill_rect(img, 96, 0, 32, 13, snow_a)
-	for x: int in range(0, 32, 8):
-		_fill_rect(img, 96 + x, 12, 5, 4, snow_a)
-	_outline_rect(img, 96, 0, 32, 32, snow_b.darkened(0.2))
+	# Tile 3: Plush pillowy Deep Snow
+	_fill_rect(img, 96, 0, 32, 32, Color(0.74, 0.84, 0.94, 1.0))
+	_fill_rect(img, 96, 0, 32, 18, Color(0.93, 0.97, 1.0, 1.0))
+	for x: int in range(32):
+		var wave: int = 16 + int(cos(float(x) * 0.45) * 3.0)
+		for y: int in range(wave, mini(wave + 4, 32)):
+			img.set_pixel(96 + x, y, Color(0.82, 0.90, 0.97, 1.0))
+	# Soft sparkle glints
+	for pt: Vector2i in [Vector2i(101, 5), Vector2i(112, 8), Vector2i(121, 4), Vector2i(107, 13)]:
+		img.set_pixel(pt.x, pt.y, Color(1.0, 1.0, 1.0, 1.0))
+		img.set_pixel(pt.x + 1, pt.y, Color(0.80, 0.94, 1.0, 1.0))
+	_outline_rect(img, 96, 0, 32, 32, Color(0.56, 0.68, 0.82, 0.85))
 
-	# Tile 4: One-way ledge (top 10 px solid slab)
-	_fill_rect(img, 128, 0, 32, 10, ledge_b)
-	_fill_rect(img, 128, 0, 32, 5, ledge_a)
-	_outline_rect(img, 128, 0, 32, 10, ledge_b.darkened(0.3))
+	# Tile 4: Snow-dusted alpine timber bridge (One-Way Ledge, top 10px)
+	_fill_rect(img, 128, 3, 32, 7, Color(0.46, 0.31, 0.20, 1.0))
+	_fill_rect(img, 128, 3, 32, 3, Color(0.60, 0.43, 0.28, 1.0))
+	# Plank seams & iron rivets
+	for px: int in [136, 144, 152]:
+		_fill_rect(img, px, 3, 1, 7, Color(0.28, 0.18, 0.11, 1.0))
+	_fill_rect(img, 128, 0, 32, 4, Color(0.94, 0.98, 1.0, 1.0))
+	_fill_rect(img, 128, 3, 32, 1, Color(0.70, 0.84, 0.95, 1.0))
+	_outline_rect(img, 128, 0, 32, 10, Color(0.24, 0.18, 0.15, 0.9))
 
-	# Tile 5: Hazard Spikes (3 crisp triangular spikes rising from bottom)
+	# Tile 5: Faceted glacial crimson-tipped Hazard Spikes
+	_fill_rect(img, 160, 28, 32, 4, Color(0.28, 0.34, 0.44, 1.0))
 	for s: int in range(3):
-		var base_x: int = 160 + s * 10 + 1
-		for row: int in range(20):
-			var y: int = 31 - row
-			var half_w: int = maxi(1, int((20 - row) / 4))
-			var cx: int = base_x + 4
+		var cx: int = 165 + s * 10
+		for row: int in range(21):
+			var y: int = 29 - row
+			var half_w: int = maxi(1, int((21 - row) / 4))
 			for dx: int in range(-half_w, half_w + 1):
 				var px: int = clampi(cx + dx, 160, 191)
-				var col: Color = spike_b if dx == 0 else spike_a
+				var col: Color = Color(0.78, 0.18, 0.24, 1.0)
+				if dx < 0:
+					col = Color(0.98, 0.42, 0.44, 1.0)
+				elif dx == 0:
+					col = Color(1.0, 0.86, 0.86, 1.0)
 				img.set_pixel(px, y, col)
 
 	img.save_png(ProjectSettings.globalize_path(out_path))
 
 
-func _build_parallax_mountains(out_path: String, col_body: Color, col_cap: Color, base_y: int, amp: int) -> void:
-	var w: int = 640
-	var h: int = 360
-	var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+func _build_pine_tileset_png(out_path: String) -> void:
+	var img: Image = Image.create(TILE_PX * 6, TILE_PX, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	for x: int in range(w):
-		var t: float = float(x) / float(w) * TAU
-		var ridge: float = sin(t * 2.0) * 0.55 + sin(t * 5.0 + 1.2) * 0.30 + cos(t * 3.0 + 0.5) * 0.15
-		var top_y: int = clampi(base_y - int(ridge * float(amp)), 20, h - 10)
-		for y: int in range(top_y, h):
-			var c: Color = col_cap if (y - top_y) < 14 else col_body
+
+	# Tile 0: Lush mossy forest turf over textured cedar earth
+	_fill_rect(img, 0, 0, 32, 32, Color(0.32, 0.22, 0.15, 1.0))
+	_fill_rect(img, 3, 15, 10, 7, Color(0.38, 0.27, 0.18, 1.0))
+	_fill_rect(img, 17, 18, 11, 8, Color(0.26, 0.18, 0.12, 1.0))
+	for x: int in range(32):
+		var lip: int = 10 + int(sin(float(x) * 0.5) * 2.0)
+		for y: int in range(lip):
+			var c: Color = Color(0.36, 0.68, 0.34, 1.0) if y < 4 else Color(0.24, 0.52, 0.26, 1.0)
+			if y >= lip - 2:
+				c = Color(0.16, 0.36, 0.19, 1.0)
 			img.set_pixel(x, y, c)
+	_outline_rect(img, 0, 0, 32, 32, Color(0.17, 0.12, 0.08, 0.65))
+
+	# Tile 1: Dark root-streaked forest subsoil
+	_fill_rect(img, 32, 0, 32, 32, Color(0.24, 0.17, 0.12, 1.0))
+	_fill_rect(img, 35, 4, 12, 10, Color(0.30, 0.22, 0.15, 1.0))
+	_fill_rect(img, 49, 16, 12, 11, Color(0.29, 0.21, 0.14, 1.0))
+	for i: int in range(10):
+		img.set_pixel(36 + i, 18 + (i / 2), Color(0.42, 0.30, 0.18, 0.9))
+	_outline_rect(img, 32, 0, 32, 32, Color(0.15, 0.10, 0.07, 1.0))
+
+	# Tile 2: Wet mossy stream-slate (Slippery stone in Pine)
+	_fill_rect(img, 64, 0, 32, 32, Color(0.24, 0.54, 0.58, 1.0))
+	_fill_rect(img, 64, 0, 32, 7, Color(0.56, 0.86, 0.84, 1.0))
+	for i: int in range(18):
+		img.set_pixel(68 + i, clampi(6 + i, 0, 31), Color(0.82, 0.96, 0.95, 1.0))
+	_outline_rect(img, 64, 0, 32, 32, Color(0.14, 0.36, 0.40, 1.0))
+
+	# Tile 3: Deep spongy fern-moss patch
+	_fill_rect(img, 96, 0, 32, 32, Color(0.24, 0.42, 0.18, 1.0))
+	_fill_rect(img, 96, 0, 32, 15, Color(0.42, 0.66, 0.24, 1.0))
+	for x: int in range(0, 32, 6):
+		_fill_rect(img, 96 + x, 12, 4, 5, Color(0.32, 0.54, 0.20, 1.0))
+	_outline_rect(img, 96, 0, 32, 32, Color(0.16, 0.30, 0.12, 0.9))
+
+	# Tile 4: Rustic cedar plank bridge (One-Way Ledge)
+	_fill_rect(img, 128, 0, 32, 10, Color(0.48, 0.32, 0.18, 1.0))
+	_fill_rect(img, 128, 0, 32, 4, Color(0.64, 0.45, 0.26, 1.0))
+	for px: int in [136, 144, 152]:
+		_fill_rect(img, px, 0, 1, 10, Color(0.28, 0.18, 0.10, 1.0))
+	_outline_rect(img, 128, 0, 32, 10, Color(0.24, 0.14, 0.08, 1.0))
+
+	# Tile 5: Thorn-bramble crimson spikes
+	_fill_rect(img, 160, 28, 32, 4, Color(0.26, 0.18, 0.12, 1.0))
+	for s: int in range(3):
+		var cx: int = 165 + s * 10
+		for row: int in range(21):
+			var y: int = 29 - row
+			var half_w: int = maxi(1, int((21 - row) / 4))
+			for dx: int in range(-half_w, half_w + 1):
+				var px: int = clampi(cx + dx, 160, 191)
+				var col: Color = Color(0.76, 0.24, 0.16, 1.0) if dx > 0 else Color(0.96, 0.46, 0.26, 1.0)
+				if dx == 0:
+					col = Color(1.0, 0.84, 0.62, 1.0)
+				img.set_pixel(px, y, col)
+
 	img.save_png(ProjectSettings.globalize_path(out_path))
 
 
-func _build_parallax_pines(out_path: String, col_dark: Color, col_light: Color, base_y: int) -> void:
+func _build_parallax_mountains(out_path: String, col_shade: Color, col_lit: Color, col_cap: Color, base_y: int, amp: int, add_firs: bool) -> void:
 	var w: int = 640
 	var h: int = 360
 	var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	_fill_rect(img, 0, base_y + 40, w, h - (base_y + 40), col_dark)
-	for tx: int in range(20, w, 40):
-		var tree_h: int = 64 + ((tx * 17) % 36)
-		var peak_y: int = base_y + 40 - tree_h
+	var heights: PackedInt32Array = PackedInt32Array()
+	heights.resize(w)
+	for x: int in range(w):
+		var t: float = float(x) / float(w) * TAU
+		var ridge: float = sin(t * 2.0) * 0.52 + sin(t * 5.0 + 1.1) * 0.30 + cos(t * 3.0 + 0.5) * 0.18
+		heights[x] = clampi(base_y - int(ridge * float(amp)), 26, h - 16)
+
+	for x: int in range(w):
+		var top_y: int = heights[x]
+		var left_y: int = heights[(x - 5 + w) % w]
+		var right_y: int = heights[(x + 5) % w]
+		var lit_slope: bool = right_y >= left_y
+		for y: int in range(top_y, h):
+			var depth: int = y - top_y
+			var c: Color = col_lit if lit_slope else col_shade
+			if depth < 16:
+				c = col_cap if lit_slope else col_cap.lerp(col_shade, 0.35)
+			elif depth > 95:
+				c = c.lerp(Color(0.84, 0.91, 0.97, c.a), 0.35)
+			img.set_pixel(x, y, c)
+
+	if add_firs:
+		# Tiny silhouette Arctic firs dotting the snowy drift ridgeline
+		for tx: int in range(18, w, 34):
+			var fy: int = heights[tx]
+			var fh: int = 16 + ((tx * 13) % 12)
+			for row: int in range(fh):
+				var hw: int = maxi(0, int(float(row) * 0.32))
+				var py: int = fy - fh + row + 3
+				if py < 0 or py >= h:
+					continue
+				for dx: int in range(-hw, hw + 1):
+					var px: int = (tx + dx + w) % w
+					img.set_pixel(px, py, Color(0.22, 0.35, 0.48, 0.92))
+
+	img.save_png(ProjectSettings.globalize_path(out_path))
+
+
+func _build_parallax_pines(out_path: String, col_dark: Color, col_mid: Color, col_rim: Color, base_y: int) -> void:
+	var w: int = 640
+	var h: int = 360
+	var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	_fill_rect(img, 0, base_y + 42, w, h - (base_y + 42), col_dark)
+	for tx: int in range(16, w, 32):
+		var tree_h: int = 66 + ((tx * 19) % 42)
+		var peak_y: int = base_y + 42 - tree_h
 		for row: int in range(tree_h):
-			var half_w: int = int(float(row) * 0.28)
+			var tier_mod: int = (row % 16) / 3
+			var half_w: int = int(float(row) * 0.25) + tier_mod
 			var y: int = peak_y + row
 			if y < 0 or y >= h:
 				continue
 			for dx: int in range(-half_w, half_w + 1):
 				var px: int = (tx + dx + w) % w
-				var c: Color = col_light if dx < 0 else col_dark
+				var c: Color = col_dark
+				if dx <= -half_w + 1:
+					c = col_rim
+				elif dx < 0:
+					c = col_mid
 				img.set_pixel(px, y, c)
 	img.save_png(ProjectSettings.globalize_path(out_path))
 
@@ -169,30 +275,65 @@ func _build_overworld_map(out_path: String) -> void:
 	var w: int = 640
 	var h: int = 360
 	var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
-	# Deep arctic sea
-	img.fill(Color(0.24, 0.42, 0.58, 1.0))
-	# Snowy tundra island plateau
-	for y: int in range(44, 316):
-		for x: int in range(52, 588):
-			var nx: float = (float(x) - 320.0) / 260.0
-			var ny: float = (float(y) - 180.0) / 128.0
-			var wobble: float = sin(float(x) * 0.03) * 0.07 + cos(float(y) * 0.04) * 0.07
+	# Multi-ring Arctic ocean depth bathymetry
+	for y: int in range(h):
+		for x: int in range(w):
+			var nx: float = (float(x) - 320.0) / 270.0
+			var ny: float = (float(y) - 182.0) / 136.0
+			var wobble: float = sin(float(x) * 0.028) * 0.065 + cos(float(y) * 0.042) * 0.065 + sin(float(x + y) * 0.015) * 0.04
 			var d: float = nx * nx + ny * ny + wobble
-			if d < 0.92:
-				var col: Color = Color(0.84, 0.91, 0.96, 1.0)
+			if d < 0.88:
+				var col: Color = Color(0.86, 0.92, 0.97, 1.0)
 				if d > 0.78:
-					col = Color(0.66, 0.78, 0.88, 1.0)
-				elif x > 440:
-					# Hint of Pine Forest transition on the east edge!
-					col = Color(0.64, 0.79, 0.68, 1.0)
+					col = Color(0.62, 0.75, 0.87, 1.0) # Icy cliff coast
+				elif x > 385 and y > 152:
+					col = Color(0.56, 0.75, 0.62, 1.0) # Eastern pine woodland
+				elif x > 445 and y <= 152:
+					col = Color(0.76, 0.87, 0.95, 1.0) # Frostclaw glacial den ridge
+				# Subtle snow contour banding
+				if d < 0.76 and ((x + y) % 18 == 0):
+					col = col.lightened(0.03)
 				img.set_pixel(x, y, col)
-	# Decorative ridge markers in northern tundra
-	for mx: int in [170, 225, 290, 390, 445]:
-		for row: int in range(22):
+			elif d < 1.04:
+				img.set_pixel(x, y, Color(0.28, 0.50, 0.68, 1.0)) # Coastal ice-shelf water
+			elif d < 1.24:
+				img.set_pixel(x, y, Color(0.20, 0.39, 0.56, 1.0))
+			else:
+				img.set_pixel(x, y, Color(0.14, 0.28, 0.44, 1.0))
+
+	# Frozen turquoise glacial lake in central valley
+	for y: int in range(215, 255):
+		for x: int in range(240, 340):
+			var lx: float = (float(x) - 290.0) / 48.0
+			var ly: float = (float(y) - 235.0) / 18.0
+			if lx * lx + ly * ly < 0.95:
+				img.set_pixel(x, y, Color(0.42, 0.82, 0.95, 1.0) if (x + y) % 9 != 0 else Color(0.78, 0.96, 1.0, 1.0))
+
+	# Shaded 3D snow-capped mountain peaks along the northern ridge
+	for peak: Array in [[165, 82, 26], [205, 76, 30], [250, 84, 24], [345, 78, 28], [392, 84, 25], [440, 74, 30]]:
+		var mx: int = int(peak[0])
+		var my: int = int(peak[1])
+		var mh: int = int(peak[2])
+		for row: int in range(mh):
 			for dx: int in range(-row, row + 1):
 				var px: int = clampi(mx + dx, 0, w - 1)
-				var py: int = clampi(84 + row, 0, h - 1)
-				img.set_pixel(px, py, Color(0.95, 0.98, 1.0, 1.0) if row < 9 else Color(0.56, 0.68, 0.79, 1.0))
+				var py: int = clampi(my + row, 0, h - 1)
+				var c: Color = Color(0.46, 0.59, 0.74, 1.0) if dx < 0 else Color(0.68, 0.80, 0.90, 1.0)
+				if row < int(float(mh) * 0.42):
+					c = Color(0.88, 0.94, 0.99, 1.0) if dx < 0 else Color(0.98, 0.99, 1.0, 1.0)
+				img.set_pixel(px, py, c)
+
+	# Miniature pine forest cluster on the east side
+	for tree: Array in [[402, 242], [418, 250], [445, 244], [462, 232], [478, 248], [435, 174], [492, 218]]:
+		var tx: int = int(tree[0])
+		var ty: int = int(tree[1])
+		for row: int in range(14):
+			var hw: int = int(float(row) * 0.38)
+			for dx: int in range(-hw, hw + 1):
+				var px: int = clampi(tx + dx, 0, w - 1)
+				var py: int = clampi(ty - 14 + row, 0, h - 1)
+				img.set_pixel(px, py, Color(0.16, 0.38, 0.24, 1.0) if dx > 0 else Color(0.26, 0.54, 0.34, 1.0))
+
 	img.save_png(ProjectSettings.globalize_path(out_path))
 
 
@@ -312,9 +453,21 @@ func _create_tileset(atlas_path: String) -> TileSet:
 			td.set_collision_polygon_points(0, 0, ledge_box)
 			td.set_collision_polygon_one_way(0, 0, true)
 			td.set_collision_polygon_one_way_margin(0, 0, 4.0)
-		# col_idx == 5 (hazard spikes) has no solid block so wolf clips into spikes cleanly and triggers knockback.
 
 	return ts
+
+
+func _concat_chunks(chunks: Array) -> Array[String]:
+	var row_count: int = (chunks[0] as Array).size()
+	var out: Array[String] = []
+	for r: int in range(row_count):
+		var line: String = ""
+		for chunk_v: Variant in chunks:
+			var chunk: Array = chunk_v as Array
+			assert(chunk.size() == row_count, "Chunk row-count mismatch!")
+			line += str(chunk[r])
+		out.append(line)
+	return out
 
 
 func _generate_level_scenes() -> void:
@@ -326,74 +479,366 @@ func _generate_level_scenes() -> void:
 	# '#' = Packed Snow/Ground (0,0)  'B' = Subsoil rock (1,0)
 	# 'I' = Slip Ice (2,0)            'D' = Deep Snow (3,0)
 	# '-' = One-Way Ledge (4,0)       '^' = Hazard Spikes (5,0)
-	# 'W' = WolfSpawn                 'G' = GoalCairn
+	# 'W' = WolfSpawn                 'G' = GoalCairn (Waystation Candle)
 	# 'P' = PowerupPickup (GROW)      'F' = PowerupPickup (FROSTWAVE)
-	# 'K' = PowerupPickup (SKYSTEP)   'X' = BreakableBlock (32x32 cracked ice/timber)
+	# 'K' = PowerupPickup (SKYSTEP)   'X' = BreakableBlock (32x32)
 	# 'M' = SnowMite (Goomba patrol)  'R' = RimeShell (Koopa shellback)
+	# '@' = BossPolarBear (Frostclaw placeholder boss)
 
-	# Stage 1: First Drift (68 x 16 — Intro + Dual-Branch Fork Showcase)
-	# Golden Path (PUP): every climb <= 2 tiles (64px), gaps <= 4 tiles, zero mandatory breaks.
-	# Sky Lane (SKYSTEP): ledges 4-5 tiles (128-160px) above mid platforms.
-	# Pocket Tunnel (FROSTWAVE): cracked-ice wall (X) guarding RimeShell + SnowMite bowling tunnel.
-	var stage1_rows: Array[String] = [
-		"....................................................................",
-		"....................................................................",
-		"....................................................................",
-		"....................................................................",
-		"............................................------..................",
-		"..................................-----.............................",
-		"......................................................----..........",
-		"....................................................................",
-		"...........................K........................................",
-		"..........................----......................................",
-		".........P................F.......#########.........................",
-		".......-----.............----..---X........X...............---......",
-		"..W............M..................X..R...M.X.......^.....M.......G..",
-		"#################...######IIIIII..###########DDDD#####IIII....######",
-		"BBBBBBBBBBBBBBBBB...BBBBBBBBBBBB..BBBBBBBBBBBBBBBBBBBBBBBB....BBBBBB",
-		"BBBBBBBBBBBBBBBBB...BBBBBBBBBBBB..BBBBBBBBBBBBBBBBBBBBBBBB....BBBBBB",
+	# =========================================================================
+	# STAGE 1: First Drift (192 x 16 = 6,144px — ~60-85s clear, 6 paced chunks)
+	# =========================================================================
+	var s1_c1: Array[String] = [
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"...................----.........",
+		"........P.......................",
+		"......-----.......---.......---.",
+		"..W............M........M.......",
+		"################...#############",
+		"BBBBBBBBBBBBBBBB...BBBBBBBBBBBBB",
+		"BBBBBBBBBBBBBBBB...BBBBBBBBBBBBB",
 	]
-	_save_level_scene("res://scenes/levels/w1_01_drift.tscn", "W1_01_Drift", tundra_ts, stage1_rows)
+	var s1_c2: Array[String] = [
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"...................------.......",
+		".........-----..................",
+		".............................---",
+		"................................",
+		"....K...........................",
+		"...----.........................",
+		"...F......#########.............",
+		"..----.--X........X.............",
+		".........X..R...M.X....^...M....",
+		"IIIIII...##########DDDD#########",
+		"BBBBBB...BBBBBBBBBBBBBBBBBBBBBBB",
+		"BBBBBB...BBBBBBBBBBBBBBBBBBBBBBB",
+	]
+	var s1_c3: Array[String] = [
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		".............-----..............",
+		"....-----.............-----.....",
+		"................................",
+		"................................",
+		"................................",
+		"..................----..........",
+		".............P..................",
+		"....---....----........----.....",
+		"......R......M.....M........^...",
+		"###..IIIIIIIIIIIIIII...#########",
+		"BBB..BBBBBBBBBBBBBBB...BBBBBBBBB",
+		"BBB..BBBBBBBBBBBBBBB...BBBBBBBBB",
+	]
+	var s1_c4: Array[String] = [
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"......................-----.....",
+		"................................",
+		"................................",
+		"....................K...........",
+		"...................----.........",
+		"....######......................",
+		".---X...F.......---........---..",
+		"....X...P......M......^..M......",
+		"###########...######DDDD########",
+		"BBBBBBBBBBB...BBBBBBBBBBBBBBBBBB",
+		"BBBBBBBBBBB...BBBBBBBBBBBBBBBBBB",
+	]
+	var s1_c5: Array[String] = [
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		".........-----........-----.....",
+		"................................",
+		"....---.....................---.",
+		"................................",
+		"................................",
+		"..............----..............",
+		".........................#####..",
+		"......---.............---X......",
+		"..M.......R.....M...M....X..F...",
+		"#####..IIIIIIIIIIIIIIIIII#######",
+		"BBBBB..BBBBBBBBBBBBBBBBBBBBBBBBB",
+		"BBBBB..BBBBBBBBBBBBBBBBBBBBBBBBB",
+	]
+	var s1_c6: Array[String] = [
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"..............----..............",
+		"................................",
+		"......---.............---.......",
+		"..M.......^....M.............G..",
+		"#####DDDD#####IIII....##########",
+		"BBBBBBBBBBBBBBBBBB....BBBBBBBBBB",
+		"BBBBBBBBBBBBBBBBBB....BBBBBBBBBB",
+	]
+	_save_level_scene("res://scenes/levels/w1_01_drift.tscn", "W1_01_Drift", tundra_ts, _concat_chunks([s1_c1, s1_c2, s1_c3, s1_c4, s1_c5, s1_c6]))
 
-	# Stage 2: Glacier Ridge (40 x 16 — Aerial Chains & Ice Shell Bowling)
-	# Ground RimeShell (R) bowls straight down Slip Ice through 2 SnowMites and shatters X -> F alcove!
-	var stage2_rows: Array[String] = [
-		"........................................",
-		"........................................",
-		"........................................",
-		"........................................",
-		".......................-----............",
-		"..............-----.....................",
-		"........................................",
-		"........................................",
-		".........K..............................",
-		"........----............................",
-		".....P.......................#####......",
-		"....----..................---X..........",
-		"..W..........R.....M...M.....X.F.....G..",
-		"##########..IIIIIIIIIIIIIIIIII##########",
-		"BBBBBBBBBB..BBBBBBBBBBBBBBBBBBBBBBBBBBBB",
-		"BBBBBBBBBB..BBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+	# =========================================================================
+	# STAGE 2: Glacier Ridge (192 x 16 = 6,144px — ~60-85s, Aerial + Shell Bowling)
+	# =========================================================================
+	var s2_c1: Array[String] = [
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		".......................-----....",
+		"..............-----.............",
+		"................................",
+		"................................",
+		".........K......................",
+		"........----....................",
+		".....P..........................",
+		"....----................---.....",
+		"..W..........R.....M.......M....",
+		"##########..IIIIIIIIIIIIIIIIIIII",
+		"BBBBBBBBBB..BBBBBBBBBBBBBBBBBBBB",
+		"BBBBBBBBBB..BBBBBBBBBBBBBBBBBBBB",
 	]
-	_save_level_scene("res://scenes/levels/w1_02_glacier.tscn", "W1_02_Glacier", tundra_ts, stage2_rows)
+	var s2_c2: Array[String] = [
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"......-----.........-----.......",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"....................----........",
+		"....#####.......................",
+		".---X.........---..........---..",
+		"....X.F..M.........^....M.......",
+		"###########...######DDDD########",
+		"BBBBBBBBBBB...BBBBBBBBBBBBBBBBBB",
+		"BBBBBBBBBBB...BBBBBBBBBBBBBBBBBB",
+	]
+	var s2_c3: Array[String] = [
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"...........-----.......-----....",
+		"................................",
+		"................................",
+		"................................",
+		"....K...........................",
+		"...----.........................",
+		"...............P................",
+		"..---........----......---......",
+		"..R.....M...M......^......M.....",
+		"IIIIIIIIIIIIIIII..##############",
+		"BBBBBBBBBBBBBBBB..BBBBBBBBBBBBBB",
+		"BBBBBBBBBBBBBBBB..BBBBBBBBBBBBBB",
+	]
+	var s2_c4: Array[String] = [
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"...................-----........",
+		".......-----....................",
+		"................................",
+		"................................",
+		"................................",
+		"..............----..............",
+		".....#####......................",
+		"..---X...F........---.....---...",
+		".....X..R..M...^.......M........",
+		"################...#####DDDD####",
+		"BBBBBBBBBBBBBBBB...BBBBBBBBBBBBB",
+		"BBBBBBBBBBBBBBBB...BBBBBBBBBBBBB",
+	]
+	var s2_c5: Array[String] = [
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		".........-----........-----.....",
+		"................................",
+		"................................",
+		"................................",
+		"....K...........................",
+		"...----.........................",
+		"........................#####...",
+		"......---............---X.......",
+		"..M.......R.....M...M...X..F....",
+		"#####..IIIIIIIIIIIIIIIIII#######",
+		"BBBBB..BBBBBBBBBBBBBBBBBBBBBBBBB",
+		"BBBBB..BBBBBBBBBBBBBBBBBBBBBBBBB",
+	]
+	var s2_c6: Array[String] = [
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"...............---..............",
+		"................................",
+		".....---..............---.......",
+		"..M......^....R....M.........G..",
+		"####DDDD####..IIIIIII....#######",
+		"BBBBBBBBBBBB..BBBBBBB....BBBBBBB",
+		"BBBBBBBBBBBB..BBBBBBB....BBBBBBB",
+	]
+	_save_level_scene("res://scenes/levels/w1_02_glacier.tscn", "W1_02_Glacier", tundra_ts, _concat_chunks([s2_c1, s2_c2, s2_c3, s2_c4, s2_c5, s2_c6]))
 
-	# Stage 3: Timber Edge (20 x 13 — Pine Forest Zero-Code Biome-Swap Sandbox)
-	var stage3_rows: Array[String] = [
-		"....................",
-		"....................",
-		"............----....",
-		"....................",
-		"....................",
-		"........K...........",
-		".......---..........",
-		"....P.......---.....",
-		"...---..............",
-		"..W...F..M.R.X...G..",
-		"#####DDD############",
-		"BBBBBBBBBBBBBBBBBBBB",
-		"BBBBBBBBBBBBBBBBBBBB",
+	# =========================================================================
+	# STAGE 3: Timber Outpost (180 x 15 = 5,760px — Full 1-min+ Pine Forest Leg!)
+	# =========================================================================
+	var s3_c1: Array[String] = [
+		"..............................",
+		"..............................",
+		"..............................",
+		".................-----........",
+		"..............................",
+		"..............................",
+		"..............................",
+		"........K.....................",
+		".......---........---.........",
+		"....P.........................",
+		"...---.......----.............",
+		"..W...F..M.R.X........M.......",
+		"#####DDD############..########",
+		"BBBBBBBBBBBBBBBBBBBB..BBBBBBBB",
+		"BBBBBBBBBBBBBBBBBBBB..BBBBBBBB",
 	]
-	_save_level_scene("res://scenes/levels/w1_03_timber.tscn", "W1_03_Timber", pine_ts, stage3_rows)
+	var s3_c2: Array[String] = [
+		"..............................",
+		"..............................",
+		"..............................",
+		"......-----.......-----.......",
+		"..............................",
+		"..............................",
+		"..............................",
+		"..............................",
+		".................---..........",
+		".....#####....................",
+		"..---X...F............---.....",
+		".....X..R..M....^..M..........",
+		"#############DDDD#############",
+		"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+		"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+	]
+	var s3_c3: Array[String] = [
+		"..............................",
+		"..............................",
+		"..............................",
+		"...........-----..............",
+		"..............................",
+		"......................-----...",
+		"..............................",
+		"....K.........................",
+		"...---........................",
+		".............P................",
+		"..---......----.......---.....",
+		"..M....R......M....^......M...",
+		"####..IIIIIIIIII..############",
+		"BBBB..BBBBBBBBBB..BBBBBBBBBBBB",
+		"BBBB..BBBBBBBBBB..BBBBBBBBBBBB",
+	]
+	var s3_c4: Array[String] = [
+		"..............................",
+		"..............................",
+		"..............................",
+		"......-----........-----......",
+		"..............................",
+		"..............................",
+		"..............................",
+		"..............................",
+		"..............----............",
+		".......................#####..",
+		".....---............---X......",
+		"..M.......R...M........X..F...",
+		"#####DDDD######..#############",
+		"BBBBBBBBBBBBBBB..BBBBBBBBBBBBB",
+		"BBBBBBBBBBBBBBB..BBBBBBBBBBBBB",
+	]
+	var s3_c5: Array[String] = [
+		"..............................",
+		"..............................",
+		"..............................",
+		"...........-----..............",
+		"..............................",
+		"..............................",
+		"..............................",
+		".....K........................",
+		"....---.......----............",
+		"..............................",
+		"...---................---.....",
+		"..M.......^....R...M......M...",
+		"#####...IIIIIIIIIIIII..#######",
+		"BBBBB...BBBBBBBBBBBBB..BBBBBBB",
+		"BBBBB...BBBBBBBBBBBBB..BBBBBBB",
+	]
+	var s3_c6: Array[String] = [
+		"..............................",
+		"..............................",
+		"..............................",
+		"..............................",
+		"..............................",
+		"..............................",
+		"..............................",
+		"..............................",
+		".............----.............",
+		".....#####....................",
+		"..---X...............---......",
+		".....X..M....^............G...",
+		"##########DDDD#####...########",
+		"BBBBBBBBBBBBBBBBBBB...BBBBBBBB",
+		"BBBBBBBBBBBBBBBBBBB...BBBBBBBB",
+	]
+	_save_level_scene("res://scenes/levels/w1_03_timber.tscn", "W1_03_Timber", pine_ts, _concat_chunks([s3_c1, s3_c2, s3_c3, s3_c4, s3_c5, s3_c6]))
+
+	# =========================================================================
+	# STAGE 4 (BOSS): Frostclaw's Den (26 x 14 — Polar Bear Boss Arena!)
+	# All ledges <= 2 tiles (64px) so PUP/WOLF can climb P -> center -> F cleanly!
+	# =========================================================================
+	var boss_rows: Array[String] = [
+		"..........................",
+		"..........................",
+		"..........................",
+		"..........................",
+		"..........................",
+		"..........................",
+		"..........................",
+		"..........................",
+		"..........------..........",
+		"....P................F....",
+		"...---..............---...",
+		"..W............@.......G..",
+		"####IIIIIIIIIIIIIIIIII####",
+		"BBBBBBBBBBBBBBBBBBBBBBBBBB",
+	]
+	_save_level_scene("res://scenes/levels/w1_04_boss_den.tscn", "W1_04_Boss_Den", tundra_ts, boss_rows)
 
 
 func _save_level_scene(out_path: String, root_name: String, ts: TileSet, rows: Array[String]) -> void:
@@ -411,10 +856,12 @@ func _save_level_scene(out_path: String, root_name: String, ts: TileSet, rows: A
 	var block_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/breakable_block.tscn") as PackedScene
 	var mite_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/snow_mite.tscn") as PackedScene
 	var shell_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/rime_shell.tscn") as PackedScene
+	var boss_packed: PackedScene = ResourceLoader.load("res://scenes/gameplay/boss_polar_bear.tscn") as PackedScene
 	var pu_count: int = 0
 	var block_count: int = 0
 	var mite_count: int = 0
 	var shell_count: int = 0
+	var boss_count: int = 0
 
 	for y: int in range(rows.size()):
 		var row: String = rows[y]
@@ -452,11 +899,11 @@ func _save_level_scene(out_path: String, root_name: String, ts: TileSet, rows: A
 					pu.name = "PowerupPickup_%d" % pu_count
 					pu.position = cell_bottom_center
 					if ch == "F":
-						pu.set("kind", 1) # GameRouter.PowerupKind.FROSTWAVE
+						pu.set("kind", 1)
 					elif ch == "K":
-						pu.set("kind", 2) # GameRouter.PowerupKind.SKYSTEP
+						pu.set("kind", 2)
 					else:
-						pu.set("kind", 0) # GameRouter.PowerupKind.GROW
+						pu.set("kind", 0)
 					root.add_child(pu)
 					pu.owner = root
 				"X":
@@ -480,6 +927,13 @@ func _save_level_scene(out_path: String, root_name: String, ts: TileSet, rows: A
 					shell.position = cell_bottom_center
 					root.add_child(shell)
 					shell.owner = root
+				"@":
+					boss_count += 1
+					var boss: Node2D = boss_packed.instantiate() as Node2D
+					boss.name = "BossPolarBear_%d" % boss_count
+					boss.position = cell_bottom_center
+					root.add_child(boss)
+					boss.owner = root
 
 	var packed: PackedScene = PackedScene.new()
 	var err: Error = packed.pack(root)

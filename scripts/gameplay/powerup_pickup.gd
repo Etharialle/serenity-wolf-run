@@ -90,4 +90,5 @@ func _on_body_entered(body: Node2D) -> void:
 			return
 		_collected = true
 		wolf.collect_powerup(kind)
+		GameRouter.award_score_at(GameRouter.POINTS_POWERUP, global_position + Vector2(0.0, -24.0), "powerup")
 		queue_free()

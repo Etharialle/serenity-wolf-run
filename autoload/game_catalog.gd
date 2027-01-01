@@ -117,11 +117,12 @@ func validate_graph_data(data: Dictionary, check_resources: bool = false) -> Arr
 				errors.append("Node '%s' must have a 2-element 'pos' array." % node_id)
 
 			var level_scene: String = str(node_dict.get("level_scene", ""))
-			if str(node_dict.get("kind", "level")) == "level":
+			var node_kind: String = str(node_dict.get("kind", "level"))
+			if node_kind == "level" or node_kind == "boss":
 				if level_scene.is_empty():
-					errors.append("Level node '%s' missing 'level_scene'." % node_id)
+					errors.append("Stage node '%s' missing 'level_scene'." % node_id)
 				elif check_resources and not ResourceLoader.exists(level_scene):
-					errors.append("Level node '%s' references missing scene: %s" % [node_id, level_scene])
+					errors.append("Stage node '%s' references missing scene: %s" % [node_id, level_scene])
 
 			var override_val: Variant = node_dict.get("biome_override", null)
 			if typeof(override_val) == TYPE_STRING and not str(override_val).is_empty():

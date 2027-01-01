@@ -48,7 +48,7 @@ func _ready() -> void:
 
 	var world_idx: int = GameCatalog.world_order.find(world_id) + 1
 	world_label.text = "WORLD %d: %s" % [maxi(1, world_idx), str(world_data.get("name", "Snowy Tundra")).to_upper()]
-	stats_label.text = "FORM: %s   |   LIVES: x%d" % [GameRouter.get_wolf_form_name(), GameRouter.lives]
+	stats_label.text = "%s | x%d | SCORE %06d" % [GameRouter.get_wolf_form_name(), GameRouter.lives, GameRouter.total_score]
 	hint_label.text = "Arrows: Move  |  Enter/Space: Enter Stage  |  Esc: Title"
 	_refresh_stage_banner()
 
@@ -76,7 +76,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_confirm"):
 		get_viewport().set_input_as_handled()
 		var nd: Dictionary = GameCatalog.get_node_def(world_id, current_node_id)
-		if str(nd.get("kind", "level")) == "level":
+		var kind: String = str(nd.get("kind", "level"))
+		if kind == "level" or kind == "boss":
 			GameRouter.start_level(world_id, current_node_id)
 		return
 
@@ -129,6 +130,7 @@ func _refresh_stage_banner() -> void:
 	var biome_cfg: BiomeConfig = GameCatalog.get_biome(biome_path)
 	var biome_name: String = biome_cfg.display_name if biome_cfg != null else "Unknown"
 	var cleared_tag: String = " [CLEARED]" if SaveManager.is_node_cleared(current_node_id) else ""
-	var best_ms: int = SaveManager.get_best_time_ms(current_node_id)
-	var best_str: String = " | Best: %.2fs" % (float(best_ms) / 1000.0) if best_ms >= 0 else ""
-	stage_info_label.text = "%s (%s)%s%s" % [label, biome_name, cleared_tag, best_str]
+	var kind_tag: String = " [BOSS]" if str(nd.get("kind", "level")) == "boss" else ""
+	var best_sc: int = SaveManager.get_best_score(current_node_id)
+	var best_str: String = " | Best: %d pts" % best_sc if best_sc > 0 else ""
+	stage_info_label.text = "%s (%s)%s%s%s" % [label, biome_name, kind_tag, cleared_tag, best_str]

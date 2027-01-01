@@ -82,27 +82,29 @@ func handle_wolf_contact(wolf: WolfController) -> void:
 		return
 	var is_stomp: bool = wolf.velocity.y > 0.0 and wolf.global_position.y <= global_position.y - 10.0
 	if is_stomp:
-		_defeat()
+		_defeat(true)
 		wolf.stomp_bounce()
 	else:
 		wolf.hit_hazard(global_position.x)
 
 
 func hit_by_frost_wave(_dir: int) -> void:
-	_defeat()
+	_defeat(true)
 
 
 func defeat_by_shell(_dir: int) -> void:
-	_defeat()
+	_defeat(true, GameRouter.POINTS_SHELL_CHAIN_BONUS)
 
 
-func _defeat() -> void:
+func _defeat(award_points: bool = false, bonus: int = 0) -> void:
 	if _defeated:
 		return
 	_defeated = true
 	collision_layer = 0
 	if contact_area != null:
 		contact_area.set_deferred("monitoring", false)
+	if award_points:
+		GameRouter.award_score_at(GameRouter.POINTS_SNOW_MITE + bonus, global_position + Vector2(0.0, -18.0), "enemy")
 	queue_free()
 
 

@@ -5,10 +5,18 @@ signal goal_reached()
 
 var _pulse: float = 0.0
 var _triggered: bool = false
+var _locked: bool = false
 
 
 func _ready() -> void:
 	body_entered.connect(_on_body_entered)
+
+
+func set_locked(locked: bool) -> void:
+	_locked = locked
+	visible = not locked
+	set_deferred("monitoring", not locked)
+	queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -59,7 +67,7 @@ func _draw() -> void:
 
 
 func _on_body_entered(body: Node2D) -> void:
-	if _triggered:
+	if _triggered or _locked:
 		return
 	if body is WolfController:
 		_triggered = true

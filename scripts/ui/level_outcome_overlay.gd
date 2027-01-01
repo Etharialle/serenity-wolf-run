@@ -45,8 +45,20 @@ func _on_play_mode_changed(mode: GameRouter.PlayMode) -> void:
 		_accept_lockout = 0.35
 		action_button.disabled = true
 		var secs: float = float(GameRouter.last_clear_time_ms) / 1000.0
+		var hi_tag: String = "  [NEW HIGH SCORE!]" if GameRouter.last_was_new_high_score else ""
 		heading_label.text = "WAYSTATION REACHED!"
-		detail_label.text = "Trail candle lit in %.2fs — One step closer to the medicine." % secs
+		detail_label.text = (
+			"Time: %.1fs (Left: %ds -> +%d pts)\nEnemies: %d  |  Power-Ups: %d  |  Stage: %d\nTotal Score: %d%s" % [
+				secs,
+				GameRouter.last_remaining_sec,
+				GameRouter.last_time_bonus,
+				GameRouter.stage_enemies_defeated,
+				GameRouter.stage_powerups_gained,
+				GameRouter.last_stage_total_score,
+				GameRouter.total_score,
+				hi_tag,
+			]
+		)
 		action_button.text = "Continue Along Trail (Enter / Space)"
 	elif mode == GameRouter.PlayMode.GAME_OVER:
 		visible = true

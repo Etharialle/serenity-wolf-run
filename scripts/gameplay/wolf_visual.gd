@@ -44,6 +44,10 @@ func _draw() -> void:
 	var pounce_tilt: float = -2.5 if (is_pouncing or is_air_hopping) else 0.0
 	var leg_swing: float = sin(run_phase) * 4.5 * speed_ratio if is_grounded else 3.0
 
+	# Soft ground contact shadow for crisp visual grounding
+	if is_grounded:
+		draw_rect(Rect2(Vector2(-12.0, -1.0), Vector2(24.0, 2.5)), Color(0.06, 0.10, 0.18, 0.34))
+
 	# Form-specific background aura / gust ring
 	if wolf_form == GameRouter.WolfForm.FROSTWAVE:
 		draw_circle(Vector2(0.0, -12.0 + crouch_y), 16.5, Color(0.28, 0.86, 1.0, 0.20))

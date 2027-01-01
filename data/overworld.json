@@ -11,25 +11,37 @@
           "id": "w1_01_drift",
           "label": "First Drift",
           "kind": "level",
-          "pos": [160, 215],
+          "pos": [155, 218],
           "level_scene": "res://scenes/levels/w1_01_drift.tscn",
-          "biome_override": null
+          "biome_override": null,
+          "time_limit_sec": 300
         },
         {
           "id": "w1_02_glacier",
           "label": "Glacier Ridge",
           "kind": "level",
-          "pos": [325, 155],
+          "pos": [290, 155],
           "level_scene": "res://scenes/levels/w1_02_glacier.tscn",
-          "biome_override": null
+          "biome_override": null,
+          "time_limit_sec": 300
         },
         {
           "id": "w1_03_timber",
           "label": "Timber Outpost",
           "kind": "level",
-          "pos": [480, 195],
+          "pos": [420, 210],
           "level_scene": "res://scenes/levels/w1_03_timber.tscn",
-          "biome_override": "res://data/biomes/pine_forest_stub.tres"
+          "biome_override": "res://data/biomes/pine_forest_stub.tres",
+          "time_limit_sec": 300
+        },
+        {
+          "id": "w1_04_boss_den",
+          "label": "Frostclaw's Den",
+          "kind": "boss",
+          "pos": [485, 130],
+          "level_scene": "res://scenes/levels/w1_04_boss_den.tscn",
+          "biome_override": null,
+          "time_limit_sec": 300
         }
       ],
       "edges": [
@@ -46,6 +58,13 @@
           "dir_from_to": "right",
           "dir_to_from": "left",
           "unlock_requires": ["w1_02_glacier"]
+        },
+        {
+          "from": "w1_03_timber",
+          "to": "w1_04_boss_den",
+          "dir_from_to": "up",
+          "dir_to_from": "down",
+          "unlock_requires": ["w1_03_timber"]
         }
       ]
     }

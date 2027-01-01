@@ -23,6 +23,7 @@ func shatter() -> void:
 	collision_layer = 0
 	if collider != null:
 		collider.set_deferred("disabled", true)
+	GameRouter.award_score_at(GameRouter.POINTS_BREAKABLE_BLOCK, global_position + Vector2(0.0, -20.0), "block")
 	queue_free()
 
 

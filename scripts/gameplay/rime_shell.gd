@@ -115,7 +115,7 @@ func _handle_body_contact(body: Node2D) -> void:
 		elif body is RimeShell and (body as RimeShell).state == State.SHELL_SLIDING:
 			# Symmetric mutual defeat on head-on sliding shell collision (order-independent)
 			(body as RimeShell).defeat_by_shell(move_dir)
-			_defeat()
+			_defeat(true)
 		elif body.has_method("defeat_by_shell"):
 			body.call("defeat_by_shell", move_dir)
 	elif state == State.WALKING:
@@ -164,20 +164,22 @@ func handle_wolf_contact(wolf: WolfController) -> void:
 
 
 func hit_by_frost_wave(_dir: int) -> void:
-	_defeat()
+	_defeat(true)
 
 
 func defeat_by_shell(_dir: int) -> void:
-	_defeat()
+	_defeat(true, GameRouter.POINTS_SHELL_CHAIN_BONUS)
 
 
-func _defeat() -> void:
+func _defeat(award_points: bool = false, bonus: int = 0) -> void:
 	if _defeated:
 		return
 	_defeated = true
 	collision_layer = 0
 	if contact_area != null:
 		contact_area.set_deferred("monitoring", false)
+	if award_points:
+		GameRouter.award_score_at(GameRouter.POINTS_RIME_SHELL + bonus, global_position + Vector2(0.0, -20.0), "enemy")
 	queue_free()
 
 

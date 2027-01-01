@@ -55,14 +55,22 @@ func _draw() -> void:
 			draw_arc(pos, ring_r, 0.0, TAU, 24, Color(1.0, 0.95, 0.45, 0.95), 2.0)
 
 		var fill_col: Color = Color(0.35, 0.39, 0.45, 1.0) # Locked
+		var is_boss: bool = str(nd.get("kind", "level")) == "boss"
 		if is_cleared:
 			fill_col = Color(0.95, 0.78, 0.22, 1.0) # Cleared gold
 		elif is_unlocked:
-			fill_col = Color(0.28, 0.76, 0.95, 1.0) # Unlocked active cyan
+			fill_col = Color(0.92, 0.28, 0.28, 1.0) if is_boss else Color(0.28, 0.76, 0.95, 1.0)
 
-		draw_circle(pos, 12.0, Color(0.12, 0.16, 0.24, 1.0))
-		draw_circle(pos, 9.5, fill_col)
-		if is_cleared:
+		var radius: float = 14.5 if is_boss else 12.0
+		draw_circle(pos, radius, Color(0.12, 0.16, 0.24, 1.0))
+		draw_circle(pos, radius - 2.5, fill_col)
+		if is_boss and not is_cleared:
+			# Stylized polar bear paw emblem on boss node
+			draw_circle(pos + Vector2(0.0, 2.0), 4.0, Color(0.98, 0.96, 0.95, 0.95))
+			draw_circle(pos + Vector2(-4.2, -3.2), 1.8, Color(0.98, 0.96, 0.95, 0.95))
+			draw_circle(pos + Vector2(0.0, -4.8), 1.8, Color(0.98, 0.96, 0.95, 0.95))
+			draw_circle(pos + Vector2(4.2, -3.2), 1.8, Color(0.98, 0.96, 0.95, 0.95))
+		elif is_cleared:
 			# Lit trail candle flame on cleared waystations
 			var fl: float = sin(pulse_time * 5.0) * 1.0
 			draw_circle(pos, 13.5 + fl * 0.5, Color(1.0, 0.78, 0.25, 0.20))

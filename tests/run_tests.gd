@@ -10,7 +10,7 @@ func _ready() -> void:
 
 
 func _run_all() -> void:
-	print("=== serenity-wolf-run V0.2 Headless Test Suite ===")
+	print("=== serenity-wolf-run V0.3 Headless Test Suite ===")
 	_test_input_map_keycodes()
 	_test_catalog_validation()
 	_test_save_manager_and_unlocks()
@@ -109,7 +109,11 @@ func _test_save_manager_and_unlocks() -> void:
 
 	var c2: Array[String] = ["w1_01_drift", "w1_02_glacier"]
 	var u2: Dictionary = SaveManager.compute_unlocked_nodes(world, c2)
-	_assert(u2.has("w1_03_timber"), "Derived unlocks: clearing Node 2 unlocks Node 3 (pine_forest_stub)")
+	_assert(u2.has("w1_03_timber") and not u2.has("w1_04_boss_den"), "Derived unlocks: clearing Node 2 unlocks Node 3 only (Boss still locked)")
+
+	var c3: Array[String] = ["w1_01_drift", "w1_02_glacier", "w1_03_timber"]
+	var u3: Dictionary = SaveManager.compute_unlocked_nodes(world, c3)
+	_assert(u3.has("w1_04_boss_den"), "Derived unlocks: clearing Node 3 unlocks Frostclaw's Den boss node")
 
 	var test_path: String = "user://test_v02_save.json"
 	_cleanup_user_file(test_path)
@@ -119,20 +123,23 @@ func _test_save_manager_and_unlocks() -> void:
 
 	var sm: Node = save_script.new()
 	sm.call("load_save", test_path)
-	_assert(sm.call("record_level_clear", "w1_tundra", "w1_01_drift", 42000), "SaveManager atomic write succeeds")
+	_assert(sm.call("record_level_clear", "w1_tundra", "w1_01_drift", 42000, 3250, 3250), "SaveManager atomic write succeeds with score")
 	_assert(not FileAccess.file_exists(test_path + ".tmp"), "SaveManager leaves no stray .tmp file")
 	var saved_dict: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(test_path)) as Dictionary
 	_assert(not saved_dict.has("unlocked_nodes"), "SaveManager never persists derived unlocked_nodes")
 
-	sm.call("record_level_clear", "w1_tundra", "w1_01_drift", 50000)
+	sm.call("record_level_clear", "w1_tundra", "w1_01_drift", 50000, 1800, 1800)
 	_assert(int(sm.call("get_best_time_ms", "w1_01_drift")) == 42000, "SaveManager keeps faster best time")
-	sm.call("record_level_clear", "w1_tundra", "w1_01_drift", 31500)
+	_assert(int(sm.call("get_best_score", "w1_01_drift")) == 3250, "SaveManager keeps higher best score")
+	sm.call("record_level_clear", "w1_tundra", "w1_01_drift", 31500, 4800, 4800)
 	_assert(int(sm.call("get_best_time_ms", "w1_01_drift")) == 31500, "SaveManager updates faster best time")
+	_assert(int(sm.call("get_best_score", "w1_01_drift")) == 4800 and int(sm.get("high_score")) == 4800, "SaveManager updates best score and high_score")
 
 	var sm2: Node = save_script.new()
 	_assert(sm2.call("load_save", test_path), "SaveManager reloads persisted save cleanly")
 	_assert(sm2.call("is_node_cleared", "w1_01_drift"), "Reloaded save remembers w1_01_drift cleared")
 	_assert(int(sm2.call("get_best_time_ms", "w1_01_drift")) == 31500, "Reloaded save remembers best time")
+	_assert(int(sm2.call("get_best_score", "w1_01_drift")) == 4800 and int(sm2.get("high_score")) == 4800, "Reloaded save remembers best_scores and high_score")
 
 	# Corrupt JSON recovery
 	var f: FileAccess = FileAccess.open(test_path, FileAccess.WRITE)
@@ -468,6 +475,8 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	for _pf: int in range(15):
 		await get_tree().physics_frame
 	_assert(host1 != null and host1.wolf != null and host1.wolf.is_on_floor(), "Wolf lands solidly on Stage 1 TileMapLayer floor")
+	_assert(is_equal_approx(host1.time_limit_sec, 300.0), "Stage 1 uses 300-second (5-minute) countdown timer")
+	_assert(host1.active_tile_layer.get_used_rect().size.x >= 180, "Stage 1 spans >= 180 tiles for 1-minute+ clear journey")
 	var walls: Node = host1.level_mount.get_node_or_null("StageBoundaryWalls")
 	var ceil_bar: CollisionShape2D = walls.get_node_or_null("CeilingBar") as CollisionShape2D if walls != null else null
 	var used_top_y: float = float(host1.active_tile_layer.get_used_rect().position.y) * 32.0
@@ -483,8 +492,10 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	var fired_3: bool = host1.wolf.try_fire_frost_wave()
 	_assert(fired_1 and fired_2 and not fired_3, "FROSTWAVE enforces MAX_ACTIVE_WAVES = 2 cap")
 	GameRouter.reset_run_stats()
-	host1.hud.call("set_timer_ms", 59960)
+	host1.hud.call("set_remaining_time_sec", 300.0)
 	var hud_timer_lbl: Label = host1.hud.get_node("TopBar/HBox/TimerLabel") as Label
+	_assert(hud_timer_lbl.text == "TIME 5:00", "HUD countdown formats 300s as TIME 5:00")
+	host1.hud.call("set_timer_ms", 59960)
 	_assert(hud_timer_lbl.text == "00:59.9", "HUD timer formats 59960ms cleanly as 00:59.9 (never 00:60.0)")
 
 	for _i: int in range(3):
@@ -498,19 +509,71 @@ func _test_full_scene_routing_and_pause_teardown() -> void:
 	await get_tree().process_frame
 	_assert(not get_tree().paused and active_container.get_child_count() == 1, "Restart from Paused unpauses tree and mounts fresh level")
 
-	# Level 3 biome swap + BreakableBlock biome skinning check
+	# Level 2 & Level 3 length + biome swap checks
+	var started_2: bool = GameRouter.start_level("w1_tundra", "w1_02_glacier")
+	await get_tree().process_frame
+	var host2: LevelHost = active_container.get_child(0) as LevelHost
+	_assert(started_2 and host2 != null and host2.active_tile_layer.get_used_rect().size.x >= 180, "Stage 2 spans >= 180 tiles for 1-minute+ clear journey")
+
 	var started_3: bool = GameRouter.start_level("w1_tundra", "w1_03_timber")
 	await get_tree().process_frame
 	var host3: LevelHost = active_container.get_child(0) as LevelHost
 	var lvl3_node: Node = host3.level_mount.get_child(0) if host3 != null and host3.level_mount.get_child_count() > 0 else null
 	var pine_block: BreakableBlock = lvl3_node.get_node_or_null("BreakableBlock_1") as BreakableBlock if lvl3_node != null else null
 	_assert(started_3 and host3 != null and host3.active_biome.id == "pine_forest_stub", "Node 3 mounts pine_forest_stub BiomeConfig dynamically")
+	_assert(host3.active_tile_layer.get_used_rect().size.x >= 176, "Stage 3 spans >= 176 tiles for full 1-minute+ Pine Forest journey")
 	_assert(pine_block != null and pine_block.biome_style == "pine_forest_stub", "BreakableBlock adopts pine_forest_stub deadfall timber skin automatically")
 
+	# Boss Arena (Frostclaw's Den) verification: locked candle -> defeat Frostclaw -> +2500 pts & candle unlocks!
+	GameRouter.reset_run_stats()
+	var started_boss: bool = GameRouter.start_level("w1_tundra", "w1_04_boss_den")
+	await get_tree().process_frame
+	var host_boss: LevelHost = active_container.get_child(0) as LevelHost
+	var boss_lvl: Node = host_boss.level_mount.get_child(0) if host_boss != null and host_boss.level_mount.get_child_count() > 0 else null
+	var bear: BossPolarBear = boss_lvl.get_node_or_null("BossPolarBear_1") as BossPolarBear if boss_lvl != null else null
+	var boss_candle: GoalCairn = boss_lvl.get_node_or_null("GoalCairn") as GoalCairn if boss_lvl != null else null
+	_assert(started_boss and bear != null and host_boss.boss_bar_panel.visible, "Boss stage mounts Frostclaw Polar Bear and displays Boss HP bar")
+	_assert(boss_candle != null and not boss_candle.visible, "Boss stage locks Waystation Candle until Frostclaw is defeated")
+
+	var score_before_boss: int = GameRouter.total_score
+	# Live stomp test: PUP stomps Frostclaw and bounces cleanly across 8 physics frames with zero self-damage!
+	host_boss.wolf.global_position = bear.global_position + Vector2(0.0, -34.0)
+	host_boss.wolf.velocity = Vector2(0.0, 180.0)
+	bear.handle_wolf_contact(host_boss.wolf)
+	for _f: int in range(8):
+		await get_tree().physics_frame
+	_assert(bear.hp == 4 and GameRouter.lives == 3 and not host_boss.wolf.is_controls_locked(), "Stomping Frostclaw deals 1 HP and bounces PUP safely with zero self-damage")
+
+	for _hit: int in range(4):
+		bear.hurt_invuln_timer = 0.0
+		bear.take_damage(1)
+	_assert(bear.is_defeated() and boss_candle.visible and not host_boss.boss_bar_panel.visible, "Defeating Frostclaw hides Boss bar and unlocks Waystation Candle")
+	_assert(GameRouter.total_score >= score_before_boss + GameRouter.POINTS_BOSS, "Defeating Frostclaw awards boss score bonus")
+
+	# Anti-farming score rollback check on restart_level() & mid-stage abort to Overworld
+	GameRouter.reset_run_stats()
 	GameRouter.start_level("w1_tundra", "w1_01_drift")
 	await get_tree().process_frame
-	GameRouter.complete_level(19500)
+	GameRouter.award_score_at(GameRouter.POINTS_POWERUP, Vector2.ZERO, "powerup")
+	_assert(GameRouter.total_score == 500, "Stage score adds +500 immediately")
+	GameRouter.restart_level()
+	await get_tree().process_frame
+	_assert(GameRouter.total_score == 0 and GameRouter.stage_score == 0, "restart_level() rolls back uncommitted stage score (prevents score farming)")
+	GameRouter.award_score_at(GameRouter.POINTS_POWERUP, Vector2.ZERO, "powerup")
+	GameRouter.go_to_overworld()
+	await get_tree().process_frame
+	_assert(GameRouter.total_score == 0 and GameRouter.stage_score == 0, "Aborting to Overworld rolls back uncommitted stage score")
+
+	# Complete Level 1 & verify scoring (enemies + powerups + remaining time bonus) + unlock progression
+	GameRouter.reset_run_stats()
+	GameRouter.start_level("w1_tundra", "w1_01_drift")
+	await get_tree().process_frame
+	GameRouter.award_score_at(GameRouter.POINTS_POWERUP, Vector2.ZERO, "powerup")
+	GameRouter.award_score_at(GameRouter.POINTS_SNOW_MITE, Vector2.ZERO, "enemy")
+	GameRouter.complete_level(80000, 220)
+	_assert(GameRouter.last_time_bonus == 2200 and GameRouter.last_stage_total_score == 2800, "Stage clear tallies powerups (500) + enemy (100) + 220s time bonus (2200) = 2800")
 	_assert(get_tree().paused and SaveManager.is_node_cleared("w1_01_drift"), "Completing Level 1 commits clear to SaveManager")
+	_assert(SaveManager.get_best_score("w1_01_drift") == 2800, "Completing Level 1 persists stage best_score")
 	_assert(SaveManager.is_node_unlocked("w1_tundra", "w1_02_glacier"), "Completing Level 1 unlocks Level 2")
 
 	GameRouter.go_to_overworld()

@@ -5,7 +5,7 @@ const WOLF_SCENE: PackedScene = preload("res://scenes/gameplay/wolf.tscn")
 const FROST_WAVE_SCENE: PackedScene = preload("res://scenes/gameplay/frost_wave.tscn")
 const TILE_SIZE: float = 32.0
 
-@onready var bg_color_rect: ColorRect = $BackgroundLayer/ColorRect
+@onready var sky_backdrop: SkyBackdrop = $BackgroundLayer/SkyBackdrop
 @onready var parallax_root: Node2D = $ParallaxRoot
 @onready var level_mount: Node2D = $LevelMount
 @onready var actors_root: Node2D = $ActorsRoot
@@ -13,6 +13,9 @@ const TILE_SIZE: float = 32.0
 @onready var debug_overlay: DebugOverlay = $DebugOverlay
 @onready var ambient_particles: CPUParticles2D = $AmbientLayer/AmbientParticles
 @onready var hud: Control = $UILayer/HUD
+@onready var boss_bar_panel: PanelContainer = $UILayer/BossBarPanel
+@onready var boss_name_label: Label = $UILayer/BossBarPanel/VBox/BossNameLabel
+@onready var boss_hp_bar: ProgressBar = $UILayer/BossBarPanel/VBox/BossHPBar
 @onready var debug_label: Label = $UILayer/DebugLabel
 @onready var pause_overlay: Control = $UILayer/PauseOverlay
 @onready var outcome_overlay: Control = $UILayer/LevelOutcomeOverlay
@@ -22,14 +25,25 @@ var active_tile_layer: TileMapLayer = null
 var wolf: WolfController = null
 var _elapsed_sec: float = 0.0
 var elapsed_ms: int = 0
+var time_limit_sec: float = float(GameRouter.LEVEL_TIME_LIMIT_SEC)
+var remaining_time_sec: float = float(GameRouter.LEVEL_TIME_LIMIT_SEC)
 var kill_y: float = 480.0
 var _restarting_life: bool = false
+var _goal_cairns: Array[GoalCairn] = []
+var _has_active_boss: bool = false
 
 
 func _ready() -> void:
 	debug_label.visible = false
+	boss_bar_panel.visible = false
 	debug_overlay.status_label = debug_label
+	GameRouter.score_popup_requested.connect(_on_score_popup_requested)
 	_mount_from_request()
+
+
+func _exit_tree() -> void:
+	if GameRouter.score_popup_requested.is_connected(_on_score_popup_requested):
+		GameRouter.score_popup_requested.disconnect(_on_score_popup_requested)
 
 
 func _mount_from_request() -> void:
@@ -92,8 +106,16 @@ func _mount_from_request() -> void:
 	wolf.life_lost_requested.connect(_on_wolf_life_lost)
 	wolf.frost_wave_requested.connect(_on_frost_wave_requested)
 
-	# Wire level actors: GoalCairn(s), biome-skinned BreakableBlocks, and enemy kill_y
+	time_limit_sec = float(maxi(30, int(req.get("time_limit_sec", GameRouter.LEVEL_TIME_LIMIT_SEC))))
+	remaining_time_sec = time_limit_sec
+
+	# Wire level actors: GoalCairn(s), biome-skinned BreakableBlocks, Bosses, and enemy kill_y
+	_goal_cairns.clear()
+	_has_active_boss = false
 	_wire_level_actors(level_instance)
+	if _has_active_boss:
+		for g: GoalCairn in _goal_cairns:
+			g.set_locked(true)
 
 	camera_rig.setup(wolf, bounds)
 	debug_overlay.wolf = wolf
@@ -101,10 +123,12 @@ func _mount_from_request() -> void:
 
 	if hud.has_method("set_stage_info"):
 		hud.call("set_stage_info", str(req.get("label", "Stage")), active_biome.display_name)
+	if hud.has_method("set_remaining_time_sec"):
+		hud.call("set_remaining_time_sec", remaining_time_sec)
 
 
 func _apply_biome_visuals(biome_cfg: BiomeConfig) -> void:
-	bg_color_rect.color = biome_cfg.clear_color
+	sky_backdrop.configure(biome_cfg.id, biome_cfg.clear_color)
 
 	for child: Node in parallax_root.get_children():
 		child.queue_free()
@@ -148,13 +172,20 @@ func _apply_biome_visuals(biome_cfg: BiomeConfig) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if GameRouter.play_mode != GameRouter.PlayMode.ACTIVE or not is_instance_valid(wolf):
+	if GameRouter.play_mode != GameRouter.PlayMode.ACTIVE or _restarting_life or not is_instance_valid(wolf):
 		return
 
 	_elapsed_sec += delta
 	elapsed_ms = int(roundf(_elapsed_sec * 1000.0))
-	if hud.has_method("set_timer_ms"):
-		hud.call("set_timer_ms", elapsed_ms)
+	remaining_time_sec = maxf(0.0, time_limit_sec - _elapsed_sec)
+	if hud.has_method("set_remaining_time_sec"):
+		hud.call("set_remaining_time_sec", remaining_time_sec)
+
+	# 300-second stage time-up check (classic SMB3 time-out loses a life)
+	if remaining_time_sec <= 0.0:
+		GameRouter.toast_requested.emit("Time's up! The blizzard closed in.")
+		wolf.fall_in_pit()
+		return
 
 	# Pit death check
 	if wolf.global_position.y > kill_y:
@@ -197,6 +228,7 @@ func _wire_level_actors(node: Node) -> void:
 	for child: Node in node.get_children():
 		if child is GoalCairn:
 			var goal: GoalCairn = child as GoalCairn
+			_goal_cairns.append(goal)
 			if not goal.goal_reached.is_connected(_on_goal_reached):
 				goal.goal_reached.connect(_on_goal_reached)
 		elif child is BreakableBlock:
@@ -205,7 +237,46 @@ func _wire_level_actors(node: Node) -> void:
 			(child as SnowMite).kill_y = kill_y
 		elif child is RimeShell:
 			(child as RimeShell).kill_y = kill_y
+		elif child is BossPolarBear:
+			var boss: BossPolarBear = child as BossPolarBear
+			_has_active_boss = true
+			boss.target_wolf = wolf
+			boss_name_label.text = boss.boss_name
+			boss_hp_bar.max_value = float(boss.max_hp)
+			boss_hp_bar.value = float(boss.hp)
+			boss_bar_panel.visible = true
+			boss.boss_hp_changed.connect(_on_boss_hp_changed)
+			boss.boss_defeated.connect(_on_boss_defeated)
 		_wire_level_actors(child)
+
+
+func _on_boss_hp_changed(cur_hp: int, m_hp: int, b_name: String) -> void:
+	boss_name_label.text = b_name
+	boss_hp_bar.max_value = float(m_hp)
+	boss_hp_bar.value = float(cur_hp)
+
+
+func _on_boss_defeated() -> void:
+	_has_active_boss = false
+	boss_bar_panel.visible = false
+	for g: GoalCairn in _goal_cairns:
+		if is_instance_valid(g):
+			g.set_locked(false)
+	GameRouter.toast_requested.emit("Frostclaw defeated! Light the Waystation Candle!")
+
+
+func _on_score_popup_requested(points: int, world_pos: Vector2, category: String) -> void:
+	if not is_inside_tree():
+		return
+	var popup: ScorePopup = ScorePopup.new()
+	var col: Color = Color(1.0, 0.94, 0.45, 1.0)
+	if category == "powerup":
+		col = Color(0.45, 0.95, 1.0, 1.0)
+	elif category == "boss":
+		col = Color(1.0, 0.62, 0.24, 1.0)
+	popup.position = world_pos
+	actors_root.add_child(popup)
+	popup.setup("+%d" % points, col)
 
 
 func _count_active_frost_waves() -> int:
@@ -265,7 +336,7 @@ func _check_hazard_tiles() -> void:
 func _on_goal_reached() -> void:
 	if _restarting_life:
 		return
-	GameRouter.complete_level(elapsed_ms)
+	GameRouter.complete_level(elapsed_ms, int(ceilf(remaining_time_sec)))
 
 
 func _on_wolf_life_lost() -> void:

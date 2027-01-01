@@ -70,14 +70,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _is_moving or _input_lockout > 0.0 or world_data.is_empty():
 		return
 	if event.is_action_pressed("pause"):
-		GameRouter.go_to_title()
 		get_viewport().set_input_as_handled()
+		GameRouter.go_to_title()
 		return
 	if event.is_action_pressed("ui_confirm"):
+		get_viewport().set_input_as_handled()
 		var nd: Dictionary = GameCatalog.get_node_def(world_id, current_node_id)
 		if str(nd.get("kind", "level")) == "level":
 			GameRouter.start_level(world_id, current_node_id)
-		get_viewport().set_input_as_handled()
 		return
 
 	var dir: String = ""

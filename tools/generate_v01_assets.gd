@@ -330,7 +330,8 @@ func _generate_level_scenes() -> void:
 	# 'P' = PowerupPickup
 
 	# Stage 1: First Drift (Full Tundra Vertical Slice Stage — 68 tiles wide)
-	# Every vertical platform climb is <= 2 tiles (64px), comfortably cleared by 79px jump apex!
+	# Slip Ice (I) and Deep Snow (D) sit flush in the ground surface (row 9)!
+	# Every vertical platform climb is <= 2 tiles (64px), comfortably cleared by 79.6px jump apex.
 	var stage1_rows: Array[String] = [
 		"....................................................................",
 		"....................................................................",
@@ -339,9 +340,9 @@ func _generate_level_scenes() -> void:
 		".....................................-----..........................",
 		"........................----........................................",
 		"..............P......................---..................----......",
-		"............#####........---......................---...............",
-		"..W.................IIIIII..........DDDD##^##....IIIIII..........G..",
-		"###########...############....#######################.....##########",
+		"............-----........---......................---...............",
+		"..W........................................^.....................G..",
+		"###########...######IIIIII....######DDDD#######IIIIII.....##########",
 		"BBBBBBBBBBB...BBBBBBBBBBBB....BBBBBBBBBBBBBBBBBBBBBBB.....BBBBBBBBBB",
 		"BBBBBBBBBBB...BBBBBBBBBBBB....BBBBBBBBBBBBBBBBBBBBBBB.....BBBBBBBBBB",
 	]
@@ -357,8 +358,8 @@ func _generate_level_scenes() -> void:
 		"................-----...................",
 		"........................................",
 		"..........----............----..........",
-		"..W.......IIIIII....##^##.....III....G..",
-		"########..######...#######....##########",
+		"..W...................^..............G..",
+		"########..IIIIII...#######....III#######",
 		"BBBBBBBB..BBBBBB...BBBBBBB....BBBBBBBBBB",
 		"BBBBBBBB..BBBBBB...BBBBBBB....BBBBBBBBBB",
 	]
@@ -374,8 +375,8 @@ func _generate_level_scenes() -> void:
 		"....................",
 		".........P..........",
 		".......-----........",
-		"..W...DDD..#^#...G..",
-		"####################",
+		"..W..........^...G..",
+		"######DDD###########",
 		"BBBBBBBBBBBBBBBBBBBB",
 		"BBBBBBBBBBBBBBBBBBBB",
 	]

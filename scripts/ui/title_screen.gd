@@ -19,8 +19,8 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_confirm") and not quit_button.has_focus():
-		_on_play_pressed()
 		get_viewport().set_input_as_handled()
+		_on_play_pressed()
 
 
 func _on_play_pressed() -> void:

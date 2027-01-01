@@ -3,9 +3,11 @@
 [ext_resource type="Script" path="res://scripts/game_root.gd" id="1_root"]
 
 [node name="GameRoot" type="Node"]
+process_mode = 3
 script = ExtResource("1_root")
 
 [node name="ActiveScene" type="Node" parent="."]
+process_mode = 1
 
 [node name="ToastLayer" type="CanvasLayer" parent="."]
 layer = 100

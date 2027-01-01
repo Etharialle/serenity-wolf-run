@@ -21,6 +21,18 @@ func _exit_tree() -> void:
 		GameRouter.play_mode_changed.disconnect(_on_play_mode_changed)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_inside_tree():
+		return
+	if event.is_action_pressed("pause"):
+		var host: Node = get_parent().get_parent()
+		if host != null and bool(host.get("_restarting_life")):
+			return
+		if GameRouter.play_mode == GameRouter.PlayMode.ACTIVE or GameRouter.play_mode == GameRouter.PlayMode.PAUSED:
+			get_viewport().set_input_as_handled()
+			GameRouter.toggle_pause()
+
+
 func _on_play_mode_changed(mode: GameRouter.PlayMode) -> void:
 	if not is_inside_tree():
 		return

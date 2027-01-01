@@ -31,15 +31,6 @@ func _ready() -> void:
 	_mount_from_request()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause"):
-		if _restarting_life:
-			return
-		if GameRouter.play_mode == GameRouter.PlayMode.ACTIVE or GameRouter.play_mode == GameRouter.PlayMode.PAUSED:
-			GameRouter.toggle_pause()
-			get_viewport().set_input_as_handled()
-
-
 func _mount_from_request() -> void:
 	var req: Dictionary = GameRouter.active_request
 	if req.is_empty():

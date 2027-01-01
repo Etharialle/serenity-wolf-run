@@ -32,8 +32,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible or _accept_lockout > 0.0:
 		return
 	if event.is_action_pressed("ui_confirm"):
-		_on_action_pressed()
 		get_viewport().set_input_as_handled()
+		_on_action_pressed()
 
 
 func _on_play_mode_changed(mode: GameRouter.PlayMode) -> void:

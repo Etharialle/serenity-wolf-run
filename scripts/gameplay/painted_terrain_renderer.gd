@@ -205,9 +205,21 @@ func _draw() -> void:
 					draw_circle(Vector2(x0 + TILE_PX - 1.0, y0 + 3.5), 3.6, lip_shade)
 					draw_circle(Vector2(x0 + TILE_PX - 1.5, y0 + 2.5), 3.2, lip_col)
 			if not has_u and tid == 2:
-				draw_line(Vector2(x0, y0 + 1.0), Vector2(x0 + TILE_PX, y0 + 1.0), Color(0.88, 0.99, 1.0, 0.85), 2.0, true)
+				draw_line(Vector2(x0, y0 + 1.0), Vector2(x0 + TILE_PX, y0 + 1.0), Color(0.88, 0.99, 1.0, 0.78), 1.6, true)
+				# Soft snow/moss drift transition where normal ground meets Slip Ice edge
+				if has_l and int(_cells_by_coord[cell + Vector2i(-1, 0)]) == 0:
+					draw_colored_polygon(PackedVector2Array([
+						Vector2(x0 - 2.0, y0), Vector2(x0 + 7.0, y0),
+						Vector2(x0 + 3.0, y0 + 8.0), Vector2(x0 - 2.0, y0 + 11.0),
+					]), lip_col)
+				if has_r and int(_cells_by_coord[cell + Vector2i(1, 0)]) == 0:
+					draw_colored_polygon(PackedVector2Array([
+						Vector2(x0 + TILE_PX + 2.0, y0), Vector2(x0 + TILE_PX - 7.0, y0),
+						Vector2(x0 + TILE_PX - 3.0, y0 + 8.0), Vector2(x0 + TILE_PX + 2.0, y0 + 11.0),
+					]), lip_col)
 			elif not has_u and tid == 3:
-				draw_line(Vector2(x0, y0 + 1.2), Vector2(x0 + TILE_PX, y0 + 1.2), lip_col, 2.2, true)
+				if not is_pine:
+					draw_line(Vector2(x0, y0 + 1.2), Vector2(x0 + TILE_PX, y0 + 1.2), Color(0.95, 0.98, 1.0, 0.65), 1.6, true)
 
 		elif tid == 4:
 			if _tex_bridge != null:

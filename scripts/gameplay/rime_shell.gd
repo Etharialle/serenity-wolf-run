@@ -208,11 +208,17 @@ func _draw() -> void:
 		var bob: float = -absf(sin(_anim_phase)) * 1.6 if state == State.WALKING else 0.0
 		var tilt: float = sin(_anim_phase) * 0.06 * d if state == State.WALKING else (sin(_anim_phase * 1.5) * 0.05 if state == State.SHELL_SLIDING else 0.0)
 		draw_set_transform(Vector2(0.0, bob), tilt, Vector2(d, 1.0))
+		var tex_sz: Vector2 = tex.get_size()
+		var asp: float = tex_sz.y / maxf(1.0, tex_sz.x)
 		if state == State.WALKING:
-			draw_texture_rect(tex, Rect2(Vector2(-16.0, -27.5), Vector2(32.0, 28.0)), false)
+			var dw: float = 40.0
+			var dh: float = dw * asp
+			draw_texture_rect(tex, Rect2(Vector2(-dw * 0.5, -dh + 1.5), Vector2(dw, dh)), false)
 		else:
 			var tint: Color = Color(1.08, 1.12, 1.15, 1.0) if state == State.SHELL_SLIDING else Color.WHITE
-			draw_texture_rect(tex, Rect2(Vector2(-15.0, -22.5), Vector2(30.0, 23.0)), false, tint)
+			var sw: float = 32.0
+			var sh: float = sw * asp
+			draw_texture_rect(tex, Rect2(Vector2(-sw * 0.5, -sh + 1.0), Vector2(sw, sh)), false, tint)
 			if state == State.SHELL_SLIDING:
 				draw_line(Vector2(-24.0, -14.0), Vector2(-13.0, -14.0), Color(0.75, 0.96, 1.0, 0.72), 1.8, true)
 				draw_line(Vector2(-21.0, -7.0), Vector2(-12.0, -7.0), Color(0.85, 0.98, 1.0, 0.62), 1.4, true)

@@ -41,9 +41,12 @@ func _draw() -> void:
 	var flicker: float = sin(_pulse) * 1.4 + sin(_pulse * 2.7) * 0.7
 	var glow_r: float = 25.0 + flicker * 2.2
 
-	# Warm storm-guiding candle halo
-	draw_circle(Vector2(0.0, -40.0), glow_r, Color(1.0, 0.76, 0.28, 0.16))
-	draw_circle(Vector2(0.0, -40.0), glow_r * 0.56, Color(1.0, 0.88, 0.45, 0.28))
+	# Soft multi-ring radial golden lantern bloom (no hard circle edges!)
+	for r_i: int in range(8, 0, -1):
+		var frac: float = float(r_i) / 8.0
+		var rad: float = glow_r * (0.35 + frac * 0.95)
+		var alpha: float = (1.0 - frac * 0.85) * 0.085
+		draw_circle(Vector2(0.0, -40.0), rad, Color(1.0, 0.82, 0.34, alpha))
 
 	if _candle_tex != null:
 		draw_set_transform(Vector2(0.0, 0.0), 0.0, Vector2(1.3, 0.22))
